@@ -38,7 +38,7 @@ export interface EmailTemplateDialogData {
   ],
   template: `
     <h2 mat-dialog-title>{{ (readOnly ? 'emailTemplates.viewTitle' : isEdit ? 'emailTemplates.editTitle' : 'emailTemplates.newTitle') | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content [class.readonly-view]="readOnly">
       <!-- Naam en omschrijving horen bij elkaar (hoe vind je de template terug); onderwerp en inhoud vormen de e-mail. -->
       <div class="row">
         <mat-form-field class="flex-1">

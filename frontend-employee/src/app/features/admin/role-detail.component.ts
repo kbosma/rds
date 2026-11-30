@@ -60,7 +60,7 @@ import { Authority, AuthorizationLogEntry, Role } from '../../shared/models';
 
     <mat-card class="detail-card">
       <mat-card-content>
-        <form [formGroup]="form" (ngSubmit)="save()">
+        <form [formGroup]="form" (ngSubmit)="save()" [class.readonly-view]="form.disabled">
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>{{ 'roles.description' | translate }}</mat-label>
             <input matInput formControlName="description" />

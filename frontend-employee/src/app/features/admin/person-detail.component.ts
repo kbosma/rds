@@ -53,7 +53,7 @@ import { Person, Organization, Account } from '../../shared/models';
           <mat-card-title>{{ 'common.details' | translate }}</mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <form [formGroup]="form" (ngSubmit)="onSave()">
+          <form [formGroup]="form" (ngSubmit)="onSave()" [class.readonly-view]="form.disabled">
             <div class="row">
               <mat-form-field appearance="outline" class="flex-2">
                 <mat-label>{{ 'persons.firstname' | translate }}</mat-label>

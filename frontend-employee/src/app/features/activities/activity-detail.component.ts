@@ -48,7 +48,7 @@ import { Activity } from '../../shared/models';
     } @else {
       <mat-card class="detail-card">
         <mat-card-content>
-          <form [formGroup]="form" (ngSubmit)="onSubmit()">
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" [class.readonly-view]="form.disabled">
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>{{ 'activity.name' | translate }}</mat-label>
               <input matInput formControlName="name" />

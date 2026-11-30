@@ -46,7 +46,7 @@ export interface BookerDialogData {
   ],
   template: `
     <h2 mat-dialog-title>{{ (data.readOnly ? 'bookers.viewTitle' : (data.booker ? 'bookers.editTitle' : 'bookers.newTitle')) | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content [class.readonly-view]="data.readOnly">
       <!-- Indeling: wie is het (persoon), hoe bereik je hem (contact), waar woont hij (adressen). Elk veld toont
            zijn label altijd in de rand (DIALOG_FORM_FIELDS), ook als het leeg is. -->
       <form [formGroup]="form">

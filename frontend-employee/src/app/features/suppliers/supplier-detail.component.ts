@@ -65,7 +65,7 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
           <mat-card-title>{{ 'suppliers.details' | translate }}</mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <form [formGroup]="supplierForm" (ngSubmit)="onSaveSupplier()">
+          <form [formGroup]="supplierForm" (ngSubmit)="onSaveSupplier()" [class.readonly-view]="supplierForm.disabled">
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>{{ 'common.code' | translate }}</mat-label>
               <input matInput formControlName="key" />

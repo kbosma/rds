@@ -307,6 +307,7 @@ $act-colors: (
      .card-grid      kaarten naast elkaar op brede schermen
      .row/.flex-N    velden naast elkaar in een formulier
      .form-section   groep verwante velden in een formulier/dialoog, met .form-section-title als kop
+     .readonly-view  op een alleen-lezen formulier (inzien): uitgeschakelde velden donker en leesbaar
      .actions        knoppenbalk onder een formulier (rechts uitgelijnd)
      .table-container, .filter-bar, .filter-field, .search-field, .no-data, .count-text   lijstschermen
      .loading, .empty-text, .muted, .error-text   status- en hulpteksten
@@ -392,6 +393,27 @@ $act-colors: (
   color: var(--ui-primary-strong);
 }
 .form-section-title .mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+/* Alleen-lezen (inzien): het formulier is uitgeschakeld, maar de gegevens moeten goed leesbaar blijven. Material
+   toont uitgeschakelde velden lichtgrijs (bedoeld voor "nu niet van toepassing"); hier is de waarde juist de inhoud.
+   Daarom: donkere tekst, grijs label, een zachte achtergrond en lichte rand als teken "niet te bewerken", geen
+   verplicht-sterretjes, geen uitklappijl en geen voorbeeldtekst. Zet de klasse op het formulier of de dialooginhoud,
+   bv. [class.readonly-view]="form.disabled". Een veld dat écht (tijdelijk) uit staat blijft buiten deze klasse grijs. */
+.readonly-view {
+  --mat-form-field-outlined-disabled-input-text-color: var(--ui-text);
+  --mat-form-field-outlined-disabled-label-text-color: var(--ui-text-muted);
+  --mat-form-field-outlined-disabled-outline-color: var(--ui-line);
+  --mat-form-field-disabled-leading-icon-color: var(--ui-text-muted);
+  --mat-form-field-disabled-trailing-icon-color: var(--ui-text-muted);
+  --mat-form-field-disabled-input-text-placeholder-color: transparent;
+  --mat-form-field-disabled-select-arrow-color: transparent;
+  --mat-select-disabled-trigger-text-color: var(--ui-text);
+  --mat-select-disabled-arrow-color: transparent;
+}
+.readonly-view .mat-form-field-disabled .mat-mdc-text-field-wrapper { background: var(--ui-canvas); }
+.readonly-view .mat-form-field-disabled .mat-mdc-form-field-required-marker { display: none; }
+.readonly-view .mat-form-field-disabled input,
+.readonly-view .mat-form-field-disabled textarea { cursor: default; -webkit-text-fill-color: currentColor; opacity: 1; }
 .actions {
   display: flex;
   justify-content: flex-end;

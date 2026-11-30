@@ -42,7 +42,7 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
     @if (loading()) {
       <div class="loading"><mat-spinner diameter="40"></mat-spinner></div>
     } @else {
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [formGroup]="form" (ngSubmit)="save()" [class.readonly-view]="form.disabled">
         <mat-card class="detail-card">
           <mat-card-header>
             <mat-card-title>{{ 'orgSettings.quoteTitle' | translate }}</mat-card-title>

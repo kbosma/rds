@@ -62,7 +62,7 @@ interface PersonOption {
           <mat-card-title>{{ 'common.details' | translate }}</mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <form [formGroup]="form" (ngSubmit)="onSave()">
+          <form [formGroup]="form" (ngSubmit)="onSave()" [class.readonly-view]="form.disabled">
             @if (!isNew()) {
               <div class="readonly-field">
                 <span class="readonly-label">{{ 'accounts.person' | translate }}</span>
