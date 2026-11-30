@@ -92,13 +92,6 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
     } @else {
       <div class="table-container">
         <table mat-table [dataSource]="pagedPayments()" matSort (matSortChange)="onSort($event)" class="full-width">
-          <ng-container matColumnDef="molliePaymentExternalId">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'payments.mollieId' | translate }}</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="mollie-id">{{ row.molliePaymentExternalId }}</span>
-            </td>
-          </ng-container>
-
           <ng-container matColumnDef="bookingNumber">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'bookings.bookingNumber' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="cell-nowrap">
@@ -117,6 +110,12 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
               {{ row.description }}
               @if (row.paymentType && row.paymentType !== 'overig') {
                 <div class="payment-type">{{ 'payments.types.' + row.paymentType | translate }}</div>
+              }
+              <!-- Het Mollie ID is een technisch kenmerk: geen eigen (brede) kolom, wel zichtbaar en doorzoekbaar. -->
+              @if (row.molliePaymentExternalId) {
+                <div class="mollie-id" [title]="('payments.mollieId' | translate) + ': ' + row.molliePaymentExternalId">
+                  {{ row.molliePaymentExternalId }}
+                </div>
               }
             </td>
           </ng-container>
@@ -149,7 +148,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
             </td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <!-- Acties staan vast aan de rechterkant: ook als de tabel breder is dan het scherm blijven ze bereikbaar. -->
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="actions-cell">
               <!-- Betalingen zijn geschiedenis: geen verwijderen. Bewerken kan alleen zolang de betaling
@@ -185,9 +185,13 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
     /* Omschrijving krijgt genoeg breedte, anders loopt "Betaling BK-…" over drie regels. */
     .mat-column-description { min-width: 200px; }
     .mollie-id {
-      color: var(--theme-primary);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-family: monospace;
-      font-size: 13px;
+      font-size: 12px;
+      color: var(--ui-text-muted);
     }
     .booking-number {
       color: var(--theme-primary);
@@ -218,7 +222,7 @@ export class MolliePaymentsOverviewComponent implements OnInit {
 
   paymentStatusMap = signal<Record<string, string>>({});
 
-  displayedColumns = ['molliePaymentExternalId', 'bookingNumber', 'createdAt', 'description', 'dueDate', 'method', 'amount', 'status', 'actions'];
+  displayedColumns = ['bookingNumber', 'createdAt', 'description', 'dueDate', 'method', 'amount', 'status', 'actions'];
 
   totalAmount = computed(() =>
     this.filteredPayments().reduce((sum, p) => sum + (p.amount ?? 0), 0)

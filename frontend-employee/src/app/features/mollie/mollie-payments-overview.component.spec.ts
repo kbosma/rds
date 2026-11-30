@@ -65,6 +65,24 @@ describe('MolliePaymentsOverviewComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('BK-1');
   }));
 
+  it('toont het Mollie ID klein onder de omschrijving in plaats van in een eigen kolom', fakeAsync(() => {
+    load();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(component.displayedColumns).not.toContain('molliePaymentExternalId');
+    const firstDescription = el.querySelector('tr.mat-mdc-row td.mat-column-description');
+    expect(firstDescription?.querySelector('.mollie-id')?.textContent).toContain('tr_abc');
+    // zonder Mollie ID (nog niet aangemaakt) geen lege regel
+    expect(el.querySelectorAll('td.mat-column-description .mollie-id').length).toBe(1);
+  }));
+
+  it('zet de kolom acties vast aan de rechterkant, zodat hij op een smal scherm bereikbaar blijft', fakeAsync(() => {
+    load();
+
+    const actionsHeader = (fixture.nativeElement as HTMLElement).querySelector('th.mat-column-actions');
+    expect(actionsHeader?.classList).toContain('mat-mdc-table-sticky');
+  }));
+
   it('er is geen verwijder-icoon, ook niet met alle authorities (betalingen zijn geschiedenis)', fakeAsync(() => {
     load();
 
