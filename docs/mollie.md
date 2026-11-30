@@ -27,12 +27,12 @@ sequenceDiagram
     E->>BE: POST /api/booking-mollie-payments  (koppelen aan boeking)
 
     B->>BE: POST /api/booker-portal/payments/pay/{molliePaymentId}
-    Note right of B: booker-JWT; de betaling moet bij de eigen boeking horen
+    Note right of B: booker-JWT, de betaling moet bij de eigen boeking horen
     BE->>M: POST /v2/payments  bedrag "70.00", redirectUrl, webhookUrl
     M-->>BE: 201 { id = tr_xxx, status = open, _links.checkout.href }
     Note over BE: bewaar externalId = tr_xxx, checkoutUrl
     BE-->>B: 200 { checkoutUrl }
-    B->>M: navigatie naar checkoutUrl; klant betaalt
+    B->>M: navigatie naar checkoutUrl, klant betaalt
 
     par Redirect (browser-facing)
         M-->>B: GET redirectUrl (de booker-app, geen tr_xxx)

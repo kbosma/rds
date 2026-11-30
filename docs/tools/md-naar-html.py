@@ -113,6 +113,13 @@ def convert(md_path):
             while not src[j].startswith('```'): buf.append(src[j]); j += 1
             code = '\n'.join(buf)
             if lang == 'mermaid':
+                # Een puntkomma scheidt in Mermaid statements: tekst erna (bv. in een berichtregel van een
+                # sequentiediagram) wordt een ongeldig nieuw statement en het hele diagram toont dan "Syntax error".
+                # Tussen aanhalingstekens (een label als D["a; b"]) mag het wel. Gebruik anders een komma of #59;.
+                for k, line in enumerate(buf, start=i + 2):
+                    if ';' in re.sub(r'"[^"]*"', '', line).replace('#59;', ''):
+                        print(f'WAARSCHUWING {md_path}:{k}: puntkomma in Mermaid-blok breekt het diagram: {line.strip()}',
+                              file=sys.stderr)
                 body.append('<figure class="diagram"><pre class="mermaid">\n' + html.escape(code) + '\n</pre></figure>')
             else:
                 body.append('<pre class="sketch">' + html.escape(code) + '</pre>')
