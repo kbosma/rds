@@ -41,7 +41,7 @@ export interface TemplateDialogData {
   ],
   template: `
     <h2 mat-dialog-title>{{ (readOnly ? 'templates.viewTitle' : (isEdit ? 'templates.editTitle' : 'templates.newTitle')) | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content [class.readonly-view]="readOnly">
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>{{ 'common.name' | translate }}</mat-label>
         <input matInput [(ngModel)]="name" [disabled]="readOnly" required />
