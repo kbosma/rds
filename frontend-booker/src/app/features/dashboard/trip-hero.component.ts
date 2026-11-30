@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -91,10 +91,22 @@ import { BOOKING_STATUSES } from '../../core/portal/trip-model';
                   <i [class.done]="i < store.statusStep()" [class.current]="i === store.statusStep()"></i>
                 }
               </div>
+              <!-- Labels in hetzelfde raster als de balk: de huidige status staat onder zijn eigen (gele) segment.
+                   Begin en eind alleen als er ruimte is, anders lopen ze in elkaar over. -->
               <div class="step-labels" aria-hidden="true">
-                <span>@if (store.statusStep() !== 0) { {{ 'dashboard.status.aanvraag' | translate }} }</span>
-                <strong>{{ ('dashboard.status.' + data.booking.status) | translate }}</strong>
-                <span>@if (store.statusStep() !== steps.length - 1) { {{ 'dashboard.status.afgerond' | translate }} }</span>
+                @if (showStartLabel()) {
+                  <span class="edge-start">{{ 'dashboard.status.aanvraag' | translate }}</span>
+                }
+                @if (store.statusStep() >= 0) {
+                  <strong class="current-label" [style.grid-column]="store.statusStep() + 1"
+                          [class.at-start]="store.statusStep() === 0"
+                          [class.at-end]="store.statusStep() === steps.length - 1">
+                    {{ ('dashboard.status.' + data.booking.status) | translate }}
+                  </strong>
+                }
+                @if (showEndLabel()) {
+                  <span class="edge-end">{{ 'dashboard.status.afgerond' | translate }}</span>
+                }
               </div>
             </div>
           }
@@ -133,8 +145,13 @@ import { BOOKING_STATUSES } from '../../core/portal/trip-model';
     .steps i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
     .steps i.done { background: #fff; }
     .steps i.current { background: #f6c453; }
-    .step-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .78em; opacity: .95; }
-    .step-labels strong { font-weight: 600; }
+    .step-labels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; font-size: .78em; opacity: .95; }
+    .step-labels > * { grid-row: 1; white-space: nowrap; }
+    .step-labels .edge-start { grid-column: 1; justify-self: start; }
+    .step-labels .edge-end { grid-column: 8; justify-self: end; }
+    .step-labels .current-label { justify-self: center; font-weight: 600; }
+    .step-labels .current-label.at-start { justify-self: start; }
+    .step-labels .current-label.at-end { justify-self: end; }
     .loading { display: grid; gap: 12px; padding: 6px 0; }
     .sk { display: block; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, .25); animation: pulse 1.4s ease-in-out infinite; }
     .s1 { width: 30%; } .s2 { width: 55%; height: 28px; } .s3 { width: 40%; }
@@ -153,6 +170,13 @@ export class TripHeroComponent {
   protected readonly store = inject(PortalStore);
   protected readonly locale = inject(LanguageService).currentLang;
   protected readonly steps = BOOKING_STATUSES;
+  /** Het label "Aanvraag" aan het begin: niet als de huidige status daar (bijna) staat, anders overlappen ze. */
+  protected readonly showStartLabel = computed(() => this.store.statusStep() < 0 || this.store.statusStep() >= 2);
+  /** Het label "Afgerond" aan het eind: idem. */
+  protected readonly showEndLabel = computed(() => {
+    const step = this.store.statusStep();
+    return step < 0 || step <= BOOKING_STATUSES.length - 3;
+  });
 
   protected travelerNames(): string {
     return (this.store.overview.data()?.travelers ?? []).map((t) => t.firstname).join(', ');

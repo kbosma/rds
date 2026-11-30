@@ -17,8 +17,9 @@ import { SectionCardComponent } from '../../shared/components/section-card.compo
   imports: [DatePipe, MatIconModule, TranslatePipe, SectionCardComponent, EventTitleComponent],
   template: `
     <app-section-card
-      [titleKey]="store.phase() === 'during' ? 'dashboard.nextUp.titleDuring' : 'dashboard.nextUp.title'"
-      icon="bolt"
+      [titleKey]="store.phase() === 'during' ? 'dashboard.nextUp.titleDuring'
+                : store.phase() === 'after' ? 'dashboard.nextUp.titleAfter' : 'dashboard.nextUp.title'"
+      [icon]="store.phase() === 'after' ? 'favorite' : 'bolt'"
       [status]="store.scheduleStatus()"
       [empty]="store.phase() !== 'after' && !store.nextUp().current && !store.nextUp().next"
       emptyKey="dashboard.nextUp.empty"

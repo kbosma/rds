@@ -74,6 +74,27 @@ describe('TripHeroComponent', () => {
     expect(el.querySelector('.steps')?.getAttribute('aria-label')).toContain('Voorschot');
   });
 
+  it('zet het label van de huidige status onder zijn eigen segment', () => {
+    const { el } = setup(); // voorschot = stap 4 van 8
+    const current = el.querySelector('.step-labels .current-label') as HTMLElement;
+
+    expect(current.textContent).toContain('Voorschot');
+    expect(current.style.gridColumn).toContain('4');
+    expect(el.querySelector('.step-labels .edge-start')?.textContent).toContain('Aanvraag');
+    expect(el.querySelector('.step-labels .edge-end')?.textContent).toContain('Afgerond');
+  });
+
+  for (const [status, start, end] of [['aanvraag', false, true], ['offerte', false, true], ['weerthuis', true, false]] as const) {
+    it(`laat bij status "${status}" begin- of eindlabel weg als het anders overlapt`, () => {
+      const service = portalServiceSpy();
+      service.getOverview.and.returnValue(of({ ...OVERVIEW, booking: { ...OVERVIEW.booking, status } }));
+      const { el } = setup(NOW, service);
+
+      expect(!!el.querySelector('.step-labels .edge-start')).toBe(start);
+      expect(!!el.querySelector('.step-labels .edge-end')).toBe(end);
+    });
+  }
+
   it('toont zonder voornaam een algemene begroeting', () => {
     const service = portalServiceSpy();
     service.getOverview.and.returnValue(of({ ...OVERVIEW, booker: null }));
