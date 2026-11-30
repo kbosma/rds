@@ -3,6 +3,7 @@ export * from './auth.model';
 export * from './booker.model';
 export * from './booker-address.model';
 export * from './traveler.model';
+export * from './dietary.model';
 export * from './accommodation.model';
 export * from './supplier.model';
 export * from './account.model';

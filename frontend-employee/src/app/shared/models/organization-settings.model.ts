@@ -11,6 +11,8 @@ export interface OrganizationSettings {
   balanceWeeksBeforeDeparture: number;
   /** De e-mail met de betalingen aan de hoofdboeker; leeg = geen mail. */
   paymentEmailTemplateId: string | null;
+  /** De boeker kan zijn dieetwensen wijzigen tot zoveel dagen vóór vertrek (0-365). */
+  dietaryChangeDaysBeforeDeparture: number;
   modifiedAt: string | null;
   modifiedBy: string | null;
 }

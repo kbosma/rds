@@ -32,6 +32,7 @@ import { BookerSelectDialogComponent } from '../bookers/booker-select-dialog.com
 import { BookerService } from '../bookers/booker.service';
 import { TravelerService } from '../travelers/traveler.service';
 import { TravelerDialogComponent, TravelerDialogData } from '../travelers/traveler-dialog.component';
+import { DietaryBadgesComponent } from '../../shared/components/dietary-badges.component';
 import { MolliePaymentService } from '../mollie/mollie-payment.service';
 import { DocumentService } from '../documents/document.service';
 import { BookingMessagesCardComponent } from './booking-messages-card.component';
@@ -54,6 +55,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
   selector: 'app-booking-detail',
   standalone: true,
   imports: [
+    DietaryBadgesComponent,
     MoneyPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -435,7 +437,11 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
               <table mat-table [dataSource]="travelers()" class="full-width">
                 <ng-container matColumnDef="name">
                   <th mat-header-cell *matHeaderCellDef>{{ 'common.name' | translate }}</th>
-                  <td mat-cell *matCellDef="let t">{{ t.firstname }} {{ t.prefix }} {{ t.lastname }}</td>
+                  <td mat-cell *matCellDef="let t">
+                    {{ t.firstname }} {{ t.prefix }} {{ t.lastname }}
+                    <!-- Dieetwensen direct onder de naam: wie waar op moet letten, zonder de dialog te openen. -->
+                    <app-dietary-badges class="traveler-dietary" [requirements]="t.dietaryRequirements" [notes]="t.dietaryNotes" />
+                  </td>
                 </ng-container>
                 <ng-container matColumnDef="birthdate">
                   <th mat-header-cell *matHeaderCellDef>{{ 'common.birthdate' | translate }}</th>
@@ -471,6 +477,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
   `,
   styles: [`
+    .traveler-dietary { display: block; margin-top: 3px; }
     .payment-type { font-size: 12px; color: var(--ui-text-muted); }
     .status-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; }
     .quote-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; }

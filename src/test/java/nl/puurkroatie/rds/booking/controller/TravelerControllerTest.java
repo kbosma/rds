@@ -101,6 +101,100 @@ class TravelerControllerTest extends AbstractBookingControllerTest {
                         .value("Invalid value 'F' for Gender. Allowed values: man, vrouw, anders"));
     }
 
+    // --- dieetwensen ---
+
+    private String createTravelerWithDiet(String token, String dietJson) throws Exception {
+        String json = "{\"bookingId\":\"" + BOOKING_TP_4 + "\"," +
+                "\"firstname\":\"Dieet\",\"lastname\":\"Reiziger\"" + dietJson + "}";
+        return mockMvc.perform(post("/api/travelers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    // MANAGER: dieetwensen opslaan en teruglezen; volgorde van de vaste lijst, wie/wanneer ingevuld
+    @Test
+    void manager_createTraveler_withDietaryRequirements_returnsThemSortedWithSource() throws Exception {
+        String token = managerToken();
+
+        String body = createTravelerWithDiet(token,
+                ",\"dietaryRequirements\":[\"noten\",\"VEGETARISCH\",\"gluten\"],\"dietaryNotes\":\"  geen sesamolie  \"");
+        String id = objectMapper.readTree(body).get("travelerId").asText();
+
+        mockMvc.perform(get("/api/travelers/" + id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietaryRequirements[0]").value("vegetarisch"))
+                .andExpect(jsonPath("$.dietaryRequirements[1]").value("gluten"))
+                .andExpect(jsonPath("$.dietaryRequirements[2]").value("noten"))
+                .andExpect(jsonPath("$.dietaryNotes").value("geen sesamolie"))
+                .andExpect(jsonPath("$.dietaryModifiedBy").value("employee"))
+                .andExpect(jsonPath("$.dietaryModifiedAt").isNotEmpty());
+    }
+
+    // MANAGER: zonder dieetwensen geen wie/wanneer
+    @Test
+    void manager_createTraveler_withoutDietaryRequirements_hasNoDietarySource() throws Exception {
+        String body = createTravelerWithDiet(managerToken(), "");
+
+        JsonNode traveler = objectMapper.readTree(body);
+        assert traveler.get("dietaryRequirements").isEmpty() : "Geen keuzes verwacht";
+        assert traveler.get("dietaryModifiedBy").isNull() : "Geen bron verwacht zonder dieetwensen";
+    }
+
+    // MANAGER: dieetwensen bijwerken en weer leegmaken via PUT
+    @Test
+    void manager_updateTraveler_replacesAndClearsDietaryRequirements() throws Exception {
+        String token = managerToken();
+        String id = objectMapper.readTree(createTravelerWithDiet(token,
+                ",\"dietaryRequirements\":[\"vegetarisch\",\"lactose\"]")).get("travelerId").asText();
+        String base = "{\"bookingId\":\"" + BOOKING_TP_4 + "\",\"firstname\":\"Dieet\",\"lastname\":\"Reiziger\"";
+
+        mockMvc.perform(put("/api/travelers/" + id).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base + ",\"dietaryRequirements\":[\"halal\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tenantOrganization").value(ORG_TECHPARTNER_ID.toString()))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.dietaryRequirements.length()").value(1))
+                .andExpect(jsonPath("$.dietaryRequirements[0]").value("halal"));
+
+        mockMvc.perform(put("/api/travelers/" + id).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base + ",\"dietaryRequirements\":[]}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/travelers/" + id).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.dietaryRequirements.length()").value(0));
+    }
+
+    // MANAGER: onbekende keuze → 400 met de toegestane waarden
+    @Test
+    void manager_createTraveler_unknownDietaryRequirement_returns400() throws Exception {
+        String json = "{\"bookingId\":\"" + BOOKING_TP_4 + "\",\"firstname\":\"Dieet\",\"lastname\":\"Reiziger\"," +
+                "\"dietaryRequirements\":[\"paleo\"]}";
+
+        mockMvc.perform(post("/api/travelers")
+                        .header("Authorization", "Bearer " + managerToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Invalid value 'paleo' for DietaryRequirement")));
+    }
+
+    // MANAGER: toelichting langer dan 500 tekens → 400
+    @Test
+    void manager_createTraveler_tooLongDietaryNotes_returns400() throws Exception {
+        String json = "{\"bookingId\":\"" + BOOKING_TP_4 + "\",\"firstname\":\"Dieet\",\"lastname\":\"Reiziger\"," +
+                "\"dietaryNotes\":\"" + "x".repeat(501) + "\"}";
+
+        mockMvc.perform(post("/api/travelers")
+                        .header("Authorization", "Bearer " + managerToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest());
+    }
+
     // MANAGER: DELETE /api/travelers/{id} andere org — 403
     @Test
     void manager_deleteTraveler_otherOrganization_returns403() throws Exception {

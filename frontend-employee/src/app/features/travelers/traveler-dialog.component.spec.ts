@@ -90,4 +90,63 @@ describe('TravelerDialogComponent', () => {
     expect(serviceSpy.update).toHaveBeenCalledWith('t-1', jasmine.objectContaining({ gender: 'vrouw' }));
     expect(serviceSpy.create).not.toHaveBeenCalled();
   });
+
+  describe('dieetwensen', () => {
+    const withDiet: Traveler = {
+      ...existing,
+      dietaryRequirements: ['noten', 'vegetarisch', 'gluten'],
+      dietaryNotes: 'epipen mee',
+      dietaryModifiedAt: '2026-10-12T14:30:00',
+      dietaryModifiedBy: 'booker',
+    };
+    const el = () => fixture.nativeElement as HTMLElement;
+
+    it('splitst de keuzes in dieet en allergie, in de volgorde van de vaste lijst', async () => {
+      await setup({ bookingId: 'b-1', traveler: withDiet });
+
+      expect(component.form.controls.diets.value).toEqual(['vegetarisch']);
+      expect(component.form.controls.allergies.value).toEqual(['gluten', 'noten']);
+      expect(component.form.controls.dietaryNotes.value).toBe('epipen mee');
+    });
+
+    it('stuurt alle keuzes samen en een opgeschoonde toelichting naar de backend', async () => {
+      await setup({ bookingId: 'b-1', traveler: withDiet });
+      component.form.patchValue({ diets: ['halal'], allergies: ['pinda'], dietaryNotes: '  ernstig  ' });
+
+      component.save();
+
+      expect(serviceSpy.update).toHaveBeenCalledWith('t-1', jasmine.objectContaining({
+        dietaryRequirements: ['halal', 'pinda'],
+        dietaryNotes: 'ernstig',
+      }));
+    });
+
+    it('stuurt een lege toelichting als null', async () => {
+      await setup({ bookingId: 'b-1' });
+      component.form.patchValue({ firstname: 'A', lastname: 'B', dietaryNotes: '   ' });
+
+      component.save();
+
+      expect(serviceSpy.create).toHaveBeenCalledWith(jasmine.objectContaining({ dietaryRequirements: [], dietaryNotes: null }));
+    });
+
+    it('toont dat de boeker de dieetwensen het laatst wijzigde', async () => {
+      await setup({ bookingId: 'b-1', traveler: withDiet });
+
+      expect(el().querySelector('.modified-by-booker')?.textContent).toContain('Laatst gewijzigd door de boeker');
+    });
+
+    it('toont die regel niet als een medewerker het laatst wijzigde', async () => {
+      await setup({ bookingId: 'b-1', traveler: { ...withDiet, dietaryModifiedBy: 'employee' } });
+
+      expect(el().querySelector('.modified-by-booker')).toBeNull();
+    });
+
+    it('keurt een toelichting langer dan 500 tekens af', async () => {
+      await setup({ bookingId: 'b-1' });
+      component.form.patchValue({ firstname: 'A', lastname: 'B', dietaryNotes: 'x'.repeat(501) });
+
+      expect(component.form.invalid).toBeTrue();
+    });
+  });
 });

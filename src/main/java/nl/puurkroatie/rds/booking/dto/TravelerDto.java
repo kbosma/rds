@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public class TravelerDto {
@@ -24,6 +25,13 @@ public class TravelerDto {
     private String gender;
     private LocalDate birthdate;
     private String initials;
+    /** Keuzes uit de vaste lijst, als tekstwaarden (bv. "vegetarisch", "noten"); leeg of ontbrekend = geen. */
+    private List<String> dietaryRequirements;
+    @Size(max = 500)
+    private String dietaryNotes;
+    /** Alleen-lezen: wanneer en door wie ("employee"/"booker") de dieetwensen het laatst wijzigden. */
+    private LocalDateTime dietaryModifiedAt;
+    private String dietaryModifiedBy;
     private LocalDateTime createdAt;
     private UUID createdBy;
     private LocalDateTime modifiedAt;
@@ -31,7 +39,9 @@ public class TravelerDto {
     private UUID tenantOrganization;
 
     @Default
-    public TravelerDto(UUID travelerId, UUID bookingId, String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization) {
+    public TravelerDto(UUID travelerId, UUID bookingId, String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials,
+                       List<String> dietaryRequirements, String dietaryNotes, LocalDateTime dietaryModifiedAt, String dietaryModifiedBy,
+                       LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization) {
         this.travelerId = travelerId;
         this.bookingId = bookingId;
         this.firstname = firstname;
@@ -40,6 +50,10 @@ public class TravelerDto {
         this.gender = gender;
         this.birthdate = birthdate;
         this.initials = initials;
+        this.dietaryRequirements = dietaryRequirements;
+        this.dietaryNotes = dietaryNotes;
+        this.dietaryModifiedAt = dietaryModifiedAt;
+        this.dietaryModifiedBy = dietaryModifiedBy;
         this.createdAt = createdAt;
         this.createdBy = createdBy;
         this.modifiedAt = modifiedAt;
@@ -48,7 +62,9 @@ public class TravelerDto {
     }
 
     @JsonCreator
-    public TravelerDto(UUID travelerId, UUID bookingId, String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy) {
+    public TravelerDto(UUID travelerId, UUID bookingId, String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials,
+                       List<String> dietaryRequirements, String dietaryNotes,
+                       LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy) {
         this.travelerId = travelerId;
         this.bookingId = bookingId;
         this.firstname = firstname;
@@ -57,6 +73,8 @@ public class TravelerDto {
         this.gender = gender;
         this.birthdate = birthdate;
         this.initials = initials;
+        this.dietaryRequirements = dietaryRequirements;
+        this.dietaryNotes = dietaryNotes;
         this.createdAt = createdAt;
         this.createdBy = createdBy;
         this.modifiedAt = modifiedAt;
@@ -93,6 +111,22 @@ public class TravelerDto {
 
     public String getInitials() {
         return initials;
+    }
+
+    public List<String> getDietaryRequirements() {
+        return dietaryRequirements;
+    }
+
+    public String getDietaryNotes() {
+        return dietaryNotes;
+    }
+
+    public LocalDateTime getDietaryModifiedAt() {
+        return dietaryModifiedAt;
+    }
+
+    public String getDietaryModifiedBy() {
+        return dietaryModifiedBy;
     }
 
     public LocalDateTime getCreatedAt() {

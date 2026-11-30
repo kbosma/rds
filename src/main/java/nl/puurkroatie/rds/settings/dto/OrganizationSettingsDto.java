@@ -20,6 +20,8 @@ public record OrganizationSettingsDto(
         @NotNull @Min(1) @Max(104) Integer depositWeeksBeforeDeparture,
         @NotNull @Min(0) @Max(103) Integer balanceWeeksBeforeDeparture,
         UUID paymentEmailTemplateId,
+        /** Optioneel bij bijwerken: ontbreekt het, dan blijft de huidige waarde staan. */
+        @Min(0) @Max(365) Integer dietaryChangeDaysBeforeDeparture,
         LocalDateTime modifiedAt,
         UUID modifiedBy) {
 }
