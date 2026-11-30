@@ -42,6 +42,7 @@ verheldert (een stroom, een volgorde van stappen, een toestandsverloop, een data
 | Booker-portal (klant) en OTP-login? | [bookerportal.md](bookerportal.md) |
 | Ontwerp en afwegingen van het dashboard in het boekerportaal (gebouwd)? | [voorstel-booker-dashboard.md](voorstel-booker-dashboard.md) |
 | Ontwerp en stand van eigen rollen per organisatie (gebouwd, fase 0–5)? | [voorstel-eigen-rollen.md](voorstel-eigen-rollen.md) (bron), leesversie [voorstel-eigen-rollen.html](voorstel-eigen-rollen.html) — opnieuw maken met `python3 docs/tools/md-naar-html.py docs/voorstel-eigen-rollen.md` |
+| Ontwerp diëten en intoleranties per reiziger (voorstel, nog niet gebouwd)? | [voorstel-dieten-intoleranties.md](voorstel-dieten-intoleranties.md) (bron), leesversie [voorstel-dieten-intoleranties.html](voorstel-dieten-intoleranties.html) — opnieuw maken met `python3 docs/tools/md-naar-html.py docs/voorstel-dieten-intoleranties.md` |
 | Betalingen, webhook, Mollie-flow? | [mollie.md](mollie.md) |
 | E-mailtemplates, versturen, SMTP, afbeeldingen in mail? | [email.md](email.md) |
 | Gedeelde template-editor, Word-templates (.docx), herhaalde tabellen? | [templates.md](templates.md) |
