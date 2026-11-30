@@ -95,7 +95,7 @@ interface FilterChip {
         <table mat-table [dataSource]="dataSource" matSort class="full-width">
           <ng-container matColumnDef="userName">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'accounts.username' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.userName }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.userName }}</td>
           </ng-container>
 
           <ng-container matColumnDef="person">
@@ -117,7 +117,7 @@ interface FilterChip {
             </td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

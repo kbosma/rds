@@ -439,7 +439,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                 </ng-container>
                 <ng-container matColumnDef="birthdate">
                   <th mat-header-cell *matHeaderCellDef>{{ 'common.birthdate' | translate }}</th>
-                  <td mat-cell *matCellDef="let t">{{ t.birthdate | date:'dd-MM-yyyy' }}</td>
+                  <td mat-cell *matCellDef="let t" class="cell-nowrap">{{ t.birthdate | date:'dd-MM-yyyy' }}</td>
                 </ng-container>
                 <ng-container matColumnDef="actions">
                   <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>

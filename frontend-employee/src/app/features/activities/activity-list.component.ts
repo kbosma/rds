@@ -72,7 +72,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
             <th mat-header-cell *matHeaderCellDef>{{ 'activity.description' | translate }}</th>
             <td mat-cell *matCellDef="let a">{{ a.description }}</td>
           </ng-container>
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let a" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

@@ -81,10 +81,10 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 
           <ng-container matColumnDef="createdAt">
             <th mat-header-cell *matHeaderCellDef>{{ 'templates.createdAt' | translate }}</th>
-            <td mat-cell *matCellDef="let tpl">{{ tpl.createdAt | date:'dd-MM-yyyy HH:mm' }}</td>
+            <td mat-cell *matCellDef="let tpl" class="cell-nowrap">{{ tpl.createdAt | date:'dd-MM-yyyy HH:mm' }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let tpl" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

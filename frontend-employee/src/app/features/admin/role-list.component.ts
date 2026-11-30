@@ -85,7 +85,7 @@ import { AuthService } from '../../core/auth/auth.service';
             <td mat-cell *matCellDef="let row">{{ row.accountCount ?? '' }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let row">
               <app-row-actions [canView]="!row.editable" [canEdit]="!!row.editable && canUpdate"
