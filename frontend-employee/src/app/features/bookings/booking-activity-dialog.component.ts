@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivityService } from '../activities/activity.service';
 import { BookingActivityService } from './booking-activity.service';
 import { Activity, BookingActivity } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface BookingActivityDialogData {
   bookingId: string;
@@ -22,6 +23,7 @@ export interface BookingActivityDialogData {
 @Component({
   selector: 'app-booking-activity-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -42,11 +44,11 @@ export interface BookingActivityDialogData {
       } @else {
         <form [formGroup]="form">
           @if (!isEdit) {
-            <mat-form-field appearance="outline" class="full-width">
+            <mat-form-field class="full-width">
               <mat-label>{{ 'bookingActivity.activity' | translate }}</mat-label>
               <mat-select formControlName="activityId">
                 @for (act of activities(); track act.activityId) {
-                  <mat-option [value]="act.activityId">{{ act.name }} ({{ 'activity.' + act.activityType | translate }})</mat-option>
+                  <mat-option [value]="act.activityId">{{ act.name }} ({{ 'activity.' + act.activityType.toLowerCase() | translate }})</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -57,35 +59,44 @@ export interface BookingActivityDialogData {
             </div>
           }
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>{{ 'bookingActivity.date' | translate }}</mat-label>
-            <input matInput formControlName="activityDate" type="date" />
-          </mat-form-field>
-
+          <!-- Wanneer: datum en tijden op één rij; daarna waar en wat het kost. -->
           <div class="row">
-            <mat-form-field appearance="outline" class="flex-1">
+            <mat-form-field class="flex-2">
+              <mat-label>{{ 'bookingActivity.date' | translate }}</mat-label>
+              <input matInput formControlName="activityDate" type="date" />
+              @if (form.controls.activityDate.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field class="flex-1">
               <mat-label>{{ 'bookingActivity.fromTime' | translate }}</mat-label>
               <input matInput formControlName="fromTime" type="time" />
+              @if (form.controls.fromTime.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
-            <mat-form-field appearance="outline" class="flex-1">
+            <mat-form-field class="flex-1">
               <mat-label>{{ 'bookingActivity.untilTime' | translate }}</mat-label>
               <input matInput formControlName="untilTime" type="time" />
-              @if (endsNextDay()) {
+              @if (form.controls.untilTime.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              } @else if (endsNextDay()) {
                 <mat-hint>{{ 'bookingActivity.endsNextDay' | translate }}</mat-hint>
               }
             </mat-form-field>
           </div>
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>{{ 'bookingActivity.meetingPoint' | translate }}</mat-label>
-            <input matInput formControlName="meetingPoint" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>{{ 'bookingActivity.totalPrice' | translate }}</mat-label>
-            <span matTextPrefix>&euro;&nbsp;</span>
-            <input matInput type="number" formControlName="totalPrice" />
-          </mat-form-field>
+          <div class="row">
+            <mat-form-field class="flex-2">
+              <mat-label>{{ 'bookingActivity.meetingPoint' | translate }}</mat-label>
+              <input matInput formControlName="meetingPoint" />
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'bookingActivity.totalPrice' | translate }}</mat-label>
+              <span matTextPrefix>&euro;&nbsp;</span>
+              <input matInput type="number" min="0" formControlName="totalPrice" />
+            </mat-form-field>
+          </div>
         </form>
       }
     </mat-dialog-content>
@@ -125,7 +136,7 @@ export class BookingActivityDialogComponent implements OnInit {
   isEdit = !!this.data.bookingActivity;
   editActivityName = this.data.bookingActivity?.activityName ?? '';
   editActivityType = this.data.bookingActivity?.activityType
-    ? this.translate.instant('activity.' + this.data.bookingActivity.activityType)
+    ? this.translate.instant('activity.' + this.data.bookingActivity.activityType.toLowerCase())
     : '';
 
   activities = signal<Activity[]>([]);

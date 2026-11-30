@@ -1,5 +1,8 @@
 {
   "common": {
+    "amountMin": "At least € 0.01",
+    "required": "Required field",
+    "emailInvalid": "Enter a valid email address",
     "save": "Save",
     "saved": "Saved",
     "cancel": "Cancel",
@@ -377,6 +380,8 @@
     "emptyState": "No prospects yet. Register a new customer to send a quote."
   },
   "bookers": {
+    "sectionPersonal": "Personal details",
+    "sectionContact": "Contact details",
     "title": "Bookers",
     "searchPlaceholder": "Search by name, email or phone...",
     "noBookersFound": "No bookers found.",
@@ -462,6 +467,8 @@
     "emptyState": "No accommodations yet. Add one to use it in bookings."
   },
   "payments": {
+    "currentBooking": "Current booking",
+    "currentStatus": "Current status",
     "title": "Payments",
     "mollieId": "Mollie ID",
     "totalBooking": "Total booking",
@@ -779,7 +786,6 @@
     "chooseFile": "Choose file",
     "invalidMimeType": "Invalid file type. Only PDF files are allowed.",
     "fetchError": "Error fetching URL",
-    "displaynamePlaceholder": "Document name",
     "visibleInPortal": "Visible in the booker portal",
     "visibleInPortalHint": "Off by default. The booker only sees the document when this is on."
   },
@@ -814,6 +820,12 @@
     "emptyState": "No templates yet. Add a Word template for quotes and confirmations."
   },
   "totp": {
+    "stepScan": "Step 1 \u2014 Link your authenticator app",
+    "stepCode": "Step 2 \u2014 Enter the code",
+    "codeHint": "The 6 digits your app shows right now",
+    "codeInvalid": "Enter exactly 6 digits",
+    "invalidCode": "Invalid code. Please try again.",
+    "setupError": "Setting up 2FA failed. Please try again later.",
     "setupTitle": "Set up two-factor authentication",
     "scanQrCode": "Scan the QR code with your authenticator app (e.g. Google Authenticator, Authy).",
     "manualKey": "Or enter this key manually:",

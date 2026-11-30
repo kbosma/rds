@@ -10,6 +10,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MolliePaymentService } from './mollie-payment.service';
 import { MolliePayment } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface MolliePaymentEditDialogData {
   payment: MolliePayment;
@@ -24,19 +25,30 @@ export interface MolliePaymentEditDialogData {
 @Component({
   selector: 'app-mollie-payment-edit-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule,
     MatSnackBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'payments.editTitle' | translate }}</h2>
     <mat-dialog-content>
-      <form [formGroup]="form" class="form">
-        <mat-form-field appearance="outline">
+      <!-- Wat en hoeveel op één rij: de omschrijving krijgt de ruimte, het bedrag staat in euro's. -->
+      <form [formGroup]="form" class="row">
+        <mat-form-field class="flex-2">
           <mat-label>{{ 'common.description' | translate }}</mat-label>
-          <input matInput formControlName="description" />
+          <input matInput formControlName="description" maxlength="255" />
+          @if (form.controls.description.hasError('required')) {
+            <mat-error>{{ 'common.required' | translate }}</mat-error>
+          }
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field class="flex-1">
           <mat-label>{{ 'common.amount' | translate }}</mat-label>
+          <span matTextPrefix>&euro;&nbsp;</span>
           <input matInput type="number" step="0.01" min="0.01" formControlName="amount" />
+          @if (form.controls.amount.hasError('required')) {
+            <mat-error>{{ 'common.required' | translate }}</mat-error>
+          } @else if (form.controls.amount.hasError('min')) {
+            <mat-error>{{ 'common.amountMin' | translate }}</mat-error>
+          }
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -47,7 +59,6 @@ export interface MolliePaymentEditDialogData {
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`.form { display: flex; flex-direction: column; min-width: 340px; }`],
 })
 export class MolliePaymentEditDialogComponent {
   private data: MolliePaymentEditDialogData = inject(MAT_DIALOG_DATA);

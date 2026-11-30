@@ -1,5 +1,8 @@
 {
   "common": {
+    "amountMin": "Minimaal € 0,01",
+    "required": "Verplicht veld",
+    "emailInvalid": "Voer een geldig e-mailadres in",
     "save": "Opslaan",
     "saved": "Opgeslagen",
     "cancel": "Annuleren",
@@ -377,6 +380,8 @@
     "emptyState": "Nog geen prospects. Registreer een nieuwe klant om een offerte te sturen."
   },
   "bookers": {
+    "sectionPersonal": "Persoonsgegevens",
+    "sectionContact": "Contactgegevens",
     "title": "Boekers",
     "searchPlaceholder": "Zoek op naam, e-mail of telefoon...",
     "noBookersFound": "Geen boekers gevonden.",
@@ -462,6 +467,8 @@
     "emptyState": "Nog geen accommodaties. Voeg er een toe om die in boekingen te gebruiken."
   },
   "payments": {
+    "currentBooking": "Huidige boeking",
+    "currentStatus": "Huidige status",
     "title": "Betalingen",
     "mollieId": "Mollie ID",
     "totalBooking": "Totaal boeking",
@@ -779,7 +786,6 @@
     "chooseFile": "Kies bestand",
     "invalidMimeType": "Ongeldig bestandstype. Alleen PDF-bestanden zijn toegestaan.",
     "fetchError": "Fout bij ophalen van URL",
-    "displaynamePlaceholder": "Documentnaam",
     "visibleInPortal": "Zichtbaar in het boekerportaal",
     "visibleInPortalHint": "Standaard uit. De boeker ziet het document alleen als dit aan staat."
   },
@@ -814,6 +820,12 @@
     "emptyState": "Nog geen templates. Voeg een Word-template toe voor offertes en bevestigingen."
   },
   "totp": {
+    "stepScan": "Stap 1 — Koppel je authenticator app",
+    "stepCode": "Stap 2 — Voer de code in",
+    "codeHint": "De 6 cijfers die je app nu toont",
+    "codeInvalid": "Voer precies 6 cijfers in",
+    "invalidCode": "Ongeldige code. Probeer het opnieuw.",
+    "setupError": "2FA instellen is niet gelukt. Probeer het later opnieuw.",
     "setupTitle": "Twee-factor authenticatie instellen",
     "scanQrCode": "Scan de QR-code met je authenticator app (bijv. Google Authenticator, Authy).",
     "manualKey": "Of voer deze sleutel handmatig in:",

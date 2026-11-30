@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DIALOG_FORM_FIELDS } from '../utils/dialog-form-fields';
 
 export interface QuickCreateDialogData {
   /** Vertaalsleutel van de titel, bv. `accommodations.newTitle`. */
@@ -25,6 +26,7 @@ export interface QuickCreateResult {
 @Component({
   selector: 'app-quick-create-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | translate }}</h2>

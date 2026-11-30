@@ -1027,7 +1027,7 @@ export class BookingDetailComponent implements OnInit {
 
   private openTravelerForm(bookingId: string, traveler?: Traveler) {
     const data: TravelerDialogData = { bookingId, traveler };
-    this.dialog.open(TravelerDialogComponent, { data, width: '500px' })
+    this.dialog.open(TravelerDialogComponent, { data, width: '600px', maxWidth: '95vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
