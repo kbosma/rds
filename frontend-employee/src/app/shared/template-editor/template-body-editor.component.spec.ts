@@ -73,6 +73,35 @@ describe('TemplateBodyEditorComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('alleen-lezen', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+
+    it('toont bij bewerken de werkbalk en het paneel met variabelen/afbeeldingen', () => {
+      expect(el().querySelector('.toolbar')).not.toBeNull();
+      expect(el().querySelector('.var-panel')).not.toBeNull();
+    });
+
+    it('verbergt in alleen-lezen werkbalk en paneel (geen bewerkknoppen die niets doen) en toont wel de inhoud', () => {
+      component.writeValue('<p>Beste klant</p>');
+      component.setDisabledState(true);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.toolbar')).toBeNull();
+      expect(el().querySelector('.var-panel')).toBeNull();
+      expect(el().querySelector('.editor-host')?.textContent).toContain('Beste klant');
+    });
+
+    it('toont ze weer als het veld opnieuw bewerkbaar wordt', () => {
+      component.setDisabledState(true);
+      fixture.detectChanges();
+      component.setDisabledState(false);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.toolbar')).not.toBeNull();
+      expect(el().querySelector('.var-panel')).not.toBeNull();
+    });
+  });
+
   describe('variabelen', () => {
     const tokens = () => component.variableGroups().flatMap(g => g.variables.map(v => v.token));
 

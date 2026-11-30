@@ -117,7 +117,10 @@ const IMAGE_STYLE = 'max-width:100%;height:auto;';
     },
   ],
   template: `
-    <div class="editor-wrapper">
+    <!-- Alleen-lezen (uitgeschakeld): geen werkbalk en geen paneel met variabelen/afbeeldingen. Bewerkknoppen die
+         niets doen suggereren ten onrechte dat wijzigen kan; je ziet alleen de inhoud. -->
+    <div class="editor-wrapper" [class.read-only]="readOnly()">
+      @if (!readOnly()) {
       <div class="toolbar">
         <select class="tb-select" [value]="currentFont()" (change)="setFont($any($event.target).value)"
                 [attr.aria-label]="'templateEditor.font' | translate">
@@ -184,10 +187,12 @@ const IMAGE_STYLE = 'max-width:100%;height:auto;';
           <mat-spinner diameter="18"></mat-spinner>
         }
       </div>
+      }
 
       <div class="editor-body">
         <div #editorHost class="editor-host" (blur)="onBlur()"></div>
 
+        @if (!readOnly()) {
         <div class="var-panel">
           <div class="panel-tabs">
             <button type="button" class="panel-tab" [class.active]="panelTab() === 'variables'"
@@ -218,6 +223,7 @@ const IMAGE_STYLE = 'max-width:100%;height:auto;';
                                      (imageChosen)="onLibraryImageChosen($event)"></app-template-image-library>
           }
         </div>
+        }
       </div>
     </div>
   `,
@@ -241,6 +247,7 @@ const IMAGE_STYLE = 'max-width:100%;height:auto;';
        scrollen elk binnen deze hoogte. In een klein venster blijft er ruimte voor velden en knoppen.
        scrollbar-gutter: stable houdt de ruimte voor een scrollbalk altijd vrij; anders schuift de inhoud opzij
        zodra een scrollbalk verschijnt of verdwijnt (lange variabelenlijst vs. korte afbeeldingenlijst). */
+    .editor-wrapper.read-only { background: var(--ui-canvas); }
     .editor-body { display: flex; align-items: stretch; height: min(56vh, 640px); min-height: 280px; }
     .editor-host { flex: 1; min-width: 0; overflow: auto; scrollbar-gutter: stable; padding: 12px 16px; }
     .var-panel {
@@ -310,7 +317,8 @@ export class TemplateBodyEditorComponent implements AfterViewInit, OnDestroy, Co
 
   private editor?: Editor;
   private pendingContent = '';
-  private disabled = false;
+  /** Uitgeschakeld via het formulier (alleen-lezen): de editor toont alleen de inhoud. */
+  readonly readOnly = signal(false);
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -365,7 +373,7 @@ export class TemplateBodyEditorComponent implements AfterViewInit, OnDestroy, Co
         }),
       ],
       content: this.pendingContent,
-      editable: !this.disabled,
+      editable: !this.readOnly(),
       editorProps: {
         handleDrop: (view, event) => {
           const dragEvent = event as DragEvent;
@@ -431,7 +439,7 @@ export class TemplateBodyEditorComponent implements AfterViewInit, OnDestroy, Co
   registerOnChange(fn: (value: string) => void): void { this.onChange = fn; }
   registerOnTouched(fn: () => void): void { this.onTouched = fn; }
   setDisabledState(isDisabled: boolean): void {
-    this.disabled = isDisabled;
+    this.readOnly.set(isDisabled);
     this.editor?.setEditable(!isDisabled);
   }
 
