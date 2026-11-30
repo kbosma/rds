@@ -441,7 +441,33 @@ $act-colors: (
   background: #ffffff;
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius);
-  overflow: hidden;
+  /* Horizontaal scrollen i.p.v. afknippen: een tabel die breder is dan het scherm verloor anders zijn laatste
+     kolommen (vaak de acties) zonder dat je ze kon bereiken. De ronde hoeken blijven (auto knipt ook af). */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* Binnen de container knipt de container al af (ronde hoeken); de tabel zelf mag dat dan niet doen, anders wordt
+   hij het scroll-anker van een vastgezette kolom en plakt die niet. */
+.table-container > .mat-mdc-table { overflow: visible; }
+/* Vastgezette kolom (matColumnDef ... stickyEnd, bv. de acties): ondoorzichtig in de kleur van zijn rij, zodat
+   wegscrollende kolommen er netjes onder verdwijnen, met een zachte schaduw als scheiding. */
+.mat-mdc-table .mat-mdc-table-sticky { background: var(--mat-table-background-color, #ffffff); }
+.mat-mdc-header-row .mat-mdc-table-sticky { background: var(--ui-primary-soft); }
+.mat-mdc-table .mat-mdc-row:nth-child(even) .mat-mdc-table-sticky { background: var(--ui-primary-faint); }
+.mat-mdc-table .mat-mdc-row:hover .mat-mdc-table-sticky { background: var(--ui-primary-hover); }
+/* Schaduw links van de vastgezette kolom alleen als er echt iets onder ligt: de tabel scrolt en is nog niet helemaal
+   naar rechts geschoven. Een scroll-gestuurde animatie doet dat zonder JavaScript; past de tabel, dan is de tijdlijn
+   inactief en is er geen schaduw. Browsers zonder ondersteuning tonen geen schaduw (de kolom blijft wel vast). */
+@supports (animation-timeline: scroll()) {
+  .table-container { scroll-timeline: --table-scroll x; }
+  .table-container .mat-mdc-table-sticky-border-elem-right {
+    animation: sticky-end-shadow linear both;
+    animation-timeline: --table-scroll;
+  }
+}
+@keyframes sticky-end-shadow {
+  from, 95% { box-shadow: -6px 0 6px -6px rgba(16, 40, 48, 0.25); }
+  to { box-shadow: none; }
 }
 .actions-header { text-align: right; }
 .actions-cell { width: 1%; white-space: nowrap; }

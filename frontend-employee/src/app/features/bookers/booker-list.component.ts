@@ -77,15 +77,15 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 
           <ng-container matColumnDef="telephone">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.telephone' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.telephone }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.telephone }}</td>
           </ng-container>
 
           <ng-container matColumnDef="birthdate">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.birthdate' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.birthdate | date:'dd-MM-yyyy' }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.birthdate | date:'dd-MM-yyyy' }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

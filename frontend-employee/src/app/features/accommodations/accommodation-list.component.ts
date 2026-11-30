@@ -86,7 +86,7 @@ export interface AccommodationView {
 
           <ng-container matColumnDef="key">
             <th mat-header-cell *matHeaderCellDef>{{ 'common.code' | translate }}</th>
-            <td mat-cell *matCellDef="let view">{{ view.accommodation.key }}</td>
+            <td mat-cell *matCellDef="let view" class="cell-nowrap">{{ view.accommodation.key }}</td>
           </ng-container>
 
           <ng-container matColumnDef="supplier">
@@ -99,7 +99,7 @@ export interface AccommodationView {
             <td mat-cell *matCellDef="let view">{{ view.addressLine || ('accommodations.noAddress' | translate) }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let view" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

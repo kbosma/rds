@@ -107,17 +107,17 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
         <table mat-table [dataSource]="dataSource" matSort class="full-width booking-table">
           <ng-container matColumnDef="bookingNumber">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'bookings.bookingNumber' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.bookingNumber }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.bookingNumber }}</td>
           </ng-container>
 
           <ng-container matColumnDef="fromDate">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.from' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.fromDate | date:'dd-MM-yyyy' }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.fromDate | date:'dd-MM-yyyy' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="untilDate">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'common.until' | translate }}</th>
-            <td mat-cell *matCellDef="let row">{{ row.untilDate | date:'dd-MM-yyyy' }}</td>
+            <td mat-cell *matCellDef="let row" class="cell-nowrap">{{ row.untilDate | date:'dd-MM-yyyy' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="statusName">
@@ -132,7 +132,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
             <td mat-cell *matCellDef="let row" class="cell-num">{{ row.totalSum | money }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let row" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"

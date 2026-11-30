@@ -72,7 +72,7 @@ export interface SupplierView {
 
           <ng-container matColumnDef="key">
             <th mat-header-cell *matHeaderCellDef>{{ 'common.code' | translate }}</th>
-            <td mat-cell *matCellDef="let view">{{ view.supplier.key }}</td>
+            <td mat-cell *matCellDef="let view" class="cell-nowrap">{{ view.supplier.key }}</td>
           </ng-container>
 
           <ng-container matColumnDef="address">
@@ -80,7 +80,7 @@ export interface SupplierView {
             <td mat-cell *matCellDef="let view">{{ view.addressLine || ('suppliers.noAddress' | translate) }}</td>
           </ng-container>
 
-          <ng-container matColumnDef="actions">
+          <ng-container matColumnDef="actions" stickyEnd>
             <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
             <td mat-cell *matCellDef="let view" class="actions-cell">
               <app-row-actions [canView]="canView" [canEdit]="canEdit" [canDelete]="canDelete"
