@@ -12,11 +12,14 @@ import { MolliePaymentService } from './mollie-payment.service';
 import { BookingService } from '../bookings/booking.service';
 import { Booking, MolliePayment } from '../../shared/models';
 import { reasonHasText } from '../../shared/utils/reason.validator';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface MolliePaymentRelinkDialogData {
   payment: MolliePayment;
   /** De boeking waaraan de betaling nu hangt; die is niet te kiezen. */
   currentBookingId: string;
+  /** Boekingsnummer van die boeking, om te tonen (van → naar). */
+  currentBookingNumber?: string | null;
 }
 
 /**
@@ -27,12 +30,20 @@ export interface MolliePaymentRelinkDialogData {
 @Component({
   selector: 'app-mollie-payment-relink-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatSnackBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'payments.relinkTitle' | translate }}</h2>
     <mat-dialog-content>
       <p class="hint">{{ 'payments.relinkHint' | translate }}</p>
+      <!-- Van → naar: je ziet de huidige boeking terwijl je de nieuwe kiest. -->
+      @if (data.currentBookingNumber) {
+        <p class="current-booking">
+          <span class="current-label">{{ 'payments.currentBooking' | translate }}</span>
+          <strong>{{ data.currentBookingNumber }}</strong>
+        </p>
+      }
       <form [formGroup]="form" class="form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'payments.relinkTarget' | translate }}</mat-label>
@@ -64,10 +75,12 @@ export interface MolliePaymentRelinkDialogData {
   styles: [`
     .form { display: flex; flex-direction: column; gap: 4px; min-width: 380px; }
     .hint { margin: 0 0 12px; color: var(--ui-text-muted); font-size: 13px; }
+    .current-booking { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+    .current-label { color: var(--ui-text-muted); }
   `],
 })
 export class MolliePaymentRelinkDialogComponent implements OnInit {
-  private data: MolliePaymentRelinkDialogData = inject(MAT_DIALOG_DATA);
+  protected data: MolliePaymentRelinkDialogData = inject(MAT_DIALOG_DATA);
   private dialogRef = inject(MatDialogRef<MolliePaymentRelinkDialogComponent>);
   private paymentService = inject(MolliePaymentService);
   private bookingService = inject(BookingService);

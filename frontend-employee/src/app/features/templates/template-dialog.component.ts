@@ -14,6 +14,7 @@ import { TemplateService } from './template.service';
 import { TemplateBodyEditorComponent } from '../../shared/template-editor/template-body-editor.component';
 import { BOOKING_REPEAT_TABLES, DOCUMENT_VARIABLE_GROUPS } from '../../shared/template-editor/template-variables';
 import { DocumentTemplate } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface TemplateDialogData {
   template?: DocumentTemplate;
@@ -24,6 +25,7 @@ export interface TemplateDialogData {
 @Component({
   selector: 'app-template-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     FormsModule,
     MatDialogModule,

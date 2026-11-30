@@ -12,6 +12,7 @@ import { EmailTemplateService } from './email-template.service';
 import { TemplateBodyEditorComponent } from '../../shared/template-editor/template-body-editor.component';
 import { BOOKING_REPEAT_TABLES, EMAIL_VARIABLE_GROUPS } from '../../shared/template-editor/template-variables';
 import { EmailTemplate } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface EmailTemplateDialogData {
   template?: EmailTemplate;
@@ -22,6 +23,7 @@ export interface EmailTemplateDialogData {
 @Component({
   selector: 'app-email-template-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     FormsModule,
     MatDialogModule,
@@ -37,15 +39,17 @@ export interface EmailTemplateDialogData {
   template: `
     <h2 mat-dialog-title>{{ (readOnly ? 'emailTemplates.viewTitle' : isEdit ? 'emailTemplates.editTitle' : 'emailTemplates.newTitle') | translate }}</h2>
     <mat-dialog-content>
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ 'emailTemplates.name' | translate }}</mat-label>
-        <input matInput [(ngModel)]="name" [disabled]="readOnly" required />
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ 'common.description' | translate }}</mat-label>
-        <input matInput [(ngModel)]="description" [disabled]="readOnly" />
-      </mat-form-field>
+      <!-- Naam en omschrijving horen bij elkaar (hoe vind je de template terug); onderwerp en inhoud vormen de e-mail. -->
+      <div class="row">
+        <mat-form-field class="flex-1">
+          <mat-label>{{ 'emailTemplates.name' | translate }}</mat-label>
+          <input matInput [(ngModel)]="name" [disabled]="readOnly" required />
+        </mat-form-field>
+        <mat-form-field class="flex-2">
+          <mat-label>{{ 'common.description' | translate }}</mat-label>
+          <input matInput [(ngModel)]="description" [disabled]="readOnly" />
+        </mat-form-field>
+      </div>
 
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>{{ 'emailTemplates.subject' | translate }}</mat-label>

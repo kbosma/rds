@@ -19,6 +19,7 @@ import { ConfirmService } from '../../shared/services/confirm.service';
 import { AddressEditorComponent } from '../../shared/components/address-editor.component';
 import { deleteErrorKey } from '../../shared/utils/delete-error';
 import { Address, Booker } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface BookerDialogData {
   /** Ontbreekt bij een nieuwe booker (aanmaken, status ACTIVE); het dialoog sluit dan met de aangemaakte booker. */
@@ -29,6 +30,7 @@ export interface BookerDialogData {
 @Component({
   selector: 'app-booker-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -45,65 +47,81 @@ export interface BookerDialogData {
   template: `
     <h2 mat-dialog-title>{{ (data.readOnly ? 'bookers.viewTitle' : (data.booker ? 'bookers.editTitle' : 'bookers.newTitle')) | translate }}</h2>
     <mat-dialog-content>
+      <!-- Indeling: wie is het (persoon), hoe bereik je hem (contact), waar woont hij (adressen). Elk veld toont
+           zijn label altijd in de rand (DIALOG_FORM_FIELDS), ook als het leeg is. -->
       <form [formGroup]="form">
-        <div class="row">
-          <mat-form-field appearance="outline" class="flex-2">
-            <mat-label>{{ 'bookers.firstname' | translate }}</mat-label>
-            <input matInput formControlName="firstname" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'bookers.prefix' | translate }}</mat-label>
-            <input matInput formControlName="prefix" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="flex-2">
-            <mat-label>{{ 'bookers.lastname' | translate }}</mat-label>
-            <input matInput formControlName="lastname" />
-          </mat-form-field>
-        </div>
+        <section class="form-section">
+          <h3 class="form-section-title"><mat-icon>person</mat-icon> {{ 'bookers.sectionPersonal' | translate }}</h3>
+          <div class="row">
+            <mat-form-field class="flex-2">
+              <mat-label>{{ 'bookers.firstname' | translate }}</mat-label>
+              <input matInput formControlName="firstname" autocomplete="given-name" />
+              @if (form.controls.firstname.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'bookers.prefix' | translate }}</mat-label>
+              <input matInput formControlName="prefix" autocomplete="additional-name" />
+            </mat-form-field>
+            <mat-form-field class="flex-2">
+              <mat-label>{{ 'bookers.lastname' | translate }}</mat-label>
+              <input matInput formControlName="lastname" autocomplete="family-name" />
+              @if (form.controls.lastname.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <div class="row">
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'bookers.callsign' | translate }}</mat-label>
+              <input matInput formControlName="callsign" autocomplete="nickname" />
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'bookers.initials' | translate }}</mat-label>
+              <input matInput formControlName="initials" />
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'bookers.gender' | translate }}</mat-label>
+              <mat-select formControlName="gender">
+                <mat-option value="man">{{ 'bookers.genderMale' | translate }}</mat-option>
+                <mat-option value="vrouw">{{ 'bookers.genderFemale' | translate }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'common.birthdate' | translate }}</mat-label>
+              <input matInput formControlName="birthdate" type="date" autocomplete="bday" />
+            </mat-form-field>
+          </div>
+        </section>
 
-        <div class="row">
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'bookers.callsign' | translate }}</mat-label>
-            <input matInput formControlName="callsign" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'bookers.initials' | translate }}</mat-label>
-            <input matInput formControlName="initials" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'bookers.gender' | translate }}</mat-label>
-            <mat-select formControlName="gender">
-              <mat-option value="man">{{ 'bookers.genderMale' | translate }}</mat-option>
-              <mat-option value="vrouw">{{ 'bookers.genderFemale' | translate }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="row">
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'common.telephone' | translate }}</mat-label>
-            <input matInput formControlName="telephone" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="flex-2">
-            <mat-label>{{ 'common.email' | translate }}</mat-label>
-            <input matInput formControlName="emailaddress" type="email" />
-          </mat-form-field>
-        </div>
-
-        <div class="row">
-          <mat-form-field appearance="outline" class="flex-1">
-            <mat-label>{{ 'common.birthdate' | translate }}</mat-label>
-            <input matInput formControlName="birthdate" type="date" />
-          </mat-form-field>
-          <span class="flex-2"></span>
-        </div>
+        <section class="form-section">
+          <h3 class="form-section-title"><mat-icon>contact_mail</mat-icon> {{ 'bookers.sectionContact' | translate }}</h3>
+          <div class="row">
+            <mat-form-field class="flex-2">
+              <mat-label>{{ 'common.email' | translate }}</mat-label>
+              <input matInput formControlName="emailaddress" type="email" autocomplete="email" />
+              @if (form.controls.emailaddress.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              } @else if (form.controls.emailaddress.hasError('email')) {
+                <mat-error>{{ 'common.emailInvalid' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field class="flex-1">
+              <mat-label>{{ 'common.telephone' | translate }}</mat-label>
+              <input matInput formControlName="telephone" type="tel" autocomplete="tel" />
+            </mat-form-field>
+          </div>
+        </section>
       </form>
 
       <!-- Adressen: pas als de booker bestaat (een nieuwe booker krijgt ze na het opslaan). -->
       @if (data.booker) {
-        <app-address-editor [addresses]="addresses()" [canManage]="canManageAddresses()" defaultRole="woon"
-                            (create)="createAddress($event)" (update)="updateAddress($event.addressId, $event.payload)"
-                            (remove)="removeAddress($event)" />
+        <section class="form-section">
+          <app-address-editor [addresses]="addresses()" [canManage]="canManageAddresses()" defaultRole="woon"
+                              (create)="createAddress($event)" (update)="updateAddress($event.addressId, $event.payload)"
+                              (remove)="removeAddress($event)" />
+        </section>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -123,8 +141,6 @@ export interface BookerDialogData {
       }
     </mat-dialog-actions>
   `,
-  styles: [`
-  `],
 })
 export class BookerDialogComponent implements OnInit {
   private fb = inject(FormBuilder);

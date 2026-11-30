@@ -20,7 +20,7 @@ import { Address } from '../models';
   imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TranslatePipe],
   template: `
     <div class="header">
-      <h3>{{ 'addressEditor.title' | translate }}</h3>
+      <h3 class="form-section-title"><mat-icon>home</mat-icon> {{ 'addressEditor.title' | translate }}</h3>
       @if (canManage() && !showForm()) {
         <button mat-stroked-button type="button" class="act-create add-address-btn" (click)="startAdd()">
           <mat-icon>add</mat-icon> {{ 'common.add' | translate }}
@@ -99,8 +99,10 @@ import { Address } from '../models';
     }
   `,
   styles: [`
-    .header { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-    .header h3 { margin: 0; font-size: 16px; font-weight: 500; }
+    /* Kop in de stijl van .form-section-title (globaal), maar de lijn loopt onder kop én knop door. */
+    .header { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin: 0 0 12px;
+              padding-bottom: 6px; border-bottom: 1px solid var(--ui-line); }
+    .header h3 { margin: 0; padding: 0; border: 0; }
     .full-width { width: 100%; }
     .row { display: flex; gap: 12px; }
     .flex-1 { flex: 1; } .flex-2 { flex: 2; } .flex-3 { flex: 3; }

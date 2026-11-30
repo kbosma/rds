@@ -11,6 +11,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TravelerService } from './traveler.service';
 import { Traveler } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface TravelerDialogData {
   bookingId: string;
@@ -20,6 +21,7 @@ export interface TravelerDialogData {
 @Component({
   selector: 'app-traveler-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -34,34 +36,45 @@ export interface TravelerDialogData {
   template: `
     <h2 mat-dialog-title>{{ (isNew() ? 'travelers.addTitle' : 'travelers.editTitle') | translate }}</h2>
     <mat-dialog-content>
+      <!-- Zelfde opbouw als de boeker: volledige naam op één rij, daarna de overige persoonsgegevens. -->
       <form [formGroup]="form">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'travelers.firstname' | translate }}</mat-label>
-          <input matInput formControlName="firstname" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'travelers.prefix' | translate }}</mat-label>
-          <input matInput formControlName="prefix" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'travelers.lastname' | translate }}</mat-label>
-          <input matInput formControlName="lastname" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'travelers.initials' | translate }}</mat-label>
-          <input matInput formControlName="initials" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'travelers.gender' | translate }}</mat-label>
-          <mat-select formControlName="gender">
-            <mat-option value="man">{{ 'travelers.genderMale' | translate }}</mat-option>
-            <mat-option value="vrouw">{{ 'travelers.genderFemale' | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>{{ 'common.birthdate' | translate }}</mat-label>
-          <input matInput formControlName="birthdate" type="date" />
-        </mat-form-field>
+        <div class="row">
+          <mat-form-field class="flex-2">
+            <mat-label>{{ 'travelers.firstname' | translate }}</mat-label>
+            <input matInput formControlName="firstname" />
+            @if (form.controls.firstname.hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field class="flex-1">
+            <mat-label>{{ 'travelers.prefix' | translate }}</mat-label>
+            <input matInput formControlName="prefix" />
+          </mat-form-field>
+          <mat-form-field class="flex-2">
+            <mat-label>{{ 'travelers.lastname' | translate }}</mat-label>
+            <input matInput formControlName="lastname" />
+            @if (form.controls.lastname.hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <div class="row">
+          <mat-form-field class="flex-1">
+            <mat-label>{{ 'travelers.initials' | translate }}</mat-label>
+            <input matInput formControlName="initials" />
+          </mat-form-field>
+          <mat-form-field class="flex-1">
+            <mat-label>{{ 'travelers.gender' | translate }}</mat-label>
+            <mat-select formControlName="gender">
+              <mat-option value="man">{{ 'travelers.genderMale' | translate }}</mat-option>
+              <mat-option value="vrouw">{{ 'travelers.genderFemale' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="flex-1">
+            <mat-label>{{ 'common.birthdate' | translate }}</mat-label>
+            <input matInput formControlName="birthdate" type="date" />
+          </mat-form-field>
+        </div>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -71,7 +84,6 @@ export interface TravelerDialogData {
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`form { display: flex; flex-direction: column; gap: 4px; min-width: 350px; }`],
 })
 export class TravelerDialogComponent implements OnInit {
   data = inject<TravelerDialogData>(MAT_DIALOG_DATA);

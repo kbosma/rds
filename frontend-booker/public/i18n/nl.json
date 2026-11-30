@@ -11,6 +11,12 @@
     "logout": "Uitloggen"
   },
   "auth": {
+    "required": "Verplicht veld",
+    "emailInvalid": "Voer een geldig e-mailadres in",
+    "bookingNumberHint": "Dit staat in uw boekingsbevestiging",
+    "sentTo": "De code is verstuurd naar",
+    "codeInvalidFormat": "Voer de 6 cijfers uit de e-mail in",
+    "otherEmail": "Ander e-mailadres of boekingnummer",
     "instruction": "Voer uw gegevens in om een verificatiecode te ontvangen",
     "emailAddress": "E-mailadres",
     "bookingNumber": "Boekingnummer",
@@ -63,6 +69,7 @@
       "checkout": "Check-out {{name}}"
     },
     "nextUp": {
+      "titleAfter": "Na uw reis",
       "title": "Wat komt eraan",
       "titleDuring": "Nu en straks",
       "first": "Eerstvolgende",

@@ -7,10 +7,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 @Component({
   selector: 'app-change-password-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -26,15 +28,15 @@ import { AuthService } from '../../core/auth/auth.service';
       <form [formGroup]="form" (ngSubmit)="save()">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>{{ 'profile.currentPassword' | translate }}</mat-label>
-          <input matInput type="password" formControlName="currentPassword" />
+          <input matInput type="password" formControlName="currentPassword" autocomplete="current-password" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>{{ 'profile.newPassword' | translate }}</mat-label>
-          <input matInput type="password" formControlName="newPassword" />
+          <input matInput type="password" formControlName="newPassword" autocomplete="new-password" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>{{ 'profile.confirmPassword' | translate }}</mat-label>
-          <input matInput type="password" formControlName="confirmPassword" />
+          <input matInput type="password" formControlName="confirmPassword" autocomplete="new-password" />
         </mat-form-field>
         @if (mismatch) {
           <p class="error">{{ 'profile.passwordMismatch' | translate }}</p>

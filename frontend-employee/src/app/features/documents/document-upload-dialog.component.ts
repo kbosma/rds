@@ -16,6 +16,7 @@ import { DocumentService } from './document.service';
 import { TemplateService } from '../templates/template.service';
 import { DocumentTemplate } from '../../shared/models';
 import { HttpClient } from '@angular/common/http';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 const ALLOWED_MIME_TYPES = ['application/pdf'];
 
@@ -37,6 +38,7 @@ export interface DocumentUploadDialogData {
 @Component({
   selector: 'app-document-upload-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     FormsModule,
     MatDialogModule,
@@ -54,12 +56,6 @@ export interface DocumentUploadDialogData {
   template: `
     <h2 mat-dialog-title>{{ 'documents.dialogTitle' | translate }}</h2>
     <mat-dialog-content>
-      <!-- Displayname (shared) -->
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ 'documents.displayname' | translate }}</mat-label>
-        <input matInput [(ngModel)]="displayname" [placeholder]="'documents.displaynamePlaceholder' | translate" />
-      </mat-form-field>
-
       <!-- Mode toggle -->
       <mat-button-toggle-group [(ngModel)]="mode" class="mode-toggle">
         <mat-button-toggle value="generate">
@@ -135,6 +131,15 @@ export interface DocumentUploadDialogData {
         </div>
       }
 
+      <!-- Eerst kies je wát je doet (genereren of uploaden), daarna de details. De naam geldt alleen voor een upload
+           (een gegenereerd document krijgt zijn naam van de template) en wordt met de bestandsnaam voorgevuld. -->
+      @if (mode === 'upload') {
+        <mat-form-field class="full-width">
+          <mat-label>{{ 'documents.displayname' | translate }}</mat-label>
+          <input matInput [(ngModel)]="displayname" required />
+        </mat-form-field>
+      }
+
       <mat-checkbox class="portal-option" [(ngModel)]="visibleInPortal">
         {{ 'documents.visibleInPortal' | translate }}
       </mat-checkbox>
@@ -169,6 +174,7 @@ export interface DocumentUploadDialogData {
     .mode-toggle {
       display: flex;
       width: 100%;
+      box-sizing: border-box; /* de rand telt mee, anders 2px te breed (horizontale scrollbalk) */
       margin-bottom: 16px;
     }
     .mode-toggle mat-button-toggle {
@@ -177,13 +183,14 @@ export interface DocumentUploadDialogData {
     .format-toggle {
       display: flex;
       width: 100%;
+      box-sizing: border-box; /* de rand telt mee, anders 2px te breed (horizontale scrollbalk) */
       margin-bottom: 8px;
     }
     .format-toggle mat-button-toggle {
       flex: 1;
     }
     .section {
-      margin-top: 8px;
+      margin: 8px 0 12px;
     }
     .portal-option { display: block; margin-top: 8px; }
     .portal-hint { margin: 0 0 8px 40px; font-size: 12px; color: var(--ui-text-muted); }

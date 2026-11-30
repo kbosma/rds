@@ -335,7 +335,7 @@ export class MolliePaymentsOverviewComponent implements OnInit {
 
   editPayment(payment: MolliePayment) {
     if (!this.canEditPayment(payment)) return;
-    this.dialog.open(MolliePaymentEditDialogComponent, { data: { payment }, width: '440px' })
+    this.dialog.open(MolliePaymentEditDialogComponent, { data: { payment }, width: '520px', maxWidth: '95vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((saved) => {

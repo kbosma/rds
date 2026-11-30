@@ -79,6 +79,13 @@ mat-card-title, .mat-mdc-card-title {
   color: var(--theme-card-title) !important;
 }
 
+/* Voorbeeldtekst in een veld duidelijk lichter dan echte invoer: anders lijkt een leeg veld al ingevuld (het label
+   staat altijd in de rand, dus de voorbeeldtekst is altijd zichtbaar). */
+:root {
+  --mat-form-field-outlined-input-text-placeholder-color: color-mix(in srgb, var(--ui-text-muted) 70%, white);
+  --mat-form-field-filled-input-text-placeholder-color: color-mix(in srgb, var(--ui-text-muted) 70%, white);
+}
+
 /* De uitklappijl is standaard 24px en maakt een select 4px hoger dan een tekstveld. */
 .mat-mdc-select .mat-mdc-select-arrow-wrapper {
   height: 20px;

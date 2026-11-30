@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Booking, BookingService } from './booking.service';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface BookingStatusRevertDialogData {
   booking: Booking;
@@ -25,6 +26,7 @@ export const BOOKING_STATUS_ORDER = ['aanvraag', 'offerte', 'boeking', 'voorscho
 @Component({
   selector: 'app-booking-status-revert-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatSelectModule, MatInputModule, MatButtonModule,
     MatIconModule, MatSnackBarModule, TranslatePipe],
   template: `

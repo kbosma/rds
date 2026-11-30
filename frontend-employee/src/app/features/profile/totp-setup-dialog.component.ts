@@ -10,10 +10,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { TotpSetupResponse } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 @Component({
   selector: 'app-totp-setup-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -30,7 +32,7 @@ import { TotpSetupResponse } from '../../shared/models';
       @if (error()) {
         <div class="error-banner">
           <mat-icon>error_outline</mat-icon>
-          <span>{{ error() }}</span>
+          <span>{{ error() | translate }}</span>
         </div>
       }
       @if (loading()) {
@@ -39,7 +41,9 @@ import { TotpSetupResponse } from '../../shared/models';
         </div>
       } @else if (setupData()) {
         @if (!verified()) {
+          <!-- Twee stappen onder elkaar; de knop "Activeren" staat onderin bij de andere dialoogknoppen. -->
           <div class="setup-steps">
+            <h3 class="form-section-title"><mat-icon>qr_code_2</mat-icon> {{ 'totp.stepScan' | translate }}</h3>
             <p>{{ 'totp.scanQrCode' | translate }}</p>
             <div class="qr-container">
               <img [src]="setupData()!.qrCodeDataUri" alt="QR Code" class="qr-code" />
@@ -47,18 +51,18 @@ import { TotpSetupResponse } from '../../shared/models';
             <p class="manual-key-label">{{ 'totp.manualKey' | translate }}</p>
             <code class="manual-key">{{ setupData()!.manualEntryKey }}</code>
 
-            <form [formGroup]="verifyForm" (ngSubmit)="onVerify()" class="verify-form">
-              <mat-form-field appearance="outline" class="full-width">
+            <h3 class="form-section-title"><mat-icon>pin</mat-icon> {{ 'totp.stepCode' | translate }}</h3>
+            <form [formGroup]="verifyForm" (ngSubmit)="onVerify()">
+              <mat-form-field class="code-field">
                 <mat-label>{{ 'totp.verificationCode' | translate }}</mat-label>
-                <input matInput formControlName="totpCode" maxlength="6" autocomplete="one-time-code" />
-              </mat-form-field>
-              <button mat-raised-button color="primary" type="submit" [disabled]="verifying() || verifyForm.invalid">
-                @if (verifying()) {
-                  <mat-spinner diameter="20"></mat-spinner>
+                <input matInput formControlName="totpCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+                       placeholder="123456" />
+                @if (verifyForm.controls.totpCode.touched && verifyForm.controls.totpCode.invalid) {
+                  <mat-error>{{ 'totp.codeInvalid' | translate }}</mat-error>
                 } @else {
-                  {{ 'totp.activate' | translate }}
+                  <mat-hint>{{ 'totp.codeHint' | translate }}</mat-hint>
                 }
-              </button>
+              </mat-form-field>
             </form>
           </div>
         } @else {
@@ -81,6 +85,15 @@ import { TotpSetupResponse } from '../../shared/models';
         <button mat-raised-button color="primary" (click)="dialogRef.close(true)">{{ 'common.close' | translate }}</button>
       } @else {
         <button mat-button (click)="dialogRef.close(false)">{{ 'common.cancel' | translate }}</button>
+        @if (setupData()) {
+          <button mat-raised-button color="primary" (click)="onVerify()" [disabled]="verifying() || verifyForm.invalid">
+            @if (verifying()) {
+              <mat-spinner diameter="20"></mat-spinner>
+            } @else {
+              {{ 'totp.activate' | translate }}
+            }
+          </button>
+        }
       }
     </mat-dialog-actions>
   `,
@@ -130,9 +143,8 @@ import { TotpSetupResponse } from '../../shared/models';
       word-break: break-all;
       margin-bottom: 16px;
     }
-    .verify-form {
-      margin-top: 16px;
-    }
+    .code-field { width: 220px; }
+    .code-field input { font-family: monospace; font-size: 18px; letter-spacing: 4px; }
     .recovery-warning {
       display: flex;
       align-items: center;
@@ -178,15 +190,15 @@ export class TotpSetupDialogComponent {
         this.setupData.set(data);
         this.loading.set(false);
       },
-      error: (err) => {
+      error: () => {
         this.loading.set(false);
-        const detail = err?.error?.message ?? err?.message ?? '';
-        this.error.set(detail || 'Failed to generate TOTP setup');
+        this.error.set('totp.setupError');
       },
     });
   }
 
   onVerify() {
+    if (this.verifyForm.invalid || this.verifying()) return;
     this.verifying.set(true);
     this.error.set('');
     const { totpCode } = this.verifyForm.value;
@@ -197,7 +209,7 @@ export class TotpSetupDialogComponent {
       },
       error: () => {
         this.verifying.set(false);
-        this.error.set('Invalid code. Please try again.');
+        this.error.set('totp.invalidCode');
       },
     });
   }

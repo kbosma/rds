@@ -10,6 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BookerService } from './booker.service';
 import { Booker } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 /**
  * Kiest de hoofdboeker voor een nieuwe boeking. Een boeking ontstaat alleen vanuit een bestaande boeker: een nieuwe
@@ -18,6 +19,7 @@ import { Booker } from '../../shared/models';
 @Component({
   selector: 'app-booker-select-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     MatDialogModule,
     MatListModule,

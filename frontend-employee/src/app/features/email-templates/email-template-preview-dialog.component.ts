@@ -16,6 +16,7 @@ import { ConfirmService } from '../../shared/services/confirm.service';
 import { EmailTemplateService } from './email-template.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { EmailTemplate, EmailRender } from '../../shared/models';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 /**
  * Het doel van de e-mail staat altijd vast: de dialoog wordt geopend vanuit een boeking (de mail gaat naar de
@@ -37,6 +38,7 @@ export interface EmailTemplatePreviewDialogData {
 @Component({
   selector: 'app-email-template-preview-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     FormsModule,
     MatDialogModule,

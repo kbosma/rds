@@ -51,7 +51,7 @@ export interface MolliePaymentViewDialogData {
         <dd>{{ data.payment.createdAt | date:'dd-MM-yyyy HH:mm' }}</dd>
       </dl>
 
-      <h3>{{ 'payments.statusHistory' | translate }}</h3>
+      <h3 class="form-section-title"><mat-icon>history</mat-icon> {{ 'payments.statusHistory' | translate }}</h3>
       @if (loading()) {
         <mat-spinner diameter="24"></mat-spinner>
       } @else if (entries().length === 0) {
@@ -83,7 +83,7 @@ export interface MolliePaymentViewDialogData {
       }
 
       @if (relinks().length > 0) {
-        <h3>{{ 'payments.relinkHistory' | translate }}</h3>
+        <h3 class="form-section-title relink-title"><mat-icon>swap_horiz</mat-icon> {{ 'payments.relinkHistory' | translate }}</h3>
         <table class="history relinks">
           <thead>
             <tr>
@@ -124,9 +124,10 @@ export interface MolliePaymentViewDialogData {
   `,
   styles: [`
     .details { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; margin: 0 0 16px; }
-    .details dt { font-weight: 600; color: var(--ui-text-muted); }
-    .details dd { margin: 0; word-break: break-all; }
-    h3 { margin: 8px 0; font-size: 15px; }
+    /* Inzage: het label is ondergeschikt (grijs), de waarde valt op. */
+    .details dt { color: var(--ui-text-muted); }
+    .details dd { margin: 0; font-weight: 500; word-break: break-all; }
+    .relink-title { margin-top: 20px; }
     .history { width: 100%; border-collapse: collapse; font-size: 13px; }
     .history th, .history td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--ui-line); }
     .correction-tag { margin-left: 6px; }
@@ -168,7 +169,11 @@ export class MolliePaymentViewDialogComponent implements OnInit {
   /** Na een herkoppeling hangt de betaling niet meer aan deze boeking: sluit en laat de aanroeper herladen. */
   openRelink() {
     this.dialog.open(MolliePaymentRelinkDialogComponent, {
-      data: { payment: this.data.payment, currentBookingId: this.data.currentBookingId },
+      data: {
+        payment: this.data.payment,
+        currentBookingId: this.data.currentBookingId,
+        currentBookingNumber: this.data.bookingNumber,
+      },
       width: '480px',
       maxWidth: '95vw',
     }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((saved) => {

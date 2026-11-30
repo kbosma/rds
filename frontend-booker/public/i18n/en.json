@@ -11,6 +11,12 @@
     "logout": "Log out"
   },
   "auth": {
+    "required": "Required field",
+    "emailInvalid": "Enter a valid email address",
+    "bookingNumberHint": "You can find this in your booking confirmation",
+    "sentTo": "The code was sent to",
+    "codeInvalidFormat": "Enter the 6 digits from the email",
+    "otherEmail": "Different email address or booking number",
     "instruction": "Enter your details to receive a verification code",
     "emailAddress": "Email address",
     "bookingNumber": "Booking number",
@@ -63,6 +69,7 @@
       "checkout": "Check-out {{name}}"
     },
     "nextUp": {
+      "titleAfter": "After your trip",
       "title": "Coming up",
       "titleDuring": "Now and next",
       "first": "Up next",

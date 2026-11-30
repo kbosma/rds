@@ -11,6 +11,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MolliePaymentService } from './mollie-payment.service';
 import { MolliePayment } from '../../shared/models';
 import { reasonHasText } from '../../shared/utils/reason.validator';
+import { PaymentStatusBadgeComponent } from '../../shared/components/payment-status-badge.component';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 /** Statussen die een medewerker met de hand mag registreren; de rest (pending, authorized, expired) komt van Mollie. */
 export const PAYMENT_CORRECTION_STATUSES = ['paid', 'canceled', 'failed', 'open', 'charged_back'];
@@ -29,12 +31,20 @@ export interface MolliePaymentCorrectionDialogData {
 @Component({
   selector: 'app-mollie-payment-correction-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+  providers: [DIALOG_FORM_FIELDS],
+  imports: [PaymentStatusBadgeComponent, ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatSnackBarModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'payments.correctionTitle' | translate }}</h2>
     <mat-dialog-content>
       <p class="hint">{{ 'payments.correctionHint' | translate }}</p>
+      <!-- Van → naar: je ziet de huidige status terwijl je de nieuwe kiest. -->
+      @if (data.currentStatus) {
+        <p class="current-status">
+          <span class="current-label">{{ 'payments.currentStatus' | translate }}</span>
+          <app-payment-status-badge [status]="data.currentStatus" />
+        </p>
+      }
       <form [formGroup]="form" class="form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'payments.correctionStatus' | translate }}</mat-label>
@@ -61,10 +71,12 @@ export interface MolliePaymentCorrectionDialogData {
   styles: [`
     .form { display: flex; flex-direction: column; gap: 4px; min-width: 380px; }
     .hint { margin: 0 0 12px; color: var(--ui-text-muted); font-size: 13px; }
+    .current-status { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+    .current-label { color: var(--ui-text-muted); }
   `],
 })
 export class MolliePaymentCorrectionDialogComponent {
-  private data: MolliePaymentCorrectionDialogData = inject(MAT_DIALOG_DATA);
+  protected data: MolliePaymentCorrectionDialogData = inject(MAT_DIALOG_DATA);
   private dialogRef = inject(MatDialogRef<MolliePaymentCorrectionDialogComponent>);
   private paymentService = inject(MolliePaymentService);
   private snackBar = inject(MatSnackBar);

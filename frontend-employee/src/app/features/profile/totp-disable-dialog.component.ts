@@ -8,10 +8,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 @Component({
   selector: 'app-totp-disable-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -26,27 +28,36 @@ import { AuthService } from '../../core/auth/auth.service';
     <mat-dialog-content>
       <p>{{ 'totp.disablePrompt' | translate }}</p>
       <form [formGroup]="form" (ngSubmit)="onDisable()">
-        <mat-form-field appearance="outline" class="full-width">
+        <mat-form-field class="code-field">
           <mat-label>{{ 'totp.verificationCode' | translate }}</mat-label>
-          <input matInput formControlName="totpCode" maxlength="6" autocomplete="one-time-code" />
+          <input matInput formControlName="totpCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+                 placeholder="123456" cdkFocusInitial />
+          @if (form.controls.totpCode.touched && form.controls.totpCode.invalid) {
+            <mat-error>{{ 'totp.codeInvalid' | translate }}</mat-error>
+          } @else {
+            <mat-hint>{{ 'totp.codeHint' | translate }}</mat-hint>
+          }
         </mat-form-field>
         @if (error()) {
-          <p class="error-text">{{ error() }}</p>
+          <p class="error-text">{{ error() | translate }}</p>
         }
-        <button mat-raised-button color="warn" type="submit" class="full-width" [disabled]="loading() || form.invalid">
-          @if (loading()) {
-            <mat-spinner diameter="20"></mat-spinner>
-          } @else {
-            {{ 'totp.deactivate' | translate }}
-          }
-        </button>
       </form>
     </mat-dialog-content>
+    <!-- Zelfde knoppenbalk als elke dialoog: annuleren links, de (rode) hoofdactie rechts. -->
     <mat-dialog-actions align="end">
       <button mat-button (click)="dialogRef.close(false)">{{ 'common.cancel' | translate }}</button>
+      <button mat-raised-button color="warn" (click)="onDisable()" [disabled]="loading() || form.invalid">
+        @if (loading()) {
+          <mat-spinner diameter="20"></mat-spinner>
+        } @else {
+          {{ 'totp.deactivate' | translate }}
+        }
+      </button>
     </mat-dialog-actions>
   `,
   styles: [`
+    .code-field { width: 220px; }
+    .code-field input { font-family: monospace; font-size: 18px; letter-spacing: 4px; }
   `],
 })
 export class TotpDisableDialogComponent {
@@ -63,6 +74,7 @@ export class TotpDisableDialogComponent {
   error = signal('');
 
   onDisable() {
+    if (this.form.invalid || this.loading()) return;
     this.loading.set(true);
     this.error.set('');
     const { totpCode } = this.form.value;
@@ -73,7 +85,7 @@ export class TotpDisableDialogComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.error.set('Invalid code. Please try again.');
+        this.error.set('totp.invalidCode');
       },
     });
   }

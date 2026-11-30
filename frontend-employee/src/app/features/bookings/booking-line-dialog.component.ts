@@ -18,6 +18,7 @@ import { BookingLineService } from './booking-line.service';
 import { Accommodation, Supplier, AccommodationSupplier, BookingLine } from '../../shared/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { QuickCreateDialogComponent, QuickCreateResult } from '../../shared/components/quick-create-dialog.component';
+import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
 export interface BookingLineDialogData {
   bookingId: string;
@@ -33,6 +34,7 @@ interface DateWarning {
 @Component({
   selector: 'app-booking-line-dialog',
   standalone: true,
+  providers: [DIALOG_FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
@@ -108,17 +110,26 @@ interface DateWarning {
             <mat-form-field appearance="outline" class="flex-1">
               <mat-label>{{ 'bookingLine.fromDate' | translate }}</mat-label>
               <input matInput formControlName="fromDate" type="date" />
+              @if (form.controls.fromDate.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
             <mat-form-field appearance="outline" class="flex-1">
               <mat-label>{{ 'bookingLine.untilDate' | translate }}</mat-label>
               <input matInput formControlName="untilDate" type="date" />
+              @if (form.controls.untilDate.hasError('required')) {
+                <mat-error>{{ 'common.required' | translate }}</mat-error>
+              }
             </mat-form-field>
           </div>
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>{{ 'common.price' | translate }}</mat-label>
             <span matTextPrefix>&euro;&nbsp;</span>
-            <input matInput type="number" formControlName="price" />
+            <input matInput type="number" min="0" formControlName="price" />
+            @if (form.controls.price.hasError('required')) {
+              <mat-error>{{ 'common.required' | translate }}</mat-error>
+            }
           </mat-form-field>
         </form>
 

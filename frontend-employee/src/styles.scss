@@ -163,6 +163,13 @@ input.mat-mdc-input-element[type='datetime-local'] {
   line-height: 20px;
 }
 
+/* Voorbeeldtekst in een veld duidelijk lichter dan echte invoer: anders lijkt een leeg veld al ingevuld (zeker nu
+   het label in een dialoog altijd in de rand staat en de voorbeeldtekst dus altijd zichtbaar is). */
+:root {
+  --mat-form-field-outlined-input-text-placeholder-color: color-mix(in srgb, var(--ui-text-muted) 70%, white);
+  --mat-form-field-filled-input-text-placeholder-color: color-mix(in srgb, var(--ui-text-muted) 70%, white);
+}
+
 /* De uitklappijl is standaard 24px en maakt een select 4px hoger dan een tekstveld. */
 .mat-mdc-select .mat-mdc-select-arrow-wrapper {
   height: 20px;
@@ -299,6 +306,7 @@ $act-colors: (
      .section-card   tweede en volgende kaart onder elkaar
      .card-grid      kaarten naast elkaar op brede schermen
      .row/.flex-N    velden naast elkaar in een formulier
+     .form-section   groep verwante velden in een formulier/dialoog, met .form-section-title als kop
      .actions        knoppenbalk onder een formulier (rechts uitgelijnd)
      .table-container, .filter-bar, .filter-field, .search-field, .no-data, .count-text   lijstschermen
      .loading, .empty-text, .muted, .error-text   status- en hulpteksten
@@ -362,6 +370,28 @@ $act-colors: (
 .flex-1 { flex: 1; min-width: 0; }
 .flex-2 { flex: 2; min-width: 0; }
 .flex-3 { flex: 3; min-width: 0; }
+
+/* Formuliergroepen: verwante velden (persoon, contact, adres) onder een kleine kop met icoon. De kop staat in de
+   themakleur met een dunne lijn eronder, zodat je een lang formulier in één oogopslag in blokken leest. */
+.form-section + .form-section { margin-top: 14px; }
+/* Een label in de rand (floatLabel="always", zie DIALOG_FORM_FIELDS) steekt ~8px boven het veld uit; zonder extra ruimte valt een
+   foutmelding van de rij erboven over dat label heen. */
+.form-section .row + .row,
+.mat-mdc-dialog-content .row + .row { margin-top: 8px; }
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ui-primary-strong);
+}
+.form-section-title .mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .actions {
   display: flex;
   justify-content: flex-end;
