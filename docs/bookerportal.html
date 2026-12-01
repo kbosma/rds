@@ -120,7 +120,7 @@ curl -X POST http://localhost:8666/rds/api/booker-auth/verify-otp \
   -d &#x27;{&quot;emailaddress&quot;:&quot;klaas@example.com&quot;,&quot;bookingNumber&quot;:&quot;BK-2026-001&quot;,&quot;code&quot;:&quot;&lt;code&gt;&quot;}&#x27;
 curl http://localhost:8666/rds/api/booker-portal/overview -H &quot;Authorization: Bearer &lt;booker-token&gt;&quot;
 curl http://localhost:8666/rds/api/booker-portal/documents -H &quot;Authorization: Bearer &lt;booker-token&gt;&quot;</pre>
-<p>(De seed-boekingen hebben andere nummers dan <code>BK-2026-001</code>; kijk in <code>V2__initial_data.sql</code> of in de UI.)</p>
+<p>(<code>BK-2026-001</code> bestaat in de testdata; de startdata van De Kwinne heeft nummers als <code>BK-2027-10421</code>, zie <code>db/seed/V2__seed_de_kwinne.sql</code> of de UI.)</p>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
 </body>

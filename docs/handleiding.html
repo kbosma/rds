@@ -49,7 +49,7 @@
 <div class="tablewrap"><table>
 <thead><tr><th></th><th></th></tr></thead><tbody>
 <tr><th scope="row">Doelgroep</th><td>medewerkers (EMPLOYEE), managers (MANAGER), systeembeheerders (ADMIN), klanten (boekers) en beheerders/integrators die de API gebruiken</td></tr>
-<tr><th scope="row">Peildatum</th><td>20-10-2026 (branch <code>main</code>, Flyway-migraties V1–V16)</td></tr>
+<tr><th scope="row">Peildatum</th><td>20-10-2026 (branch <code>main</code>, Flyway-migraties V1–V16; sinds 01-12-2026 samengevoegd in één basismigratie)</td></tr>
 <tr><th scope="row">Bron</th><td>de code en de migraties zelf. De rechtenmatrix (§2.4) en de endpointlijst (§9) zijn gegenereerd uit de SQL-migraties en de <code>@PreAuthorize</code>-annotaties; waar een eerder document afwijkt, wint de code.</td></tr>
 <tr><th scope="row">Taal</th><td>Nederlands; schermnamen staan zoals ze in de Nederlandse interface heten, technische namen (authorities, endpoints, velden) staan ongewijzigd</td></tr>
 </tbody></table></div>
@@ -312,16 +312,15 @@ flowchart TD
 <tr><th scope="row">Een nieuwe authority</th><td>alleen via een Flyway-migratie</td><td>authorities liggen vast: ze doen pas iets als de code ze controleert. Zie <a href="security.html">security.md</a>.</td></tr>
 </tbody></table></div>
 <p><strong>Wanneer werkt een wijziging?</strong> Direct (sinds V26). Het token draagt een rechtenversie; verandert er iets aan de rechten van een account, dan weigert de backend het oude token (<code>401 AUTHZ_CHANGED</code>) en haalt de app vanzelf een nieuw token op. Wie gelockt of verlopen is, wordt uitgelogd.</p>
-<h3 id="h-2-11-aanwezige-demo-accounts-seed">2.11 Aanwezige demo-accounts (seed)</h3>
-<p>De seed (<code>V2</code>, aangevuld in <code>V24</code> en <code>V25</code>) maakt RDS Platform en twee klantorganisaties. <strong>Er staan hier bewust geen wachtwoorden</strong>; de demo-gegevens zijn fictief en de seed zelf beschrijft het testwachtwoord.</p>
+<h3 id="h-2-11-aanwezige-accounts-startdata">2.11 Aanwezige accounts (startdata)</h3>
+<p>Een lege database krijgt bij het starten de basis (<code>V1</code>) en de startdata (<code>db/seed</code>, <code>V2</code>). <strong>Er staan hier bewust geen wachtwoorden</strong>; zie de migraties zelf. Wijzig de wachtwoorden na de eerste keer inloggen.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Gebruikersnaam</th><th>Persoon</th><th>Organisatie</th><th>Rol</th></tr></thead><tbody>
-<tr><th scope="row"><code>jan.vanbergen</code></th><td>Jan van Bergen</td><td>RDS Platform</td><td>ADMIN</td></tr>
-<tr><th scope="row"><code>wendy.vos</code></th><td>Wendy Vos</td><td>Puurkroatie</td><td>MANAGER</td></tr>
-<tr><th scope="row"><code>maria.jansen</code></th><td>Maria Jansen</td><td>Puurkroatie</td><td>EMPLOYEE</td></tr>
-<tr><th scope="row"><code>pieter.degroot</code></th><td>Pieter de Groot</td><td>TechPartner BV</td><td>MANAGER</td></tr>
-<tr><th scope="row"><code>sophie.vandijk</code></th><td>Sophie van Dijk</td><td>TechPartner BV</td><td>EMPLOYEE</td></tr>
+<tr><th scope="row"><code>admin</code></th><td>RDS Beheerder</td><td>RDS Platform</td><td>ADMIN</td></tr>
+<tr><th scope="row"><code>kees.bosma</code></th><td>Kees Bosma</td><td>De Kwinne</td><td>MANAGER</td></tr>
 </tbody></table></div>
+<p>De Kwinne heeft 4 leveranciers, 8 accommodaties en 9 activiteiten in Kroatië, en 12 boekingen in 2027: 8 in het hoogseizoen (gezinnen van vier, 2–4 weken) en elk 2 in het voor- en naseizoen (twee oudere reizigers, ca. 4 weken). Alle personen en adressen zijn verzonnen.</p>
+<p>De <strong>backend-tests</strong> gebruiken andere data (<code>src/test/resources/db/testdata</code>): RDS Platform met <code>jan.vanbergen</code> (ADMIN), Puurkroatie met <code>wendy.vos</code> (MANAGER) en <code>maria.jansen</code> (EMPLOYEE), en TechPartner BV met <code>pieter.degroot</code> (MANAGER) en <code>sophie.vandijk</code> (EMPLOYEE).</p>
 <h3 id="h-2-12-checklist-rechten-controleren">2.12 Checklist: rechten controleren</h3>
 <ol><li>Welke authorities heeft de rol? → <em>Rollen → rol openen</em>.</li><li>Heeft het account de rol? → <em>Accounts → account openen</em>.</li><li>Staat het account op <em>vergrendeld</em>? Dan kan niet worden ingelogd.</li><li>Is het token verlopen of van vóór de wijziging? → opnieuw inloggen.</li><li>Hoort het gevraagde object bij dezelfde organisatie? Zo niet → <code>403</code>/<code>404</code>, ook met het juiste recht.</li><li>Is de actie een alleen-toevoegen-regel (betaling, status, e-mail)? Dan bestaat bewerken/verwijderen niet, wat je rechten ook zijn.</li></ol>
 <h2 id="h-3-inloggen-en-je-eigen-account">3. Inloggen en je eigen account</h2>
@@ -920,7 +919,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <div class="tablewrap"><table>
 <thead><tr><th>Onderdeel</th><th>Waarde</th></tr></thead><tbody>
 <tr><th scope="row">Backend</th><td>Spring Boot 4, Java 21, Jetty; poort <strong>8666</strong>, context-path <strong><code>/rds</code></strong>; luistert alleen op <code>127.0.0.1</code></td></tr>
-<tr><th scope="row">Database</th><td>PostgreSQL 17 (<code>rdsdb</code>); schema via <strong>Flyway</strong> (V1–V16), JPA staat op <code>validate</code></td></tr>
+<tr><th scope="row">Database</th><td>PostgreSQL 17 (<code>rdsdb</code>); schema via <strong>Flyway</strong> (V1 basis + V2 startdata, zie <a href="database-model.html">database-model.md</a>), JPA staat op <code>validate</code></td></tr>
 <tr><th scope="row">Frontends</th><td>Angular 22; medewerkers dev-poort 4200, klanten 4300</td></tr>
 <tr><th scope="row">Reverse proxy</th><td>NGINX (<code>deploy/nginx/rds.kbtg.nl.conf</code>, <code>https://rds.kbtg.nl</code>, Let's Encrypt): <code>/rds/</code>, <code>/booker/</code>, <code>/api/</code>; rate-limits; afkappen van scanner-paden</td></tr>
 <tr><th scope="row">Tests</th><td>embedded PostgreSQL (de tests starten zelf een tijdelijke database)</td></tr>

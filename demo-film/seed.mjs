@@ -9,7 +9,7 @@
 
 import { API, DEMO, login, api } from './lib/api.mjs';
 
-const ADMIN = { userName: 'jan.vanbergen', password: 'password123' };
+const ADMIN = { userName: 'admin', password: 'password123' };
 export const MANAGER = { userName: 'sanne.visser', password: 'Demo-Zonnig-2027' };
 
 const money = (path) => '${' + path + '?string("#,##0.00")}';

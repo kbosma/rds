@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Doelgroep | medewerkers (EMPLOYEE), managers (MANAGER), systeembeheerders (ADMIN), klanten (boekers) en beheerders/integrators die de API gebruiken |
-| Peildatum | 20-10-2026 (branch `main`, Flyway-migraties V1–V16) |
+| Peildatum | 20-10-2026 (branch `main`, Flyway-migraties V1–V16; sinds 01-12-2026 samengevoegd in één basismigratie) |
 | Bron | de code en de migraties zelf. De rechtenmatrix (§2.4) en de endpointlijst (§9) zijn gegenereerd uit de SQL-migraties en de `@PreAuthorize`-annotaties; waar een eerder document afwijkt, wint de code. |
 | Taal | Nederlands; schermnamen staan zoals ze in de Nederlandse interface heten, technische namen (authorities, endpoints, velden) staan ongewijzigd |
 
@@ -359,17 +359,18 @@ ADMIN bestaat bij een klant niet en is daar dus nooit toe te wijzen. Het account
 
 **Wanneer werkt een wijziging?** Direct (sinds V26). Het token draagt een rechtenversie; verandert er iets aan de rechten van een account, dan weigert de backend het oude token (`401 AUTHZ_CHANGED`) en haalt de app vanzelf een nieuw token op. Wie gelockt of verlopen is, wordt uitgelogd.
 
-### 2.11 Aanwezige demo-accounts (seed)
+### 2.11 Aanwezige accounts (startdata)
 
-De seed (`V2`, aangevuld in `V24` en `V25`) maakt RDS Platform en twee klantorganisaties. **Er staan hier bewust geen wachtwoorden**; de demo-gegevens zijn fictief en de seed zelf beschrijft het testwachtwoord.
+Een lege database krijgt bij het starten de basis (`V1`) en de startdata (`db/seed`, `V2`). **Er staan hier bewust geen wachtwoorden**; zie de migraties zelf. Wijzig de wachtwoorden na de eerste keer inloggen.
 
 | Gebruikersnaam | Persoon | Organisatie | Rol |
 |---|---|---|---|
-| `jan.vanbergen` | Jan van Bergen | RDS Platform | ADMIN |
-| `wendy.vos` | Wendy Vos | Puurkroatie | MANAGER |
-| `maria.jansen` | Maria Jansen | Puurkroatie | EMPLOYEE |
-| `pieter.degroot` | Pieter de Groot | TechPartner BV | MANAGER |
-| `sophie.vandijk` | Sophie van Dijk | TechPartner BV | EMPLOYEE |
+| `admin` | RDS Beheerder | RDS Platform | ADMIN |
+| `kees.bosma` | Kees Bosma | De Kwinne | MANAGER |
+
+De Kwinne heeft 4 leveranciers, 8 accommodaties en 9 activiteiten in Kroatië, en 12 boekingen in 2027: 8 in het hoogseizoen (gezinnen van vier, 2–4 weken) en elk 2 in het voor- en naseizoen (twee oudere reizigers, ca. 4 weken). Alle personen en adressen zijn verzonnen.
+
+De **backend-tests** gebruiken andere data (`src/test/resources/db/testdata`): RDS Platform met `jan.vanbergen` (ADMIN), Puurkroatie met `wendy.vos` (MANAGER) en `maria.jansen` (EMPLOYEE), en TechPartner BV met `pieter.degroot` (MANAGER) en `sophie.vandijk` (EMPLOYEE).
 
 ### 2.12 Checklist: rechten controleren
 
@@ -1255,7 +1256,7 @@ Voor beheerders; de volledige technische documentatie staat in [build-test-deplo
 | Onderdeel | Waarde |
 |---|---|
 | Backend | Spring Boot 4, Java 21, Jetty; poort **8666**, context-path **`/rds`**; luistert alleen op `127.0.0.1` |
-| Database | PostgreSQL 17 (`rdsdb`); schema via **Flyway** (V1–V16), JPA staat op `validate` |
+| Database | PostgreSQL 17 (`rdsdb`); schema via **Flyway** (V1 basis + V2 startdata, zie [database-model.md](database-model.md)), JPA staat op `validate` |
 | Frontends | Angular 22; medewerkers dev-poort 4200, klanten 4300 |
 | Reverse proxy | NGINX (`deploy/nginx/rds.kbtg.nl.conf`, `https://rds.kbtg.nl`, Let's Encrypt): `/rds/`, `/booker/`, `/api/`; rate-limits; afkappen van scanner-paden |
 | Tests | embedded PostgreSQL (de tests starten zelf een tijdelijke database) |
