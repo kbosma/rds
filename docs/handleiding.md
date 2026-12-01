@@ -67,7 +67,7 @@ Lokaal draaien de apps op poort 4200 (medewerkers) en 4300 (klanten); de backend
 | **Boeker / Booker** | de opdrachtgever; heeft geen login in de medewerkersapp. Een boeking verwijst naar maximaal één *hoofdboeker* |
 | **Prospect** | een potentiële klant: technisch een boeker met status `prospect` |
 | **Reiziger** | iemand die meereist op één boeking |
-| **Boekingsregel** | een verblijf in een boeking (accommodatie + leverancier + periode + prijs). In de interface heet dit blok *Accommodaties* |
+| **Boekingsregel** | een verblijf in een boeking (accommodatie + optioneel leverancier + periode + prijs). In de interface heet dit blok *Accommodaties* |
 | **Boekingsactiviteit** | een activiteit in een boeking (datum, tijden, trefpunt, prijs) |
 | **Document** | een bestand bij een boeking: geüpload (PDF) of gegenereerd (PDF of DOCX) |
 | **Template** | sjabloon met velden: *Word-template* (wordt document) of *e-mailtemplate* (wordt mail) |
@@ -494,7 +494,7 @@ Titel: *Boeking bewerken — BK-…* (of *Boeking inzien* in alleen-lezen-modus)
 | **Boekinggegevens** | boekingsnummer, status, berekende periode en totaalbedrag, en *Offerte bevestigd op* zodra de offerte is bevestigd | **Status terugzetten** (`BOOKING_STATUS_REVERT`; na een betaling alleen `BOOKING_STATUS_REVERT_PAID`): eerdere status kiezen en een reden geven. **Afronden** (`BOOKING_COMPLETE`). **Statusgeschiedenis**: alle statuswijzigingen met wie (of het systeem), wanneer en waarom. **Bewerken**: alleen nog **Offerte bevestigd** aanvinken (`BOOKING_UPDATE`); de status zelf is niet te kiezen. Bevestigen kan alleen in status *Offerte* met een hoofdboeker en een verblijf met een prijs; de status wordt dan *Boeking*, het moment wordt vastgelegd en het systeem maakt de **betalingen** aan (voorschot en restant, of één volledige betaling als de restanttermijn al voorbij is) en mailt ze naar de hoofdboeker als er een betaalmail is gekozen. Uitvinken kan niet. **Offerte versturen** (`QUOTE_SEND`, onderin de kaart, alleen in status *Aanvraag* of *Offerte* en zolang de offerte niet bevestigd is): na bevestigen maakt het systeem met de offertetemplate een PDF (zichtbaar in het portaal), mailt die als bijlage met de offertemail naar de hoofdboeker en zet de status op *Offerte*. Opnieuw versturen maakt een nieuwe PDF; de vorige blijft bewaard. Zonder hoofdboeker met e-mailadres is de knop uitgeschakeld; zonder gekozen templates (zie *Instellingen*, §4.15) meldt het systeem dat. |
 | **Meldingen** (bovenaan rechts, met `NOTIFICATION_READ`, alleen als er meldingen zijn) | de notificaties van deze boeking, open bovenaan | **Afhandelen** (`NOTIFICATION_UPDATE`) |
 | **Hoofdboeker** | naam, roepnaam, telefoon, e-mail, geboortedatum | *Toevoegen* (koppelen, `BOOKING_CREATE`); *Bewerken* van de boekergegevens (`BOOKING_UPDATE`); *Verwijderen* = ontkoppelen van de boeking (`BOOKING_DELETE`, de boeker zelf blijft bestaan) |
-| **Accommodaties** (boekingsregels) | accommodatie, leverancier, van, tot, prijs | toevoegen/bewerken/verwijderen (`BOOKING_CREATE`/`_UPDATE`/`_DELETE`) |
+| **Accommodaties** (boekingsregels) | accommodatie (label **los** als die niet in de lijst staat), leverancier (optioneel), van, tot, prijs | toevoegen/bewerken/verwijderen (`BOOKING_CREATE`/`_UPDATE`/`_DELETE`) |
 | **Activiteiten** | activiteit, datum en tijden, trefpunt, totaalprijs | toevoegen/bewerken/verwijderen |
 | **Reizigers** | naam, geslacht, geboortedatum, initialen | toevoegen/bewerken/verwijderen |
 | **Betalingen** (alleen met `PAYMENT_READ`) | omschrijving (met de soort: *Voorschot*, *Restant* of *Volledige betaling*), bedrag, status, uiterlijke betaaldatum | **Nieuwe betaling** (`PAYMENT_CREATE`); oog-icoon opent het betalingsvenster met de statushistorie. In dat venster staan *Naar andere boeking koppelen* (`PAYMENT_RELINK`) en *Correctie registreren* (`PAYMENT_CORRECT`). Een betaling bewerken (potlood, `PAYMENT_UPDATE`) kan alleen in het scherm *Betalingen*, en alleen zolang de betaling nog niet bij Mollie bestaat. |
@@ -503,9 +503,14 @@ Titel: *Boeking bewerken — BK-…* (of *Boeking inzien* in alleen-lezen-modus)
 **Boekingsregel (accommodatie) toevoegen.** Kies een accommodatie, de leverancier, *Van datum*, *Tot datum* en de prijs. Het systeem controleert de periodes:
 - *"{x} overlapt met {y}"* — overlap met een andere regel;
 - *"Geen accommodatie van {van} tot {tot}"* — een gat in het verblijf.
-In beide gevallen kies je **Toch opslaan** of **Aanpassen**. Heeft de gekozen accommodatie nog geen leverancier, dan kies of maak je er een (de koppeling wordt bij opslaan vastgelegd). Met `ACCOMMODATION_CREATE`/`SUPPLIER_CREATE` kun je direct een accommodatie of leverancier aanmaken via *Nieuwe accommodatie*/*Nieuwe leverancier* (alleen code en naam; de rest vul je later aan).
+In beide gevallen kies je **Toch opslaan** of **Aanpassen**. Bovenaan kies je de **bron**:
 
-**Activiteit toevoegen.** Kies een activiteit, *Datum*, *Van-tijd*, *Tot-tijd* (24-uurs), *Trefpunt* en *Totaalprijs*. Is de tot-tijd vóór de van-tijd, dan **eindigt de activiteit de volgende dag** (hint in het venster, *"(volgende dag)"* in de tabel). Datum, van-tijd en tot-tijd zijn verplicht.
+- **Uit de lijst** — een accommodatie uit de accommodatielijst. Heeft die nog geen leverancier, dan kies of maak je er een (de koppeling wordt bij opslaan vastgelegd). Met `SUPPLIER_CREATE` kun je direct een leverancier aanmaken via *Nieuwe leverancier* (alleen code en naam; de rest vul je later aan).
+- **Losse accommodatie** — een accommodatie die (nog) niet in de lijst staat, alleen voor deze boeking. *Naam* is verplicht, *Code* optioneel, en je kunt **adressen met soort** toevoegen. Een **leverancier is optioneel** (bijvoorbeeld voor het telefoonnummer). Wie `ACCOMMODATION_CREATE` heeft ziet het vinkje **Ook opnemen in de accommodatielijst**; dan is de *Code* verplicht.
+
+Een losse accommodatie staat niet in de accommodatielijst en niet in de keuzelijst van andere boekingen. In de boeking staat er een label **los** bij. Opent iemand met `ACCOMMODATION_CREATE` later zo'n regel, dan kan die de accommodatie alsnog **opnemen in de lijst** (code invullen, *Opnemen in de lijst*). Zonder dat recht is er geen vinkje en geen knop; het opnemen gebeurt nooit zonder dat de gebruiker het zelf aanzet.
+
+**Activiteit toevoegen.** Kies de bron: **Uit de lijst** (een activiteit uit de activiteitenlijst) of **Losse activiteit** (*Naam* en *Type* verplicht, *Omschrijving* optioneel; alleen voor deze boeking). Met `ACTIVITY_CREATE` kun je een losse activiteit direct of later (bij bewerken, *Opnemen in de lijst*) in de activiteitenlijst opnemen; in de boeking staat er tot dan een label **los** bij. Daarna kies je *Datum*, *Van-tijd*, *Tot-tijd* (24-uurs), *Trefpunt* en *Totaalprijs*. Is de tot-tijd vóór de van-tijd, dan **eindigt de activiteit de volgende dag** (hint in het venster, *"(volgende dag)"* in de tabel). Datum, van-tijd en tot-tijd zijn verplicht.
 
 **Reiziger toevoegen.** Voornaam en achternaam zijn verplicht; verder tussenvoegsel, initialen, geslacht (*man/vrouw*; de API kent ook *anders*) en geboortedatum. Heeft de boeking nog **geen reizigers**, dan vraagt *Toevoegen* eerst *"Reist de hoofdboeker mee?"* (in 99% van de boekingen is dat zo). *Ja, als reiziger toevoegen* maakt via de gewone `POST /api/travelers` een reiziger met voornaam, tussenvoegsel, achternaam, initialen, geslacht en geboortedatum van de hoofdboeker (`TravelerService.createFromBooker`); *Nee, andere reiziger* opent het lege formulier; wegklikken (Escape) doet niets. Bij een concept-boeking komt de vraag na de bevestiging dat de boeking wordt aangemaakt. Zijn er al reizigers, dan opent direct het formulier. De bevestigingsdialoog onderscheidt hiervoor *nee* (`false`) van wegklikken (`undefined`) via `ConfirmService.ask()`.
 
@@ -591,8 +596,10 @@ Sectie **ORGANISATIE BEHEER** (alleen zichtbaar met een schrijfrecht; zie §2.6)
 | Scherm | Velden | Bijzonderheden |
 |---|---|---|
 | **Accommodaties** | *Code* (key) en *Naam* verplicht | adressen (met rol), **leveranciers koppelen/ontkoppelen**; lijst toont naam, code, leverancier, adres; zoeken op naam, code of leverancier |
-| **Leveranciers** | *Code* en *Naam* verplicht | adressen, gekoppelde accommodaties; zoeken op naam of code |
+| **Leveranciers** | *Code* en *Naam* verplicht, *Telefoon* | adressen, gekoppelde accommodaties; zoeken op naam of code |
 | **Activiteiten** | *Naam* en *Type* verplicht, *Omschrijving* | type: **tour, excursie, ticket, transfer** |
+
+De lijsten tonen alleen accommodaties en activiteiten die **in de lijst** staan; losse exemplaren (aangemaakt vanuit een boeking, zie §4.4) niet.
 
 Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (`409`). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.
 
@@ -823,7 +830,7 @@ Koppen, links (`http`, `https`, `mailto`, `tel`), uitlijning, kleur, doorhalen, 
 | `${booking.totalSum}` | totaalbedrag (getal) |
 | `${booking.booker.*}` | de hoofdboeker (dezelfde velden als `prospect.*`) |
 | `booking.travelers` | lijst: `firstname`, `prefix`, `lastname`, `gender`, `birthdate`, `initials` |
-| `booking.bookingLines` | lijst: `fromDate`, `untilDate`, `price`, `accommodation.{key,name,addresses}`, `supplier.{key,name,addresses}` |
+| `booking.bookingLines` | lijst: `fromDate`, `untilDate`, `price`, `accommodation.{key,name,addresses}`, `supplier.{key,name,telephone,addresses}` (leeg als de regel geen leverancier heeft; `accommodation.key` is leeg bij een losse accommodatie) |
 | `booking.bookingActivities` | lijst: `activityName`, `activityType`, `fromDate`, `untilDate`, `meetingPoint`, `totalPrice` |
 
 Een adres heeft `street`, `housenumber`, `housenumberAddition`, `postalcode`, `city`, `country`, `addressrole`. De editor biedt alleen velden aan die bestaan; een verzonnen veld geeft pas bij het samenvoegen een fout.

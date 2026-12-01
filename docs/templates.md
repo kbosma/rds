@@ -36,7 +36,7 @@ flowchart LR
 | `booking.totalSum` | totaalbedrag (getal) |
 | `booking.booker.*` | de hoofdboeker (zelfde velden als `prospect.*`) |
 | `booking.travelers` | lijst: `firstname`, `prefix`, `lastname`, `gender`, `birthdate`, `initials`, `diets` en `allergies` (labels met komma's, bv. `gluten, noten`), `dietaryNotes`; de drie dieetvelden zijn nooit leeg-waarde (niets ingevuld = lege tekst), dus `!""` is niet nodig |
-| `booking.bookingLines` | lijst: `fromDate`, `untilDate`, `price`, `accommodation.{key,name,addresses}`, `supplier.{key,name,addresses}` |
+| `booking.bookingLines` | lijst: `fromDate`, `untilDate`, `price`, `accommodation.{key,name,addresses}`, `supplier.{key,name,telephone,addresses}` (leeg als de regel geen leverancier heeft; `accommodation.key` is leeg bij een losse accommodatie) |
 | `booking.bookingActivities` | lijst: `activityName`, `activityType`, `fromDate`, `untilDate` (afgeleid uit activiteitsdatum + tijden; einde is de volgende dag bij tot-tijd < van-tijd), `meetingPoint`, `totalPrice` |
 | `booking.payments` | lijst, op vervaldatum: `description`, `amount`, `paymentType` (`voorschot`, `restant`, `definitief`, `overig`), `dueDate` (`jjjj-mm-dd` of leeg; gebruik `${p.dueDate!""}`), `status` (`open`, `paid`, …) |
 

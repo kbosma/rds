@@ -11,7 +11,7 @@ import java.util.UUID;
 public class AccommodationDto {
 
     private UUID accommodationId;
-    @NotNull
+    /** Verplicht voor een accommodatie in de lijst (de service controleert dat); optioneel voor een losse. */
     @Size(max = 255)
     private String key;
     @NotNull
@@ -22,9 +22,11 @@ public class AccommodationDto {
     private LocalDateTime modifiedAt;
     private UUID modifiedBy;
     private UUID tenantOrganization;
+    /** Alleen-lezen: in de lijst Accommodaties (true) of een losse accommodatie (false). */
+    private Boolean listed;
 
     @Default
-    public AccommodationDto(UUID accommodationId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization) {
+    public AccommodationDto(UUID accommodationId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization, Boolean listed) {
         this.accommodationId = accommodationId;
         this.key = key;
         this.name = name;
@@ -33,6 +35,7 @@ public class AccommodationDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.tenantOrganization = tenantOrganization;
+        this.listed = listed;
     }
 
     @JsonCreator
@@ -76,5 +79,9 @@ public class AccommodationDto {
 
     public UUID getTenantOrganization() {
         return tenantOrganization;
+    }
+
+    public Boolean getListed() {
+        return listed;
     }
 }

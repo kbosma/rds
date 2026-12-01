@@ -99,7 +99,7 @@ describe('SupplierDetailComponent', () => {
     it('toont gegevens, alleen de eigen adressen en de gekoppelde accommodaties', fakeAsync(() => {
       const { component } = setup('s-1');
 
-      expect(component.supplierForm.getRawValue()).toEqual({ key: 'SUP-HR', name: 'Hotel Adriatic' });
+      expect(component.supplierForm.getRawValue()).toEqual({ key: 'SUP-HR', name: 'Hotel Adriatic', telephone: '' });
       expect(component.addresses().map(a => a.addressId)).toEqual(['ad-1']); // niet het adres van s-2
       expect(component.linkedAccommodations().map(a => a.accommodationId)).toEqual(['a-1']);
       expect(component.availableAccommodations().map(a => a.accommodationId)).toEqual(['a-2']);
@@ -151,11 +151,11 @@ describe('SupplierDetailComponent', () => {
       expect(component.isNew()).toBe(true);
       expect(fixture.nativeElement.querySelector('.add-address-btn')).toBeNull();
 
-      component.supplierForm.setValue({ key: 'SUP-X', name: 'Nieuw' });
+      component.supplierForm.setValue({ key: 'SUP-X', name: 'Nieuw', telephone: ' +385 52 1 ' });
       component.onSaveSupplier();
       tick();
 
-      expect(supplierService.create).toHaveBeenCalledOnceWith({ key: 'SUP-X', name: 'Nieuw' });
+      expect(supplierService.create).toHaveBeenCalledOnceWith({ key: 'SUP-X', name: 'Nieuw', telephone: '+385 52 1' });
       expect(navigate).toHaveBeenCalledWith(['/suppliers', 's-new']);
     }));
 

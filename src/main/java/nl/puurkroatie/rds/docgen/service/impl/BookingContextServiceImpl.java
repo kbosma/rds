@@ -132,6 +132,7 @@ public class BookingContextServiceImpl implements BookingContextService {
                 .distinct()
                 .toList();
         List<UUID> supplierIds = bookingWithLines.getBookingLines().stream()
+                .filter(bl -> bl.getSupplier() != null)
                 .map(bl -> bl.getSupplier().getSupplierId())
                 .distinct()
                 .toList();
@@ -161,14 +162,15 @@ public class BookingContextServiceImpl implements BookingContextService {
                             bl.getUntilDate(),
                             bl.getPrice(),
                             new AccommodationContext(
-                                    acc.getKey(),
+                                    acc.getKey() == null ? "" : acc.getKey(),
                                     acc.getName(),
                                     accommodationAddressMap.getOrDefault(acc.getAccommodationId(), List.of())
                             ),
-                            new SupplierContext(
+                            sup == null ? SupplierContext.none() : new SupplierContext(
                                     sup.getKey(),
                                     sup.getName(),
-                                    supplierAddressMap.getOrDefault(sup.getSupplierId(), List.of())
+                                    supplierAddressMap.getOrDefault(sup.getSupplierId(), List.of()),
+                                    sup.getTelephone()
                             )
                     );
                 })

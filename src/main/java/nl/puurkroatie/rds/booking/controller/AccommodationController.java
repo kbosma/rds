@@ -1,6 +1,8 @@
 package nl.puurkroatie.rds.booking.controller;
 
 import nl.puurkroatie.rds.booking.dto.AccommodationDto;
+import nl.puurkroatie.rds.booking.dto.ListAccommodationDto;
+import nl.puurkroatie.rds.booking.dto.UnlistedAccommodationDto;
 import nl.puurkroatie.rds.booking.service.AccommodationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,6 +49,20 @@ public class AccommodationController {
     public ResponseEntity<AccommodationDto> create(@RequestBody @Valid AccommodationDto dto) {
         AccommodationDto created = accommodationService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /** Een losse accommodatie voor één boeking (met adressen). Mag wie een boeking aanmaakt of bewerkt. */
+    @PostMapping("/unlisted")
+    @PreAuthorize("hasAnyAuthority('BOOKING_CREATE', 'BOOKING_UPDATE')")
+    public ResponseEntity<AccommodationDto> createUnlisted(@RequestBody @Valid UnlistedAccommodationDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(accommodationService.createUnlisted(dto));
+    }
+
+    /** Een losse accommodatie opnemen in de lijst (met code). Alleen wie accommodaties mag toevoegen. */
+    @PutMapping("/{id}/listed")
+    @PreAuthorize("hasAuthority('ACCOMMODATION_CREATE')")
+    public ResponseEntity<AccommodationDto> addToList(@PathVariable UUID id, @RequestBody @Valid ListAccommodationDto dto) {
+        return ResponseEntity.ok(accommodationService.addToList(id, dto.key()));
     }
 
     @PutMapping("/{id}")

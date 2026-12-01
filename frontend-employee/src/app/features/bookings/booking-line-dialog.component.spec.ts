@@ -12,8 +12,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BookingLine } from '../../shared/models';
 
 /*
- * Boekingsregel toevoegen: accommodatie kiezen (of nieuw aanmaken); de leverancier volgt uit de koppeling
- * en is anders te kiezen of nieuw aan te maken, waarna de koppeling bij opslaan wordt vastgelegd.
+ * Boekingsregel toevoegen: accommodatie uit de lijst kiezen (de leverancier volgt uit de koppeling en is anders te
+ * kiezen of nieuw aan te maken), of een losse accommodatie invullen die alleen voor deze boeking geldt en, met
+ * ACCOMMODATION_CREATE en na een vinkje, ook in de lijst komt.
  */
 describe('BookingLineDialogComponent', () => {
   const base = { createdAt: '', createdBy: '', modifiedAt: '', modifiedBy: '', tenantOrganization: 'o' };
@@ -32,7 +33,9 @@ describe('BookingLineDialogComponent', () => {
 
   function setup(links: { accommodationId: string; supplierId: string }[]) {
     dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
-    accommodationService = jasmine.createSpyObj('AccommodationService', ['getAll', 'create']);
+    accommodationService = jasmine.createSpyObj('AccommodationService', ['getAll', 'create', 'createUnlisted', 'addToList']);
+    accommodationService.createUnlisted.and.returnValue(of({ accommodationId: 'a-los', key: null, name: 'Villa Mare', listed: false, ...base }));
+    accommodationService.addToList.and.callFake((id: string, key: string) => of({ accommodationId: id, key, name: 'Villa Mare', listed: true, ...base }));
     accommodationService.getAll.and.returnValue(of([acc1]));
     accommodationService.create.and.returnValue(of({ accommodationId: 'a-new', key: 'N', name: 'Nieuw', ...base }));
     supplierService = jasmine.createSpyObj('SupplierService', ['getAll', 'create']);
@@ -85,25 +88,61 @@ describe('BookingLineDialogComponent', () => {
     expect(component.unlinked()).toBeFalse();
   });
 
-  it('nieuwe accommodatie: aanmaken, kiezen en (zonder leverancier) de leverancierkeuze tonen', () => {
-    const { component } = setup([]);
+  describe('losse accommodatie', () => {
+    function unlisted(component: BookingLineDialogComponent) {
+      component.setSource('unlisted');
+      component.form.patchValue({ unlistedName: ' Villa Mare ' });
+      component.addUnlistedAddress({ street: 'Obala', housenumber: 12, postalcode: '52210', city: 'Rovinj', country: 'Kroatië', addressrole: 'accommodatie' });
+      fillDates(component);
+    }
 
-    component.createAccommodation();
+    it('maakt de losse accommodatie met adres aan en dan de regel, zonder leverancier en zonder opnemen in de lijst', () => {
+      const { component } = setup([]);
+      unlisted(component);
 
-    expect(accommodationService.create).toHaveBeenCalledOnceWith({ key: 'N', name: 'Nieuw' });
-    expect(component.accommodations().map(a => a.accommodationId)).toContain('a-new');
-    expect(component.form.value.accommodationId).toBe('a-new');
-    expect(component.unlinked()).toBeTrue();
-    expect(component.resolvedSuppliers().map(s => s.supplierId)).toEqual(['s-1', 's-2']);
-  });
+      component.onSubmit();
 
-  it('nieuwe accommodatie: annuleren maakt niets aan', () => {
-    const { component } = setup([]);
-    dialogResult = undefined;
+      const sent = accommodationService.createUnlisted.calls.mostRecent().args[0];
+      expect(sent.name).toBe('Villa Mare');
+      expect(sent.key).toBeNull();
+      expect(sent.addresses.length).toBe(1);
+      expect((sent.addresses[0] as { addressId?: string }).addressId).toBeUndefined(); // tijdelijk id niet meesturen
+      expect(accommodationService.addToList).not.toHaveBeenCalled();
+      expect(bookingLineService.create).toHaveBeenCalledWith(jasmine.objectContaining({ accommodationId: 'a-los', supplierId: null }));
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
 
-    component.createAccommodation();
+    it('opnemen in de lijst vraagt een code en neemt dan op', () => {
+      const { component } = setup([]);
+      unlisted(component);
+      component.form.patchValue({ addToList: true });
+      expect(component.form.invalid).withContext('zonder code').toBeTrue();
 
-    expect(accommodationService.create).not.toHaveBeenCalled();
+      component.form.patchValue({ unlistedKey: 'ACC-MAR-001' });
+      component.onSubmit();
+
+      expect(accommodationService.addToList).toHaveBeenCalledOnceWith('a-los', 'ACC-MAR-001');
+      expect(bookingLineService.create).toHaveBeenCalled();
+    });
+
+    it('zonder ACCOMMODATION_CREATE geen aanbod om op te nemen in de lijst', () => {
+      allowed = new Set();
+      const { fixture, component } = setup([]);
+      component.setSource('unlisted');
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.add-to-list')).toBeNull();
+    });
+
+    it('in de lijst-stand is een losse naam niet verplicht, en andersom', () => {
+      const { component } = setup([]);
+      expect(component.form.controls.unlistedName.hasError('required')).toBeFalse();
+
+      component.setSource('unlisted');
+
+      expect(component.form.controls.unlistedName.hasError('required')).toBeTrue();
+      expect(component.form.controls.accommodationId.hasError('required')).toBeFalse();
+    });
   });
 
   it('nieuwe leverancier: aanmaken en kiezen', () => {
@@ -189,14 +228,13 @@ describe('BookingLineDialogComponent', () => {
     expect(component.saving()).toBeFalse();
   });
 
-  it('zonder ACCOMMODATION_CREATE/SUPPLIER_CREATE zijn de "Nieuw"-knoppen verborgen', () => {
+  it('zonder SUPPLIER_CREATE is de knop "Nieuwe leverancier" verborgen', () => {
     allowed = new Set();
     const { fixture, component } = setup([]);
     component.form.patchValue({ accommodationId: 'a-1' });
     component.onAccommodationChange();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.new-accommodation-btn')).toBeNull();
     expect(fixture.nativeElement.querySelector('.new-supplier-btn')).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -8,14 +8,17 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { forkJoin, Observable, of, switchMap } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { AccommodationService } from '../accommodations/accommodation.service';
 import { AccommodationSupplierService } from '../accommodations/accommodation-supplier.service';
 import { SupplierService } from '../suppliers/supplier.service';
 import { BookingLineService } from './booking-line.service';
-import { Accommodation, Supplier, AccommodationSupplier, BookingLine } from '../../shared/models';
+import { Accommodation, Address, Supplier, AccommodationSupplier, BookingLine } from '../../shared/models';
+import { AddressEditorComponent } from '../../shared/components/address-editor.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { QuickCreateDialogComponent, QuickCreateResult } from '../../shared/components/quick-create-dialog.component';
 import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
@@ -46,6 +49,9 @@ interface DateWarning {
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
+      MatButtonToggleModule,
+    MatCheckboxModule,
+    AddressEditorComponent,
   ],
   template: `
     <h2 mat-dialog-title>{{ isEdit ? ('bookingLine.editTitle' | translate) : ('bookingLine.addTitle' | translate) }}</h2>
@@ -57,55 +63,117 @@ interface DateWarning {
       } @else {
         <form [formGroup]="form">
           @if (!isEdit) {
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>{{ 'bookingLine.accommodation' | translate }}</mat-label>
-              <mat-select formControlName="accommodationId" (selectionChange)="onAccommodationChange()">
-                @for (acc of accommodations(); track acc.accommodationId) {
-                  <mat-option [value]="acc.accommodationId">{{ acc.name }} ({{ acc.key }})</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            @if (canCreateAccommodation) {
-              <button mat-button type="button" class="new-accommodation-btn" (click)="createAccommodation()">
-                <mat-icon>add</mat-icon> {{ 'bookingLine.newAccommodation' | translate }}
-              </button>
-            }
+            <!-- Eerst kiezen: een accommodatie uit de lijst, of een losse accommodatie voor alleen deze boeking. -->
+            <mat-button-toggle-group class="source-toggle" [value]="source()" (change)="setSource($event.value)"
+                                     [attr.aria-label]="'bookingLine.source' | translate">
+              <mat-button-toggle value="list"><mat-icon>list</mat-icon> {{ 'bookingLine.fromList' | translate }}</mat-button-toggle>
+              <mat-button-toggle value="unlisted"><mat-icon>edit_note</mat-icon> {{ 'bookingLine.unlisted' | translate }}</mat-button-toggle>
+            </mat-button-toggle-group>
 
-            <!-- Supplier: auto-resolved, only show select when multiple or when none is linked yet -->
-            @if (resolvedSuppliers().length > 1 || unlinked()) {
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>{{ 'bookingLine.supplier' | translate }}</mat-label>
-                <mat-select formControlName="supplierId">
-                  @for (sup of resolvedSuppliers(); track sup.supplierId) {
-                    <mat-option [value]="sup.supplierId">{{ sup.name }}</mat-option>
+            @if (source() === 'list') {
+              <mat-form-field class="full-width">
+                <mat-label>{{ 'bookingLine.accommodation' | translate }}</mat-label>
+                <mat-select formControlName="accommodationId" (selectionChange)="onAccommodationChange()">
+                  @for (acc of accommodations(); track acc.accommodationId) {
+                    <mat-option [value]="acc.accommodationId">{{ acc.name }} ({{ acc.key }})</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
-              @if (unlinked()) {
-                <p class="hint">{{ 'bookingLine.noSupplierLinked' | translate }}</p>
-                @if (canCreateSupplier) {
-                  <button mat-button type="button" class="new-supplier-btn" (click)="createSupplier()">
-                    <mat-icon>add</mat-icon> {{ 'bookingLine.newSupplier' | translate }}
-                  </button>
+              <!-- Leverancier: vanzelf bij één gekoppelde leverancier; anders kiezen. -->
+              @if (resolvedSuppliers().length > 1 || unlinked()) {
+                <mat-form-field class="full-width">
+                  <mat-label>{{ 'bookingLine.supplier' | translate }}</mat-label>
+                  <mat-select formControlName="supplierId">
+                    @for (sup of resolvedSuppliers(); track sup.supplierId) {
+                      <mat-option [value]="sup.supplierId">{{ sup.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                @if (unlinked()) {
+                  <p class="hint">{{ 'bookingLine.noSupplierLinked' | translate }}</p>
+                  @if (canCreateSupplier) {
+                    <button mat-button type="button" class="new-supplier-btn" (click)="createSupplier()">
+                      <mat-icon>add</mat-icon> {{ 'bookingLine.newSupplier' | translate }}
+                    </button>
+                  }
                 }
+              } @else if (resolvedSupplierName()) {
+                <div class="resolved-field">
+                  <span class="resolved-label">{{ 'bookingLine.supplier' | translate }}</span>
+                  <span class="resolved-value">{{ resolvedSupplierName() }}</span>
+                </div>
               }
-            } @else if (resolvedSupplierName()) {
-              <div class="resolved-field">
-                <span class="resolved-label">{{ 'bookingLine.supplier' | translate }}</span>
-                <span class="resolved-value">{{ resolvedSupplierName() }}</span>
+            } @else {
+              <!-- Losse accommodatie: alleen voor deze boeking, niet in de lijst Accommodaties. -->
+              <div class="row">
+                <mat-form-field class="flex-2">
+                  <mat-label>{{ 'common.name' | translate }}</mat-label>
+                  <input matInput formControlName="unlistedName" />
+                  @if (form.controls.unlistedName.hasError('required')) {
+                    <mat-error>{{ 'common.required' | translate }}</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field class="flex-1">
+                  <mat-label>{{ 'common.code' | translate }}</mat-label>
+                  <input matInput formControlName="unlistedKey" />
+                  @if (form.controls.unlistedKey.hasError('required')) {
+                    <mat-error>{{ 'bookingLine.codeRequiredForList' | translate }}</mat-error>
+                  }
+                </mat-form-field>
               </div>
+              <app-address-editor [addresses]="unlistedAddresses()" [canManage]="true" defaultRole="accommodatie"
+                                  (create)="addUnlistedAddress($event)" (update)="updateUnlistedAddress($event.addressId, $event.payload)"
+                                  (remove)="removeUnlistedAddress($event)" />
+              <mat-form-field class="full-width supplier-field">
+                <mat-label>{{ 'bookingLine.supplierOptional' | translate }}</mat-label>
+                <mat-select formControlName="unlistedSupplierId">
+                  <mat-option [value]="null">{{ 'bookingLine.noSupplier' | translate }}</mat-option>
+                  @for (sup of allSuppliers(); track sup.supplierId) {
+                    <mat-option [value]="sup.supplierId">{{ sup.name }}@if (sup.telephone) { · {{ sup.telephone }} }</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (canCreateSupplier) {
+                <button mat-button type="button" class="new-supplier-btn" (click)="createSupplier()">
+                  <mat-icon>add</mat-icon> {{ 'bookingLine.newSupplier' | translate }}
+                </button>
+              }
+              <!-- Alleen wie accommodaties mag toevoegen, en alleen als die dat zelf aanvinkt. -->
+              @if (canCreateAccommodation) {
+                <mat-checkbox formControlName="addToList" class="add-to-list">
+                  {{ 'bookingLine.addToList' | translate }}
+                </mat-checkbox>
+                <p class="hint add-to-list-hint">{{ 'bookingLine.addToListHint' | translate }}</p>
+              }
             }
           } @else {
             <div class="resolved-field">
               <span class="resolved-label">{{ 'bookingLine.accommodation' | translate }}</span>
-              <span class="resolved-value">{{ editAccommodationName }}</span>
+              <span class="resolved-value">
+                {{ editAccommodationName }}
+                @if (!accommodationListed()) {
+                  <span class="badge badge-neutral unlisted-badge">{{ 'bookingLine.unlistedBadge' | translate }}</span>
+                }
+              </span>
             </div>
+            @if (!accommodationListed() && canCreateAccommodation) {
+              <!-- Later alsnog opnemen in de lijst (met code), door wie accommodaties mag toevoegen. -->
+              <div class="list-later row">
+                <mat-form-field class="flex-1">
+                  <mat-label>{{ 'common.code' | translate }}</mat-label>
+                  <input matInput [formControl]="listKey" />
+                </mat-form-field>
+                <button mat-stroked-button type="button" class="act-create add-to-list-btn" (click)="addExistingToList()"
+                        [disabled]="!listKey.value?.trim() || listing()">
+                  <mat-icon>playlist_add</mat-icon> {{ 'bookingLine.addToListNow' | translate }}
+                </button>
+              </div>
+            }
             <div class="resolved-field">
               <span class="resolved-label">{{ 'bookingLine.supplier' | translate }}</span>
-              <span class="resolved-value">{{ editSupplierName }}</span>
+              <span class="resolved-value">{{ editSupplierName || ('bookingLine.noSupplier' | translate) }}</span>
             </div>
           }
-
           <div class="row">
             <mat-form-field appearance="outline" class="flex-1">
               <mat-label>{{ 'bookingLine.fromDate' | translate }}</mat-label>
@@ -182,6 +250,14 @@ interface DateWarning {
     </mat-dialog-actions>
   `,
   styles: [`
+    .source-toggle { display: flex; width: 100%; box-sizing: border-box; margin-bottom: 16px; }
+    .source-toggle mat-button-toggle { flex: 1; }
+    .supplier-field { margin-top: 8px; }
+    .add-to-list { display: block; margin-top: 4px; }
+    .add-to-list-hint { margin: 0 0 12px 40px; }
+    .unlisted-badge { margin-left: 6px; vertical-align: middle; }
+    .list-later { align-items: center; margin: -4px 0 12px; }
+    .list-later .add-to-list-btn { margin-bottom: 20px; }
     .hint { font-size: 13px; color: var(--ui-text-muted); margin: 0 0 8px; }
     .resolved-field {
       display: flex;
@@ -250,12 +326,24 @@ export class BookingLineDialogComponent implements OnInit {
   readonly canCreateAccommodation = this.authService.hasAuthority('ACCOMMODATION_CREATE');
   readonly canCreateSupplier = this.authService.hasAuthority('SUPPLIER_CREATE');
 
+  @ViewChild(AddressEditorComponent) private addressEditor?: AddressEditorComponent;
+
   isEdit = !!this.data.bookingLine;
+  /** Uit de lijst of een losse accommodatie (alleen bij aanmaken). */
+  source = signal<'list' | 'unlisted'>('list');
+  /** Adressen van de losse accommodatie; pas bij opslaan aangemaakt (tijdelijke ids tot dan). */
+  unlistedAddresses = signal<Address[]>([]);
+  /** Bij bewerken: staat de accommodatie in de lijst? Wordt true na "opnemen in de lijst". */
+  accommodationListed = signal(this.data.bookingLine?.accommodationListed !== false);
+  /** In deze dialoog in de lijst opgenomen: dan ververst de boeking ook als de dialoog zonder opslaan sluit. */
+  readonly addedToList = signal(false);
+  listKey = new FormControl('');
+  listing = signal(false);
   editAccommodationName = this.data.bookingLine?.accommodationName ?? '';
   editSupplierName = this.data.bookingLine?.supplierName ?? '';
 
   accommodations = signal<Accommodation[]>([]);
-  private allSuppliers = signal<Supplier[]>([]);
+  allSuppliers = signal<Supplier[]>([]);
   private accSupplierLinks = signal<AccommodationSupplier[]>([]);
   resolvedSuppliers = signal<Supplier[]>([]);
   resolvedSupplierName = signal<string | null>(null);
@@ -269,6 +357,10 @@ export class BookingLineDialogComponent implements OnInit {
   form = this.fb.group({
     accommodationId: [this.data.bookingLine?.accommodationId ?? '', Validators.required],
     supplierId: [this.data.bookingLine?.supplierId ?? '', Validators.required],
+    unlistedName: [''],
+    unlistedKey: [''],
+    unlistedSupplierId: [null as string | null],
+    addToList: [false],
     fromDate: [this.data.bookingLine?.fromDate ?? '', Validators.required],
     untilDate: [this.data.bookingLine?.untilDate ?? '', Validators.required],
     price: [this.data.bookingLine?.price ?? null as number | null, [Validators.required, Validators.min(0)]],
@@ -282,6 +374,11 @@ export class BookingLineDialogComponent implements OnInit {
     }
 
     this.form.get('fromDate')!.valueChanges.subscribe(() => this.resetWarnings());
+    // Opnemen in de lijst vraagt om een code.
+    this.form.controls.addToList.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((add) => {
+      this.form.controls.unlistedKey.setValidators(add ? Validators.required : null);
+      this.form.controls.unlistedKey.updateValueAndValidity();
+    });
     this.form.get('untilDate')!.valueChanges.subscribe(() => this.resetWarnings());
   }
 
@@ -328,19 +425,49 @@ export class BookingLineDialogComponent implements OnInit {
     }
   }
 
-  /** Maakt een accommodatie aan vanuit de keuzelijst en kiest die meteen. */
-  createAccommodation() {
-    this.dialog.open(QuickCreateDialogComponent, { width: '420px', data: { titleKey: 'accommodations.newTitle' } })
-      .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result?: QuickCreateResult) => {
-        if (!result) return;
-        this.accommodationService.create(result).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: (created) => {
-            this.accommodations.update(list => [...list, created]);
-            this.form.get('accommodationId')!.setValue(created.accommodationId);
-            this.onAccommodationChange();
-          },
-          error: () => this.snackBar.open(this.translate.instant('bookingLine.createError'), this.translate.instant('common.close'), { duration: 5000 }),
-        });
+  /** Uit de lijst of los: de verplichte velden wisselen mee. */
+  setSource(source: 'list' | 'unlisted') {
+    this.source.set(source);
+    const f = this.form.controls;
+    const unlisted = source === 'unlisted';
+    f.accommodationId.setValidators(unlisted ? null : Validators.required);
+    f.supplierId.setValidators(unlisted ? null : Validators.required);
+    f.unlistedName.setValidators(unlisted ? Validators.required : null);
+    [f.accommodationId, f.supplierId, f.unlistedName].forEach((c) => c.updateValueAndValidity());
+    this.resetWarnings();
+  }
+
+  addUnlistedAddress(payload: Partial<Address>) {
+    this.unlistedAddresses.update((list) => [...list, { ...payload, addressId: 'new-' + crypto.randomUUID() } as Address]);
+    this.addressEditor?.close();
+  }
+
+  updateUnlistedAddress(addressId: string, payload: Partial<Address>) {
+    this.unlistedAddresses.update((list) => list.map((a) => (a.addressId === addressId ? { ...a, ...payload } : a)));
+    this.addressEditor?.close();
+  }
+
+  removeUnlistedAddress(address: Address) {
+    this.unlistedAddresses.update((list) => list.filter((a) => a.addressId !== address.addressId));
+  }
+
+  /** Bij bewerken: de losse accommodatie van deze regel alsnog in de lijst opnemen (met code). */
+  addExistingToList() {
+    const key = this.listKey.value?.trim();
+    if (!key || this.listing() || !this.data.bookingLine) return;
+    this.listing.set(true);
+    this.accommodationService.addToList(this.data.bookingLine.accommodationId, key)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.listing.set(false);
+          this.accommodationListed.set(true);
+          this.addedToList.set(true);
+          this.snackBar.open(this.translate.instant('bookingLine.addedToList'), this.translate.instant('common.close'), { duration: 3000 });
+        },
+        error: () => {
+          this.listing.set(false);
+          this.snackBar.open(this.translate.instant('bookingLine.addToListError'), this.translate.instant('common.close'), { duration: 5000 });
+        },
       });
   }
 
@@ -353,11 +480,26 @@ export class BookingLineDialogComponent implements OnInit {
           next: (created) => {
             this.allSuppliers.update(list => [...list, created]);
             this.resolvedSuppliers.update(list => [...list, created]);
-            this.form.get('supplierId')!.setValue(created.supplierId);
+            this.form.get(this.source() === 'unlisted' ? 'unlistedSupplierId' : 'supplierId')!.setValue(created.supplierId);
           },
           error: () => this.snackBar.open(this.translate.instant('bookingLine.createError'), this.translate.instant('common.close'), { duration: 5000 }),
         });
       });
+  }
+
+  /**
+   * Maakt de losse accommodatie aan (met adressen) en neemt haar, als de gebruiker dat aanvinkte, op in de lijst.
+   * Geeft het id van de accommodatie.
+   */
+  private createUnlistedAccommodation(raw: { unlistedName: string | null; unlistedKey: string | null; addToList: boolean | null }): Observable<string> {
+    const key = raw.unlistedKey?.trim() || null;
+    const addresses = this.unlistedAddresses().map(({ addressId: _tempId, ...address }) => address);
+    return this.accommodationService.createUnlisted({ key, name: raw.unlistedName!.trim(), addresses }).pipe(
+      switchMap((created) => raw.addToList && this.canCreateAccommodation && key
+        ? this.accommodationService.addToList(created.accommodationId, key)
+        : of(created)),
+      map((accommodation) => accommodation.accommodationId),
+    );
   }
 
   resetWarnings() {
@@ -376,7 +518,9 @@ export class BookingLineDialogComponent implements OnInit {
 
     const currentAccName = this.isEdit
       ? this.editAccommodationName
-      : (this.accommodations().find(a => a.accommodationId === raw.accommodationId)?.name ?? '?');
+      : this.source() === 'unlisted'
+        ? (raw.unlistedName || '?')
+        : (this.accommodations().find(a => a.accommodationId === raw.accommodationId)?.name ?? '?');
 
     const allLines = [
       ...otherLines.map(l => ({
@@ -465,15 +609,25 @@ export class BookingLineDialogComponent implements OnInit {
       const link$: Observable<unknown> = this.unlinked() && this.authService.hasAuthority('ACCOMMODATION_CREATE')
         ? this.accommodationSupplierService.create({ accommodationId: raw.accommodationId!, supplierId: raw.supplierId! })
         : of(null);
-      link$.pipe(
-        switchMap(() => this.bookingLineService.create({
-          bookingId: this.data.bookingId,
-          accommodationId: raw.accommodationId!,
-          supplierId: raw.supplierId!,
-          fromDate: raw.fromDate!,
-          untilDate: raw.untilDate!,
-          price: raw.price!,
-        })),
+      const line$: Observable<BookingLine> = this.source() === 'unlisted'
+        ? this.createUnlistedAccommodation(raw).pipe(
+            switchMap((accommodationId) => this.bookingLineService.create({
+              bookingId: this.data.bookingId,
+              accommodationId,
+              supplierId: raw.unlistedSupplierId || null,
+              fromDate: raw.fromDate!,
+              untilDate: raw.untilDate!,
+              price: raw.price!,
+            })))
+        : link$.pipe(switchMap(() => this.bookingLineService.create({
+            bookingId: this.data.bookingId,
+            accommodationId: raw.accommodationId!,
+            supplierId: raw.supplierId!,
+            fromDate: raw.fromDate!,
+            untilDate: raw.untilDate!,
+            price: raw.price!,
+          })));
+      line$.pipe(
         takeUntilDestroyed(this.destroyRef),
       ).subscribe({
         next: () => {

@@ -21,6 +21,6 @@ public interface SupplierMapper {
     Supplier toEntity(SupplierDto dto);
 
     default Supplier toEntity(UUID id, SupplierDto dto) {
-        return new Supplier(id, dto.getKey(), dto.getName());
+        return new Supplier(id, dto.getKey(), dto.getName(), dto.getTelephone());
     }
 }

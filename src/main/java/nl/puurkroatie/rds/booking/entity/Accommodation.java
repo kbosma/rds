@@ -24,11 +24,16 @@ public class Accommodation {
     @Column(name = "accommodation_id")
     private UUID accommodationId;
 
-    @Column(name = "key", nullable = false)
+    /** Code; verplicht zodra de accommodatie in de lijst staat, optioneel voor een losse accommodatie. */
+    @Column(name = "key")
     private String key;
 
     @Column(name = "name", nullable = false)
     private String name;
+
+    /** In de vaste lijst Accommodaties (true), of een losse accommodatie voor één boeking (false). */
+    @Column(name = "listed", nullable = false)
+    private boolean listed = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -52,6 +57,25 @@ public class Accommodation {
         this.accommodationId = accommodationId;
         this.key = key;
         this.name = name;
+    }
+
+    public Accommodation(UUID accommodationId, String key, String name, boolean listed) {
+        this(accommodationId, key, name);
+        this.listed = listed;
+    }
+
+    /** Een losse accommodatie: alleen voor één boeking, niet in de lijst. */
+    public static Accommodation unlisted(String key, String name) {
+        return new Accommodation(null, key, name, false);
+    }
+
+    /** Deze (losse) accommodatie, opgenomen in de lijst met de gegeven code; aanmaakgegevens en organisatie blijven. */
+    public Accommodation listedAs(String key) {
+        Accommodation listedCopy = new Accommodation(accommodationId, key, name, true);
+        listedCopy.createdAt = createdAt;
+        listedCopy.createdBy = createdBy;
+        listedCopy.tenantOrganization = tenantOrganization;
+        return listedCopy;
     }
 
     @Default
@@ -83,6 +107,10 @@ public class Accommodation {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isListed() {
+        return listed;
     }
 
     public LocalDateTime getCreatedAt() {

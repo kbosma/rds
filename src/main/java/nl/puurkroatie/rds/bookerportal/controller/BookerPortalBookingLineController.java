@@ -32,7 +32,7 @@ public class BookerPortalBookingLineController {
                 .map(bl -> new BookerPortalAccommodationDto(
                         bl.getBookingLineId(),
                         bl.getAccommodation().getName(),
-                        bl.getSupplier().getName(),
+                        bl.getSupplier() == null ? null : bl.getSupplier().getName(),
                         bl.getFromDate(),
                         bl.getUntilDate()
                 ))

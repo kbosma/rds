@@ -22,9 +22,12 @@ public class SupplierDto {
     private LocalDateTime modifiedAt;
     private UUID modifiedBy;
     private UUID tenantOrganization;
+    /** Telefoonnummer (optioneel). */
+    @Size(max = 50)
+    private String telephone;
 
     @Default
-    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization) {
+    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization, String telephone) {
         this.supplierId = supplierId;
         this.key = key;
         this.name = name;
@@ -33,10 +36,11 @@ public class SupplierDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.tenantOrganization = tenantOrganization;
+        this.telephone = telephone;
     }
 
     @JsonCreator
-    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy) {
+    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, String telephone) {
         this.supplierId = supplierId;
         this.key = key;
         this.name = name;
@@ -44,6 +48,7 @@ public class SupplierDto {
         this.createdBy = createdBy;
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
+        this.telephone = telephone;
     }
 
     public UUID getSupplierId() {
@@ -76,5 +81,9 @@ public class SupplierDto {
 
     public UUID getTenantOrganization() {
         return tenantOrganization;
+    }
+
+    public String getTelephone() {
+        return telephone;
     }
 }

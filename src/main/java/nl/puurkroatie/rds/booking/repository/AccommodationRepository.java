@@ -9,4 +9,9 @@ import java.util.UUID;
 public interface AccommodationRepository extends JpaRepository<Accommodation, UUID> {
 
     List<Accommodation> findByTenantOrganization(UUID tenantOrganization);
+
+    /** De lijst Accommodaties: zonder de losse accommodaties van afzonderlijke boekingen. */
+    List<Accommodation> findByTenantOrganizationAndListedTrue(UUID tenantOrganization);
+
+    List<Accommodation> findByListedTrue();
 }

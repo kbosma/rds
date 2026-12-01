@@ -42,7 +42,7 @@ public class BookingLine {
     private Accommodation accommodation;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "supplier_id", nullable = false)
+    @JoinColumn(name = "supplier_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Supplier supplier;
 

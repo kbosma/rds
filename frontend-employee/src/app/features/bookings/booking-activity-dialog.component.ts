@@ -8,8 +8,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map, Observable, of, switchMap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { ActivityService } from '../activities/activity.service';
 import { BookingActivityService } from './booking-activity.service';
 import { Activity, BookingActivity } from '../../shared/models';
@@ -35,6 +39,8 @@ export interface BookingActivityDialogData {
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
+      MatButtonToggleModule,
+    MatCheckboxModule,
   ],
   template: `
     <h2 mat-dialog-title>{{ isEdit ? ('bookingActivity.editTitle' | translate) : ('bookingActivity.addTitle' | translate) }}</h2>
@@ -44,18 +50,71 @@ export interface BookingActivityDialogData {
       } @else {
         <form [formGroup]="form">
           @if (!isEdit) {
-            <mat-form-field class="full-width">
-              <mat-label>{{ 'bookingActivity.activity' | translate }}</mat-label>
-              <mat-select formControlName="activityId">
-                @for (act of activities(); track act.activityId) {
-                  <mat-option [value]="act.activityId">{{ act.name }} ({{ 'activity.' + act.activityType.toLowerCase() | translate }})</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <!-- Eerst kiezen: een activiteit uit de lijst, of een losse activiteit voor alleen deze boeking. -->
+            <mat-button-toggle-group class="source-toggle" [value]="source()" (change)="setSource($event.value)"
+                                     [attr.aria-label]="'bookingActivity.source' | translate">
+              <mat-button-toggle value="list"><mat-icon>list</mat-icon> {{ 'bookingActivity.fromList' | translate }}</mat-button-toggle>
+              <mat-button-toggle value="unlisted"><mat-icon>edit_note</mat-icon> {{ 'bookingActivity.unlisted' | translate }}</mat-button-toggle>
+            </mat-button-toggle-group>
+
+            @if (source() === 'list') {
+              <mat-form-field class="full-width">
+                <mat-label>{{ 'bookingActivity.activity' | translate }}</mat-label>
+                <mat-select formControlName="activityId">
+                  @for (act of activities(); track act.activityId) {
+                    <mat-option [value]="act.activityId">{{ act.name }} ({{ 'activity.' + act.activityType.toLowerCase() | translate }})</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            } @else {
+              <!-- Losse activiteit: alleen voor deze boeking, niet in de lijst Activiteiten. -->
+              <div class="row">
+                <mat-form-field class="flex-2">
+                  <mat-label>{{ 'activity.name' | translate }}</mat-label>
+                  <input matInput formControlName="unlistedName" />
+                  @if (form.controls.unlistedName.hasError('required')) {
+                    <mat-error>{{ 'common.required' | translate }}</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field class="flex-1">
+                  <mat-label>{{ 'activity.type' | translate }}</mat-label>
+                  <mat-select formControlName="unlistedType">
+                    @for (t of activityTypes; track t) {
+                      <mat-option [value]="t">{{ 'activity.' + t | translate }}</mat-option>
+                    }
+                  </mat-select>
+                  @if (form.controls.unlistedType.hasError('required')) {
+                    <mat-error>{{ 'common.required' | translate }}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <mat-form-field class="full-width">
+                <mat-label>{{ 'activity.description' | translate }}</mat-label>
+                <input matInput formControlName="unlistedDescription" maxlength="255" />
+              </mat-form-field>
+              <!-- Alleen wie activiteiten mag toevoegen, en alleen als die dat zelf aanvinkt. -->
+              @if (canCreateActivity) {
+                <mat-checkbox formControlName="addToList" class="add-to-list">
+                  {{ 'bookingActivity.addToList' | translate }}
+                </mat-checkbox>
+              }
+            }
           } @else {
             <div class="resolved-field">
               <span class="resolved-label">{{ 'bookingActivity.activity' | translate }}</span>
-              <span class="resolved-value">{{ editActivityName }} ({{ editActivityType }})</span>
+              <span class="resolved-value">
+                {{ editActivityName }} ({{ editActivityType }})
+                @if (!activityListed()) {
+                  <span class="badge badge-neutral unlisted-badge">{{ 'bookingActivity.unlistedBadge' | translate }}</span>
+                }
+              </span>
+              <!-- Later alsnog opnemen in de lijst, door wie activiteiten mag toevoegen. -->
+              @if (!activityListed() && canCreateActivity) {
+                <button mat-stroked-button type="button" class="act-create add-to-list-btn" (click)="addExistingToList()"
+                        [disabled]="listing()">
+                  <mat-icon>playlist_add</mat-icon> {{ 'bookingActivity.addToListNow' | translate }}
+                </button>
+              }
             </div>
           }
 
@@ -118,6 +177,11 @@ export interface BookingActivityDialogData {
     </mat-dialog-actions>
   `,
   styles: [`
+    .source-toggle { display: flex; width: 100%; box-sizing: border-box; margin-bottom: 16px; }
+    .source-toggle mat-button-toggle { flex: 1; }
+    .add-to-list { display: block; margin: 0 0 12px; }
+    .unlisted-badge { margin-left: 6px; vertical-align: middle; }
+    .add-to-list-btn { margin-top: 8px; align-self: flex-start; }
     .resolved-field { display: flex; flex-direction: column; margin-bottom: 16px; }
     .resolved-label { font-size: 12px; color: var(--ui-text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .resolved-value { font-size: 15px; font-weight: 500; margin-top: 2px; }
@@ -132,6 +196,17 @@ export class BookingActivityDialogComponent implements OnInit {
   private activityService = inject(ActivityService);
   private bookingActivityService = inject(BookingActivityService);
   private translate = inject(TranslateService);
+  private authService = inject(AuthService);
+
+  readonly canCreateActivity = this.authService.hasAuthority('ACTIVITY_CREATE');
+  readonly activityTypes = ['tour', 'excursie', 'ticket', 'transfer'];
+  /** Uit de lijst of een losse activiteit (alleen bij aanmaken). */
+  source = signal<'list' | 'unlisted'>('list');
+  /** Bij bewerken: staat de activiteit in de lijst? Wordt true na "opnemen in de lijst". */
+  activityListed = signal(this.data.bookingActivity?.activityListed !== false);
+  /** In deze dialoog in de lijst opgenomen: dan ververst de boeking ook als de dialoog zonder opslaan sluit. */
+  readonly addedToList = signal(false);
+  listing = signal(false);
 
   isEdit = !!this.data.bookingActivity;
   editActivityName = this.data.bookingActivity?.activityName ?? '';
@@ -145,6 +220,10 @@ export class BookingActivityDialogComponent implements OnInit {
 
   form = this.fb.group({
     activityId: [this.data.bookingActivity?.activityId ?? '', Validators.required],
+    unlistedName: [''],
+    unlistedType: [''],
+    unlistedDescription: [''],
+    addToList: [false],
     activityDate: [this.data.bookingActivity?.activityDate ?? '', Validators.required],
     fromTime: [this.data.bookingActivity?.fromTime?.substring(0, 5) ?? '', Validators.required],
     untilTime: [this.data.bookingActivity?.untilTime?.substring(0, 5) ?? '', Validators.required],
@@ -171,6 +250,54 @@ export class BookingActivityDialogComponent implements OnInit {
           },
         });
     }
+  }
+
+  /** Uit de lijst of los: de verplichte velden wisselen mee. */
+  setSource(source: 'list' | 'unlisted') {
+    this.source.set(source);
+    const f = this.form.controls;
+    const unlisted = source === 'unlisted';
+    f.activityId.setValidators(unlisted ? null : Validators.required);
+    f.unlistedName.setValidators(unlisted ? Validators.required : null);
+    f.unlistedType.setValidators(unlisted ? Validators.required : null);
+    [f.activityId, f.unlistedName, f.unlistedType].forEach((c) => c.updateValueAndValidity());
+  }
+
+  /** Bij bewerken: de losse activiteit van deze regel alsnog in de lijst opnemen. */
+  addExistingToList() {
+    if (this.listing() || !this.data.bookingActivity) return;
+    this.listing.set(true);
+    this.activityService.addToList(this.data.bookingActivity.activityId)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.listing.set(false);
+          this.activityListed.set(true);
+          this.addedToList.set(true);
+          this.snackBar.open(this.translate.instant('bookingActivity.addedToList'), this.translate.instant('common.close'), { duration: 3000 });
+        },
+        error: () => {
+          this.listing.set(false);
+          this.snackBar.open(this.translate.instant('bookingActivity.addToListError'), this.translate.instant('common.close'), { duration: 5000 });
+        },
+      });
+  }
+
+  /** De gekozen activiteit, of een nieuwe losse (eventueel meteen opgenomen in de lijst). Geeft het id. */
+  private resolveActivityId(): Observable<string> {
+    const raw = this.form.getRawValue();
+    if (this.source() === 'list') {
+      return of(raw.activityId!);
+    }
+    return this.activityService.createUnlisted({
+      name: raw.unlistedName!.trim(),
+      description: raw.unlistedDescription?.trim() || '',
+      activityType: raw.unlistedType!,
+    }).pipe(
+      switchMap((created) => raw.addToList && this.canCreateActivity
+        ? this.activityService.addToList(created.activityId)
+        : of(created)),
+      map((activity) => activity.activityId),
+    );
   }
 
   onSubmit() {
@@ -200,15 +327,18 @@ export class BookingActivityDialogComponent implements OnInit {
         },
       });
     } else {
-      this.bookingActivityService.create({
-        bookingId: this.data.bookingId,
-        activityId: raw.activityId!,
-        activityDate: raw.activityDate!,
-        fromTime: raw.fromTime!,
-        untilTime: raw.untilTime!,
-        meetingPoint: raw.meetingPoint!,
-        totalPrice: raw.totalPrice!,
-      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      this.resolveActivityId().pipe(
+        switchMap((activityId) => this.bookingActivityService.create({
+          bookingId: this.data.bookingId,
+          activityId,
+          activityDate: raw.activityDate!,
+          fromTime: raw.fromTime!,
+          untilTime: raw.untilTime!,
+          meetingPoint: raw.meetingPoint!,
+          totalPrice: raw.totalPrice!,
+        })),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe({
         next: () => {
           this.saving.set(false);
           this.dialogRef.close(true);

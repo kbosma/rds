@@ -23,6 +23,16 @@ export class ActivityService {
     return this.api.update<Activity>(this.endpoint, id, activity);
   }
 
+  /** Een losse activiteit voor één boeking (naam, omschrijving, type); staat niet in de lijst. */
+  createUnlisted(activity: Partial<Activity>) {
+    return this.api.create<Activity>(`${this.endpoint}/unlisted`, activity);
+  }
+
+  /** Een losse activiteit opnemen in de lijst. */
+  addToList(id: string) {
+    return this.api.update<Activity>(this.endpoint, `${id}/listed`, {});
+  }
+
   delete(id: string) {
     return this.api.delete(this.endpoint, id);
   }

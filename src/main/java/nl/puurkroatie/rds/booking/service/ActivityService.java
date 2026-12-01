@@ -14,7 +14,14 @@ public interface ActivityService {
 
     void delete(UUID id);
 
+    /** De lijst Activiteiten (zonder losse activiteiten). */
     List<ActivityDto> findAll();
+
+    /** Een losse activiteit voor één boeking (naam, omschrijving, type); staat niet in de lijst. */
+    ActivityDto createUnlisted(ActivityDto dto);
+
+    /** Een losse activiteit opnemen in de lijst. */
+    ActivityDto addToList(UUID id);
 
     Optional<ActivityDto> findById(UUID id);
 }

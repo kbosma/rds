@@ -20,7 +20,8 @@ public interface AccommodationMapper {
     @Mapping(target = "tenantOrganization", ignore = true)
     Accommodation toEntity(AccommodationDto dto);
 
-    default Accommodation toEntity(UUID id, AccommodationDto dto) {
-        return new Accommodation(id, dto.getKey(), dto.getName());
+    /** Bijgewerkte accommodatie; of ze in de lijst staat, verandert hier niet (zie AccommodationService.addToList). */
+    default Accommodation toEntity(UUID id, AccommodationDto dto, boolean listed) {
+        return new Accommodation(id, dto.getKey(), dto.getName(), listed);
     }
 }

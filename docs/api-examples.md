@@ -77,16 +77,18 @@ Meer voorbeelden: Mollie in [mollie.md](mollie.md), klantportal in [bookerportal
 | `bookings`, `bookers` (`?status=`), `travelers`, `addresses` | GET, GET `/{id}`, POST, PUT `/{id}`, DELETE `/{id}` | `BOOKING_READ/CREATE/UPDATE/DELETE` |
 | `booking-lines`, `booking-activities` | GET, GET `/{id}`, GET `/booking/{bookingId}`, POST, PUT `/{id}`, DELETE `/{id}` | `BOOKING_*` |
 | `booker-addresses` (`bookerId/addressId`) | GET, GET `/{a}/{b}`, POST, DELETE `/{a}/{b}` | `BOOKING_*` |
-| `accommodations` | CRUD | `ACCOMMODATION_*` |
+| `accommodations` | CRUD (GET geeft alleen accommodaties in de lijst); POST `/unlisted` `{key?, name, addresses[]}` (losse accommodatie); PUT `/{id}/listed` `{key}` (opnemen in de lijst, code verplicht) | `ACCOMMODATION_*`; `/unlisted`: `BOOKING_CREATE` of `BOOKING_UPDATE`; `/listed`: `ACCOMMODATION_CREATE` |
 | `accommodation-addresses`, `accommodation-suppliers` | GET, GET `/{a}/{b}`, POST, DELETE `/{a}/{b}` | `ACCOMMODATION_*` |
-| `suppliers` | CRUD | `SUPPLIER_*` |
+| `suppliers` | CRUD (met optioneel `telephone`) | `SUPPLIER_*` |
 | `supplier-addresses` | GET, GET `/{a}/{b}`, POST, DELETE `/{a}/{b}` | `SUPPLIER_*` |
-| `activities` | CRUD | `ACTIVITY_*` |
+| `activities` | CRUD (GET geeft alleen activiteiten in de lijst); POST `/unlisted` `{name, description?, activityType}` (losse activiteit); PUT `/{id}/listed` (opnemen in de lijst) | `ACTIVITY_*`; `/unlisted`: `BOOKING_CREATE` of `BOOKING_UPDATE`; `/listed`: `ACTIVITY_CREATE` |
 | `documents` | GET, GET `/{id}`, GET `/{id}/content`, GET `/booking/{bookingId}`, POST (`visibleInPortal`, standaard `false`), PUT `/{id}` (body alleen `{visibleInPortal}`: de enige wijzigbare eigenschap), POST `/generate` (met optioneel `visibleInPortal`). **Geen DELETE: een document wordt nooit verwijderd (405).** | `DOCUMENT_READ/CREATE/UPDATE` |
 | `documents/generate` | POST `{ templateId, bookingId, outputFormat }` | `DOCUMENT_CREATE` |
 | `document-templates` | GET, GET `/{id}`, GET `/{id}/content` (.docx), POST, PUT `/{id}`, DELETE `/{id}` | `TEMPLATE_READ/CREATE/UPDATE/DELETE` |
 | `sent-emails` | GET `/booking/{bookingId}`, GET `/{id}`, POST `/{id}/resend` (alleen-toevoegen) | `BOOKING_READ`, `EMAIL_SEND` |
 | `booking-mollie-payments` | GET, GET `/{bookingId}`, GET `/{bookingId}/{paymentId}`, POST, GET `/{paymentId}/relinks`, POST `/{paymentId}/relink` (herkoppelen met reden; geen DELETE: een koppeling wordt nooit losgemaakt) | `PAYMENT_READ/CREATE`, `PAYMENT_RELINK` |
+
+`booking-lines` body: `supplierId` is optioneel; de response bevat `accommodationListed`. `booking-activities` geeft `activityListed`.
 
 `booking-activities` body (alle drie verplicht; `untilTime` < `fromTime` = eindigt de volgende dag): `{"bookingId":"…","activityId":"…","activityDate":"2026-07-02","fromTime":"22:00","untilTime":"02:00","meetingPoint":"Haven","totalPrice":45.00}`.
 
