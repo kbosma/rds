@@ -3,8 +3,8 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, throwError } from 'rxjs';
-import { TemplateDialogComponent, TemplateDialogData } from './template-dialog.component';
-import { TemplateService } from './template.service';
+import { DocumentTemplateDialogComponent, DocumentTemplateDialogData } from './document-template-dialog.component';
+import { DocumentTemplateService } from './document-template.service';
 import { TemplateImageService } from '../../shared/template-editor/template-image.service';
 import { BOOKING_REPEAT_TABLES, DOCUMENT_VARIABLE_GROUPS } from '../../shared/template-editor/template-variables';
 import { AuthService } from '../../core/auth/auth.service';
@@ -15,9 +15,9 @@ import { DocumentTemplate } from '../../shared/models';
  * Een Word-template wordt geüpload (.docx) of in de editor gemaakt (de backend bouwt het .docx bij het
  * opslaan en bewaart de HTML, zodat de template opnieuw in de editor te openen is).
  */
-describe('TemplateDialogComponent', () => {
-  let serviceSpy: jasmine.SpyObj<TemplateService>;
-  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<TemplateDialogComponent>>;
+describe('DocumentTemplateDialogComponent', () => {
+  let serviceSpy: jasmine.SpyObj<DocumentTemplateService>;
+  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<DocumentTemplateDialogComponent>>;
   let snackBarOpenSpy: jasmine.Spy;
 
   const saved: DocumentTemplate = {
@@ -27,8 +27,8 @@ describe('TemplateDialogComponent', () => {
   const uploadedTemplate: DocumentTemplate = { ...saved, sourceHtml: null };
   const editorTemplate: DocumentTemplate = { ...saved, sourceHtml: '<p>Boeking ${booking.bookingNumber}</p>' };
 
-  async function setup(data: TemplateDialogData) {
-    serviceSpy = jasmine.createSpyObj('TemplateService', ['create', 'update']);
+  async function setup(data: DocumentTemplateDialogData) {
+    serviceSpy = jasmine.createSpyObj('DocumentTemplateService', ['create', 'update']);
     serviceSpy.create.and.returnValue(of(saved));
     serviceSpy.update.and.returnValue(of(saved));
     dialogRefSpy = jasmine.createSpyObj('MatDialogRef', ['close', 'updateSize', 'addPanelClass', 'removePanelClass']);
@@ -38,9 +38,9 @@ describe('TemplateDialogComponent', () => {
     authSpy.hasAuthority.and.returnValue(true);
 
     await TestBed.configureTestingModule({
-      imports: [TemplateDialogComponent, NoopAnimationsModule],
+      imports: [DocumentTemplateDialogComponent, NoopAnimationsModule],
       providers: [
-        { provide: TemplateService, useValue: serviceSpy },
+        { provide: DocumentTemplateService, useValue: serviceSpy },
         { provide: MatDialogRef, useValue: dialogRefSpy },
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: TemplateImageService, useValue: imageSpy },
@@ -49,7 +49,7 @@ describe('TemplateDialogComponent', () => {
       ],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(TemplateDialogComponent);
+    const fixture = TestBed.createComponent(DocumentTemplateDialogComponent);
     const component = fixture.componentInstance;
     snackBarOpenSpy = spyOn((component as unknown as { snackBar: MatSnackBar }).snackBar, 'open');
     return { fixture, component };

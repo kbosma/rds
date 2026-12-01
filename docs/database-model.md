@@ -655,8 +655,8 @@ Documenttemplate (DOCX) voor het genereren van documenten met XDocReport. Multi-
 **Frontend bestanden:**
 - Model: `frontend-employee/src/app/shared/models/document-template.model.ts`
 - Components:
-  - `frontend-employee/src/app/features/templates/template-list.component.ts`
-  - `frontend-employee/src/app/features/templates/template-detail.component.ts`
+  - `frontend-employee/src/app/features/document-templates/document-template-list.component.ts`
+  - `frontend-employee/src/app/features/document-templates/document-template-dialog.component.ts`
 
 ---
 

@@ -262,7 +262,7 @@ flowchart LR
 <tr><th scope="row"><em>Sectie ORGANISATIE BEHEER</em> — Accommodaties</th><td><code>ACCOMMODATION_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">Leveranciers</th><td><code>SUPPLIER_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">Activiteiten</th><td><code>ACTIVITY_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
-<tr><th scope="row">Templates (Word)</th><td><code>TEMPLATE_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
+<tr><th scope="row">Document-templates (Word)</th><td><code>TEMPLATE_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">E-mailtemplates</th><td><code>TEMPLATE_READ</code></td><td>–</td><td>✓</td><td>✓</td></tr>
 <tr><th scope="row">Personen (<code>/admin/persons</code>)</th><td><code>PERSON_CREATE</code>/<code>PERSON_DELETE</code></td><td>✓</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">Accounts (<code>/admin/accounts</code>)</th><td><code>ACCOUNT_CREATE</code>/<code>ACCOUNT_DELETE</code></td><td>✓</td><td>✓</td><td>–</td></tr>
@@ -439,9 +439,9 @@ flowchart TD
 <tr><th scope="row"><strong>Activiteiten</strong></th><td><em>Naam</em> en <em>Type</em> verplicht, <em>Omschrijving</em></td><td>type: <strong>tour, excursie, ticket, transfer</strong></td></tr>
 </tbody></table></div>
 <p>Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (<code>409</code>). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.</p>
-<h3 id="h-4-13-templates-word">4.13 Templates (Word)</h3>
-<p>Menu <strong>Templates</strong> (<code>TEMPLATE_CREATE/UPDATE/DELETE</code>; lezen kan met <code>TEMPLATE_READ</code>). Hier maak en beheer je alleen de templates; een document genereer je vanuit een boeking (§4.6). Kolommen o.a. Naam, Omschrijving, Soort (<em>Editor</em> of <em>Geüpload bestand</em>), Aangemaakt.</p>
-<p>Bij <strong>Nieuwe template</strong> kies je <strong>Soort template</strong>:</p>
+<h3 id="h-4-13-document-templates-word">4.13 Document-templates (Word)</h3>
+<p>Menu <strong>Document-templates</strong> (<code>TEMPLATE_CREATE/UPDATE/DELETE</code>; lezen kan met <code>TEMPLATE_READ</code>). Tot december 2026 heette dit menu <em>Templates</em>; de oude route <code>/templates</code> stuurt door naar <code>/document-templates</code>. Dezelfde rechten gelden ook voor <em>E-mailtemplates</em>. Hier maak en beheer je alleen de document-templates; een document genereer je vanuit een boeking (§4.6). Kolommen o.a. Naam, Omschrijving, Soort (<em>Editor</em> of <em>Geüpload bestand</em>), Aangemaakt.</p>
+<p>Bij <strong>Nieuwe document-template</strong> kies je <strong>Soort document-template</strong>:</p>
 <ul><li><strong>Word-bestand uploaden</strong> — sleep een <code>.docx</code> met velden zoals <code>${booking.bookingNumber}</code> (alleen <code>.docx</code>). Een geüpload bestand is niet in de editor te openen.</li><li><strong>In de editor maken</strong> — de WYSIWYG-editor (§7). Bij het opslaan wordt de HTML een echt Word-document (A4, marge 2,5 cm, Calibri 11).</li></ul>
 <p>Het oog-icoon opent de template alleen-lezen (voor een geüploade template met een <strong>Downloaden</strong>-knop). Bij het bewerken van een geüploade template kun je <strong>omschakelen</strong> naar de editor; opslaan vervangt dan het geüploade bestand (<em>"Let op…"</em>-waarschuwing).</p>
 <h3 id="h-4-14-e-mailtemplates">4.14 E-mailtemplates</h3>
@@ -970,7 +970,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><code>/accommodations</code> (+ detail)</th><td>accommodaties</td><td><code>ACCOMMODATION_C/U/D</code></td></tr>
 <tr><th scope="row"><code>/suppliers</code> (+ detail)</th><td>leveranciers</td><td><code>SUPPLIER_C/U/D</code></td></tr>
 <tr><th scope="row"><code>/activities</code> (+ detail)</th><td>activiteiten</td><td><code>ACTIVITY_C/U/D</code></td></tr>
-<tr><th scope="row"><code>/templates</code></th><td>Word-templates</td><td><code>TEMPLATE_C/U/D</code></td></tr>
+<tr><th scope="row"><code>/document-templates</code></th><td>Word-templates (document-templates; <code>/templates</code> stuurt door)</td><td><code>TEMPLATE_C/U/D</code></td></tr>
 <tr><th scope="row"><code>/email-templates</code></th><td>e-mailtemplates</td><td><code>TEMPLATE_READ</code></td></tr>
 <tr><th scope="row"><code>/payments</code></th><td>betalingen</td><td><code>PAYMENT_OVERVIEW</code></td></tr>
 <tr><th scope="row"><code>/admin/organizations</code> (+ <code>new</code>, <code>onboarding</code>, <code>:id</code>)</th><td>organisaties en onboarding</td><td><code>ORGANIZATION_READ</code></td></tr>
@@ -1002,7 +1002,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><code>PAYMENT_CORRECT</code></th><td><em>Correctie registreren</em></td></tr>
 <tr><th scope="row"><code>PAYMENT_RELINK</code></th><td><em>Naar andere boeking koppelen</em></td></tr>
 <tr><th scope="row"><code>TEMPLATE_READ</code></th><td>menu E-mailtemplates (alleen-lezen weergave), templates kiezen en een voorbeeld genereren in de verstuur-dialoog</td></tr>
-<tr><th scope="row"><code>TEMPLATE_CREATE/UPDATE/DELETE</code></th><td>menu Templates (Word), aanmaken/wijzigen/verwijderen, afbeeldingen uploaden/verwijderen</td></tr>
+<tr><th scope="row"><code>TEMPLATE_CREATE/UPDATE/DELETE</code></th><td>menu Document-templates (Word) en E-mailtemplates, aanmaken/wijzigen/verwijderen, afbeeldingen uploaden/verwijderen</td></tr>
 <tr><th scope="row"><code>EMAIL_SEND</code></th><td><em>Verstuur</em> in de dialoog vanuit een boeking of prospect, het mail-icoon in <em>Prospects</em>, <em>E-mail aan hoofdboeker</em>, <em>Opnieuw versturen</em></td></tr>
 <tr><th scope="row"><code>ORGANIZATION_*</code></th><td>menu Organisaties, onboarding, beheerdashboard</td></tr>
 <tr><th scope="row"><code>PERSON_*</code>, <code>ACCOUNT_*</code></th><td>Personen/Accounts, Mijn gegevens/Wachtwoord</td></tr>

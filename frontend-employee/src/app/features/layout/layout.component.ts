@@ -256,7 +256,7 @@ export class LayoutComponent {
     { labelKey: 'nav.accommodations', route: '/accommodations', icon: 'hotel', access: ACCESS.accommodations, sectionKey: 'nav.bookingAdmin' },
     { labelKey: 'nav.suppliers', route: '/suppliers', icon: 'business', access: ACCESS.suppliers },
     { labelKey: 'nav.activities', route: '/activities', icon: 'local_activity', access: ACCESS.activities },
-    { labelKey: 'nav.templates', route: '/templates', icon: 'insert_drive_file', access: ACCESS.templates },
+    { labelKey: 'nav.documentTemplates', route: '/document-templates', icon: 'insert_drive_file', access: ACCESS.documentTemplates },
     { labelKey: 'nav.emailTemplates', route: '/email-templates', icon: 'mail', access: ACCESS.emailTemplates },
     { labelKey: 'nav.persons', route: '/admin/persons', icon: 'people', access: ACCESS.persons },
     { labelKey: 'nav.accounts', route: '/admin/accounts', icon: 'manage_accounts', access: ACCESS.accounts },

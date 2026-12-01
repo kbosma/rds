@@ -13,7 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DocumentService } from './document.service';
-import { TemplateService } from '../templates/template.service';
+import { DocumentTemplateService } from '../document-templates/document-template.service';
 import { DocumentTemplate } from '../../shared/models';
 import { HttpClient } from '@angular/common/http';
 import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
@@ -244,7 +244,7 @@ export class DocumentUploadDialogComponent implements OnInit {
   private dialogRef = inject(MatDialogRef<DocumentUploadDialogComponent>);
   private data: DocumentUploadDialogData = inject(MAT_DIALOG_DATA);
   private documentService = inject(DocumentService);
-  private templateService = inject(TemplateService);
+  private documentTemplateService = inject(DocumentTemplateService);
   private http = inject(HttpClient);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
@@ -273,7 +273,7 @@ export class DocumentUploadDialogComponent implements OnInit {
   errorMessage = signal('');
 
   ngOnInit() {
-    this.templateService.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.documentTemplateService.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (templates) => this.templates.set(templates),
     });
   }

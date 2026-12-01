@@ -20,9 +20,20 @@ describe('routes', () => {
     const layout = routes.find((r) => r.path === '' && r.children)!;
     const unguarded = layout.children!
       .filter((r) => !OPEN_FOR_EVERYONE.includes(r.path ?? ''))
+      // een doorverwijzing toont zelf niets; het doel moet wel beveiligd zijn (zie de volgende test)
+      .filter((r) => !r.redirectTo)
       .filter((r) => !guarded(r))
       .map((r) => r.path);
     expect(unguarded).toEqual([]);
+  });
+
+  it('redirects only to pages that are themselves guarded (bv. /templates naar /document-templates)', () => {
+    const layout = routes.find((r) => r.path === '' && r.children)!;
+    for (const redirect of layout.children!.filter((r) => typeof r.redirectTo === 'string' && r.path !== '')) {
+      const target = layout.children!.find((r) => r.path === redirect.redirectTo)!;
+      expect(target).withContext(String(redirect.path)).toBeDefined();
+      expect(guarded(target)).withContext(String(redirect.path)).toBe(true);
+    }
   });
 
   it('guards the "new" pages of the features with their create authority', () => {

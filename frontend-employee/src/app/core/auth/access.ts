@@ -33,7 +33,7 @@ export const ACCESS = {
   supplierCreate: anyOf('SUPPLIER_CREATE'),
   activities: anyOf('ACTIVITY_CREATE', 'ACTIVITY_UPDATE', 'ACTIVITY_DELETE'),
   activityCreate: anyOf('ACTIVITY_CREATE'),
-  templates: anyOf('TEMPLATE_CREATE', 'TEMPLATE_UPDATE', 'TEMPLATE_DELETE'),
+  documentTemplates: anyOf('TEMPLATE_CREATE', 'TEMPLATE_UPDATE', 'TEMPLATE_DELETE'),
   emailTemplates: anyOf('TEMPLATE_READ'),
 
   organizations: anyOf('ORGANIZATION_READ'),

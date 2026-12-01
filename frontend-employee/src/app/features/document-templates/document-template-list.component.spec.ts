@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
-import { TemplateListComponent } from './template-list.component';
-import { TemplateService } from './template.service';
+import { DocumentTemplateListComponent } from './document-template-list.component';
+import { DocumentTemplateService } from './document-template.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../shared/services/confirm.service';
 import { DocumentTemplate } from '../../shared/models';
@@ -12,10 +12,10 @@ import { DocumentTemplate } from '../../shared/models';
  * De Word-templatelijst is een tabel met per regel inzien / bewerken / verwijderen (TEMPLATE_READ /
  * UPDATE / DELETE) en een extra download-icoon. Inzien opent het dialoog alleen-lezen.
  */
-describe('TemplateListComponent', () => {
-  let fixture: ComponentFixture<TemplateListComponent>;
-  let component: TemplateListComponent;
-  let serviceSpy: jasmine.SpyObj<TemplateService>;
+describe('DocumentTemplateListComponent', () => {
+  let fixture: ComponentFixture<DocumentTemplateListComponent>;
+  let component: DocumentTemplateListComponent;
+  let serviceSpy: jasmine.SpyObj<DocumentTemplateService>;
   let authSpy: jasmine.SpyObj<AuthService>;
   let confirmSpy: jasmine.SpyObj<ConfirmService>;
 
@@ -30,21 +30,21 @@ describe('TemplateListComponent', () => {
   const load = () => { fixture.detectChanges(); tick(); fixture.detectChanges(); };
 
   beforeEach(async () => {
-    serviceSpy = jasmine.createSpyObj('TemplateService', ['getAll', 'delete', 'getContent']);
+    serviceSpy = jasmine.createSpyObj('DocumentTemplateService', ['getAll', 'delete', 'getContent']);
     serviceSpy.getAll.and.returnValue(of(templates));
     authSpy = jasmine.createSpyObj('AuthService', ['hasAuthority']);
     authSpy.hasAuthority.and.returnValue(true);
     confirmSpy = jasmine.createSpyObj('ConfirmService', ['confirm', 'confirmDelete']);
 
     await TestBed.configureTestingModule({
-      imports: [TemplateListComponent, NoopAnimationsModule],
+      imports: [DocumentTemplateListComponent, NoopAnimationsModule],
       providers: [
-        { provide: TemplateService, useValue: serviceSpy },
+        { provide: DocumentTemplateService, useValue: serviceSpy },
         { provide: AuthService, useValue: authSpy },
         { provide: ConfirmService, useValue: confirmSpy },
       ],
     }).compileComponents();
-    fixture = TestBed.createComponent(TemplateListComponent);
+    fixture = TestBed.createComponent(DocumentTemplateListComponent);
     component = fixture.componentInstance;
   });
 
@@ -71,7 +71,7 @@ describe('TemplateListComponent', () => {
 
   it('zonder authorities zijn er geen iconen en geen nieuw-knop', fakeAsync(() => {
     authSpy.hasAuthority.and.returnValue(false);
-    fixture = TestBed.createComponent(TemplateListComponent);
+    fixture = TestBed.createComponent(DocumentTemplateListComponent);
     component = fixture.componentInstance;
     load();
 

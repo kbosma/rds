@@ -10,20 +10,20 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { TemplateService } from './template.service';
+import { DocumentTemplateService } from './document-template.service';
 import { TemplateBodyEditorComponent } from '../../shared/template-editor/template-body-editor.component';
 import { BOOKING_REPEAT_TABLES, DOCUMENT_VARIABLE_GROUPS } from '../../shared/template-editor/template-variables';
 import { DocumentTemplate } from '../../shared/models';
 import { DIALOG_FORM_FIELDS } from '../../shared/utils/dialog-form-fields';
 
-export interface TemplateDialogData {
+export interface DocumentTemplateDialogData {
   template?: DocumentTemplate;
   /** Alleen inzien: niets is te wijzigen; een geüploade template kan wel gedownload worden. */
   readOnly?: boolean;
 }
 
 @Component({
-  selector: 'app-template-dialog',
+  selector: 'app-document-template-dialog',
   standalone: true,
   providers: [DIALOG_FORM_FIELDS],
   imports: [
@@ -40,7 +40,7 @@ export interface TemplateDialogData {
     TranslatePipe,
   ],
   template: `
-    <h2 mat-dialog-title>{{ (readOnly ? 'templates.viewTitle' : (isEdit ? 'templates.editTitle' : 'templates.newTitle')) | translate }}</h2>
+    <h2 mat-dialog-title>{{ (readOnly ? 'documentTemplates.viewTitle' : (isEdit ? 'documentTemplates.editTitle' : 'documentTemplates.newTitle')) | translate }}</h2>
     <mat-dialog-content [class.readonly-view]="readOnly">
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>{{ 'common.name' | translate }}</mat-label>
@@ -55,31 +55,31 @@ export interface TemplateDialogData {
       <!-- Een nieuwe template kan geüpload of in de editor gemaakt worden; een bestaande houdt zijn soort. -->
       @if (!readOnly && (!isEdit || canSwitchToEditor)) {
         <mat-button-toggle-group class="mode-toggle" [value]="mode()" (change)="setMode($event.value)"
-                                 [attr.aria-label]="'templates.mode' | translate">
-          <mat-button-toggle value="upload">{{ 'templates.modeUpload' | translate }}</mat-button-toggle>
-          <mat-button-toggle value="editor">{{ 'templates.modeEditor' | translate }}</mat-button-toggle>
+                                 [attr.aria-label]="'documentTemplates.mode' | translate">
+          <mat-button-toggle value="upload">{{ 'documentTemplates.modeUpload' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="editor">{{ 'documentTemplates.modeEditor' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
       }
 
       @if (mode() === 'editor') {
         @if (canSwitchToEditor) {
-          <p class="switch-warning">{{ 'templates.switchWarning' | translate }}</p>
+          <p class="switch-warning">{{ 'documentTemplates.switchWarning' | translate }}</p>
         }
         @if (!readOnly) {
-          <p class="editor-hint">{{ 'templates.editorHint' | translate }}</p>
+          <p class="editor-hint">{{ 'documentTemplates.editorHint' | translate }}</p>
         }
         <app-template-body-editor [(ngModel)]="sourceHtml" [disabled]="readOnly" [variableGroups]="variableGroups"
                                   [repeatTables]="repeatTables"></app-template-body-editor>
       } @else if (readOnly) {
         <button mat-stroked-button class="act-info download-btn" (click)="download()">
-          <mat-icon>download</mat-icon> {{ 'templates.download' | translate }}
+          <mat-icon>download</mat-icon> {{ 'documentTemplates.download' | translate }}
         </button>
       } @else {
       <!-- File picker -->
       <div class="upload-section">
         <input type="file" accept=".docx" #fileInput (change)="onFileSelected($event)" hidden />
         <button mat-stroked-button color="primary" (click)="fileInput.click()">
-          <mat-icon>upload_file</mat-icon> {{ 'templates.chooseFile' | translate }}
+          <mat-icon>upload_file</mat-icon> {{ 'documentTemplates.chooseFile' | translate }}
         </button>
         @if (selectedFileName()) {
           <span class="file-name">{{ selectedFileName() }}</span>
@@ -93,8 +93,8 @@ export interface TemplateDialogData {
            (dragleave)="onDragLeave($event)"
            (drop)="onDrop($event)">
         <mat-icon class="dropzone-icon">cloud_upload</mat-icon>
-        <p class="dropzone-text">{{ 'templates.dropzoneText' | translate }}</p>
-        <p class="dropzone-hint">{{ 'templates.dropzoneHint' | translate }}</p>
+        <p class="dropzone-text">{{ 'documentTemplates.dropzoneText' | translate }}</p>
+        <p class="dropzone-hint">{{ 'documentTemplates.dropzoneHint' | translate }}</p>
       </div>
       }
 
@@ -164,10 +164,10 @@ export interface TemplateDialogData {
     }
   `],
 })
-export class TemplateDialogComponent {
-  private dialogRef = inject(MatDialogRef<TemplateDialogComponent>);
-  private data: TemplateDialogData = inject(MAT_DIALOG_DATA);
-  private templateService = inject(TemplateService);
+export class DocumentTemplateDialogComponent {
+  private dialogRef = inject(MatDialogRef<DocumentTemplateDialogComponent>);
+  private data: DocumentTemplateDialogData = inject(MAT_DIALOG_DATA);
+  private documentTemplateService = inject(DocumentTemplateService);
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
 
@@ -258,7 +258,7 @@ export class TemplateDialogComponent {
   download() {
     const template = this.data.template;
     if (!template) return;
-    this.templateService.getContent(template.documentTemplateId).subscribe({
+    this.documentTemplateService.getContent(template.documentTemplateId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -267,7 +267,7 @@ export class TemplateDialogComponent {
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => this.snackBar.open(this.translate.instant('templates.downloadError'), this.translate.instant('common.close'), { duration: 4000 }),
+      error: () => this.snackBar.open(this.translate.instant('documentTemplates.downloadError'), this.translate.instant('common.close'), { duration: 4000 }),
     });
   }
 
@@ -286,13 +286,13 @@ export class TemplateDialogComponent {
     }
 
     const request$ = this.isEdit
-      ? this.templateService.update(this.data.template!.documentTemplateId, payload)
-      : this.templateService.create(payload);
+      ? this.documentTemplateService.update(this.data.template!.documentTemplateId, payload)
+      : this.documentTemplateService.create(payload);
 
     request$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.snackBar.open(this.translate.instant('templates.saved'), this.translate.instant('common.close'), { duration: 3000 });
+        this.snackBar.open(this.translate.instant('documentTemplates.saved'), this.translate.instant('common.close'), { duration: 3000 });
         this.dialogRef.close(true);
       },
       error: (err: HttpErrorResponse) => {
@@ -302,7 +302,7 @@ export class TemplateDialogComponent {
         const serverMessage = err?.error?.message;
         const text = this.mode() === 'editor' && typeof serverMessage === 'string' && serverMessage
           ? serverMessage
-          : this.translate.instant('templates.saveError');
+          : this.translate.instant('documentTemplates.saveError');
         this.snackBar.open(text, this.translate.instant('common.close'), { duration: 7000 });
       },
     });
@@ -313,7 +313,7 @@ export class TemplateDialogComponent {
 
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext !== 'docx') {
-      this.errorMessage.set(this.translate.instant('templates.invalidFileType'));
+      this.errorMessage.set(this.translate.instant('documentTemplates.invalidFileType'));
       return;
     }
 
