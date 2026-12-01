@@ -249,6 +249,22 @@ class EmailRenderServiceImplTest {
                 + "<tr><td>Maria Groot</td></tr><tr><td>Pieter Bakker</td></tr></tbody></table>", body);
     }
 
+    // Dieetwensen in de reizigerstabel; zonder dieetwensen lege cellen (geen fout over een ontbrekende waarde)
+    @Test
+    void renderForBooking_dietaryRequirementsPerTraveler_emptyWhenNone() {
+        TenantContext.setAuthorities(Set.of(Authorities.PLATFORM_ADMIN, Authorities.USER_SCOPE_ORGANIZATION));
+        String html = "<table data-repeat=\"booking.travelers\" data-item=\"t\"><tbody>"
+                + "<tr><td>${t.firstname}|${t.diets}|${t.allergies}|${t.dietaryNotes}</td></tr></tbody></table>";
+        UUID templateId = stubBookingTemplate("S", html, booking(JAN,
+                new TravelerContext("Maria", null, "Groot", "VROUW", null, "M.", "vegetarisch", "gluten, noten", "epipen mee"),
+                new TravelerContext("Pieter", null, "Bakker", "MAN", null, "P.")));
+
+        String body = service.renderForBooking(templateId, BOOKING_ID).getBodyHtml();
+
+        assertEquals("<table><tbody><tr><td>Maria|vegetarisch|gluten, noten|epipen mee</td></tr>"
+                + "<tr><td>Pieter|||</td></tr></tbody></table>", body);
+    }
+
     @Test
     void renderForBooking_repeatedTableWithNoItemsKeepsOnlyTheHeader() {
         TenantContext.setAuthorities(Set.of(Authorities.PLATFORM_ADMIN, Authorities.USER_SCOPE_ORGANIZATION));

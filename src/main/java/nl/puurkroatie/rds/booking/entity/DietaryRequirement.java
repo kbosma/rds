@@ -11,37 +11,44 @@ import nl.puurkroatie.rds.common.EnumValues;
  */
 public enum DietaryRequirement {
 
-    VEGETARISCH(Category.DIEET),
-    VEGANISTISCH(Category.DIEET),
-    PESCOTARISCH(Category.DIEET),
-    HALAL(Category.DIEET),
-    KOOSJER(Category.DIEET),
-    GLUTEN(Category.ALLERGIE),
-    LACTOSE(Category.ALLERGIE),
-    NOTEN(Category.ALLERGIE),
-    PINDA(Category.ALLERGIE),
-    SCHAALDIEREN(Category.ALLERGIE),
-    WEEKDIEREN(Category.ALLERGIE),
-    VIS(Category.ALLERGIE),
-    EI(Category.ALLERGIE),
-    SOJA(Category.ALLERGIE),
-    SELDERIJ(Category.ALLERGIE),
-    MOSTERD(Category.ALLERGIE),
-    SESAM(Category.ALLERGIE),
-    SULFIET(Category.ALLERGIE),
-    LUPINE(Category.ALLERGIE);
+    VEGETARISCH(Category.DIEET, "vegetarisch"),
+    VEGANISTISCH(Category.DIEET, "veganistisch"),
+    PESCOTARISCH(Category.DIEET, "pescotarisch"),
+    HALAL(Category.DIEET, "halal"),
+    KOOSJER(Category.DIEET, "koosjer"),
+    GLUTEN(Category.ALLERGIE, "gluten"),
+    LACTOSE(Category.ALLERGIE, "lactose"),
+    NOTEN(Category.ALLERGIE, "noten"),
+    PINDA(Category.ALLERGIE, "pinda's"),
+    SCHAALDIEREN(Category.ALLERGIE, "schaaldieren"),
+    WEEKDIEREN(Category.ALLERGIE, "weekdieren"),
+    VIS(Category.ALLERGIE, "vis"),
+    EI(Category.ALLERGIE, "ei"),
+    SOJA(Category.ALLERGIE, "soja"),
+    SELDERIJ(Category.ALLERGIE, "selderij"),
+    MOSTERD(Category.ALLERGIE, "mosterd"),
+    SESAM(Category.ALLERGIE, "sesam"),
+    SULFIET(Category.ALLERGIE, "sulfiet"),
+    LUPINE(Category.ALLERGIE, "lupine");
 
     /** Een dieet is een voorkeur; een allergie of intolerantie kan gevaarlijk zijn en wordt apart getoond. */
     public enum Category { DIEET, ALLERGIE }
 
     private final Category category;
+    /** Label in documenten en e-mails (templates zijn Nederlandstalig), bv. "pinda's". */
+    private final String label;
 
-    DietaryRequirement(Category category) {
+    DietaryRequirement(Category category, String label) {
         this.category = category;
+        this.label = label;
     }
 
     public Category getCategory() {
         return category;
+    }
+
+    public String getLabel() {
+        return label;
     }
 
     @JsonValue

@@ -464,7 +464,7 @@ Het dashboard kiest op **authorities**:
 | geen `ORGANIZATION_READ`, wel `ACCOUNT_CREATE` (MANAGER) | **Managerdashboard** (zie hieronder) |
 | anders (EMPLOYEE) | welkomstkaart en een plaatshouder *"Deze pagina wordt binnenkort beschikbaar."* |
 
-Met `NOTIFICATION_READ` (MANAGER en EMPLOYEE) staat onder de welkomstkaart de kaart **Meldingen**: de openstaande notificaties van de organisatie (alles betaald, op reis, weer thuis, terugboeking), elk met een link naar de boeking en, met `NOTIFICATION_UPDATE`, de knop **Afhandelen**.
+Met `NOTIFICATION_READ` (MANAGER en EMPLOYEE) staat onder de welkomstkaart de kaart **Meldingen**: de openstaande notificaties van de organisatie (alles betaald, op reis, weer thuis, terugboeking, dieetwensen gewijzigd door de boeker), elk met een link naar de boeking en, met `NOTIFICATION_UPDATE`, de knop **Afhandelen**.
 
 **Managerdashboard** (lopend jaar):
 
@@ -570,6 +570,8 @@ Statussen van een boeker: `prospect`, `active`, `nietactief`.
 
 Reizigers beheer je in het boekingsdetail. De losse route `/travelers` bestaat wel maar staat niet in het menu.
 
+**Dieetwensen.** In de reiziger-dialog staat de sectie *Dieet en allergieën*: kies diëten (vegetarisch, veganistisch, pescotarisch, halal, koosjer) en allergieën of intoleranties (de 14 EU-allergenen en lactose; een gekozen allergie is rood) en vul eventueel een *Toelichting* in (max. 500 tekens). In de kaart *Reizigers* staan ze als badges onder de naam: allergieën rood met een waarschuwingsicoon, diëten grijs, de toelichting achter het info-icoon. Heeft de boeker ze in het portaal gewijzigd, dan staat in de dialog *Laatst gewijzigd door de boeker op …* en krijg je een melding (§4.2). Allergieën zijn gezondheidsgegevens: 30 dagen na het einde van de reis wist het systeem ze automatisch (de reiziger blijft bestaan).
+
 ### 4.11 Betalingen (overzicht)
 
 Menu **Betalingen** (`PAYMENT_OVERVIEW`; de betalingen van één boeking staan op de boeking en vragen alleen `PAYMENT_READ`). Kolommen: Mollie ID (`tr_…`), Boeking, Datum, Omschrijving, Methode, Bedrag, Status, Acties; bovenaan samenvattende tegels. Zie §6.6 voor de hele betaalketen.
@@ -628,7 +630,7 @@ Afronden maakt alles aan: *"Onboarding succesvol afgerond!"*
 
 **Rollen** en **Rechten** (alleen ADMIN in het menu). *Rollen* toont per rol de kaart *Authorities* met koppelen en ontkoppelen (met bevestiging). *Rechten* beheert de authority-namen zelf. Zie §2.10.
 
-**Instellingen** (menu *Instellingen*, scherm *Organisatie-instellingen*; lezen met `ORGANIZATION_SETTINGS_READ`, wijzigen met `ORGANIZATION_SETTINGS_UPDATE`, alleen MANAGER). Onder *Offerte* kies je het **Offertedocument** (een Word-template) en de **Offertemail** (een e-mailtemplate). Beide zijn nodig voor *Offerte versturen*. Je kunt alleen templates van de eigen organisatie kiezen; wordt een gekozen template verwijderd, dan vervalt alleen die keuze. Onder *Betalingen* stel je het betalingsschema in: **Voorschot (% van het totaal)** (1–100), **Voorschot: weken voor vertrek** en **Restant: weken voor vertrek** (het voorschot moet eerder vervallen dan het restant), en de **Betaalmail** (een e-mailtemplate; niet gekozen = geen mail). Standaard: 30%, 12 en 6 weken. Een EMPLOYEE ziet de keuzes maar kan ze niet wijzigen.
+**Instellingen** (menu *Instellingen*, scherm *Organisatie-instellingen*; lezen met `ORGANIZATION_SETTINGS_READ`, wijzigen met `ORGANIZATION_SETTINGS_UPDATE`, alleen MANAGER). Onder *Offerte* kies je het **Offertedocument** (een Word-template) en de **Offertemail** (een e-mailtemplate). Beide zijn nodig voor *Offerte versturen*. Je kunt alleen templates van de eigen organisatie kiezen; wordt een gekozen template verwijderd, dan vervalt alleen die keuze. Onder *Betalingen* stel je het betalingsschema in: **Voorschot (% van het totaal)** (1–100), **Voorschot: weken voor vertrek** en **Restant: weken voor vertrek** (het voorschot moet eerder vervallen dan het restant), en de **Betaalmail** (een e-mailtemplate; niet gekozen = geen mail). Standaard: 30%, 12 en 6 weken. Onder *Boekerportaal* stel je in tot wanneer de boeker zijn **dieetwensen** mag wijzigen: *Dieetwensen wijzigen tot … dagen vóór vertrek* (0–365, standaard 14; de laatste wijzigdag is vertrek min dit aantal min één dag, bij 0 dus de dag vóór vertrek). Een EMPLOYEE ziet de keuzes maar kan ze niet wijzigen.
 
 **Huisstijl** (MANAGER, `ORGANIZATION_THEME_UPDATE`). *Thema-instellingen*: **Primaire kleur**, **Accentkleur**, **Kaart-titel kleur** (hexcode `#rrggbb`) en **Logo URL** (maximaal 500 tekens), met een voorbeeld. De kleuren sturen de hele interface: balk, actief menu-item, tabelkoppen, knoppen. Zonder thema is de standaardkleur teal `#0e8f8a`.
 
@@ -664,6 +666,7 @@ Na het inloggen ziet u **één pagina met alles van uw boeking**; u hoeft nergen
 | **Betalingen** | een cirkel met het percentage betaald, **Totaal**, **Betaald** en **Openstaand**, een regel per betaling met status (tekst, pictogram en kleur) en, bij een betaalde betaling, wanneer die is betaald; een knop **Betaal …** bij een betaling die nog openstaat |
 | **Verblijven** | een kaart per verblijf: naam, leverancier, periode en aantal nachten (op de telefoon om langs te zwiepen) |
 | **Activiteiten** | genummerd zoals de punten in de tijdlijn: naam, dag, tijd, trefpunt en soort (tour, excursie, ticket, transfer) |
+| **Dieetwensen** | per reiziger de diëten en allergieën (allergieën rood) en de toelichting, met tot wanneer u kunt wijzigen. Met **Wijzigen** kiest u per reiziger uit dezelfde lijst en geeft u een toelichting; bovenaan staat waarvoor de organisatie het gebruikt. Na de termijn staat er *Wijzigen kan niet meer; neem contact met ons op* |
 | **Berichten en documenten** | in één lijst, nieuwste bovenaan: de **e-mails** die de organisatie u heeft gestuurd (onderwerp, datum, afzender; *opnieuw verstuurd* als een medewerker ze nog eens heeft gestuurd) en de **documenten** die de organisatie zichtbaar heeft gemaakt (datum, grootte). Bij een e-mail opent het oog-icoon het bericht zoals u het ontving, bij een document bewaart de pijl het bestand. Een filter *Alles / E-mail / Documenten* verschijnt zodra er van beide soorten zijn; standaard staan de nieuwste zes regels er, de rest staat achter *Toon nog n*. Betalingen staan hier niet in |
 
 Elke kaart laadt los van de andere. Is er nog niets (bijvoorbeeld nog geen activiteiten), dan staat er een korte uitleg; mislukt het laden, dan staat er *"Dit onderdeel kon niet worden geladen"* met **Opnieuw proberen**, en de rest van de pagina blijft werken.
@@ -827,7 +830,7 @@ Een adres heeft `street`, `housenumber`, `housenumberAddition`, `postalcode`, `c
 
 ### 7.3 Herhaalde tabellen
 
-Een tabel waarvan de **laatste rij** voor elk element van een lijst wordt herhaald; de rijen erboven (de kop) blijven één keer staan. In de editor: **Tabel → Herhaalde tabel** → *Reizigers*, *Accommodaties* of *Activiteiten*. Dat voegt een tabel in met kopregel en een rij met de passende velden. *Herhaling uitzetten* maakt er weer een gewone tabel van. Zonder elementen blijft alleen de kop over.
+Een tabel waarvan de **laatste rij** voor elk element van een lijst wordt herhaald; de rijen erboven (de kop) blijven één keer staan. In de editor: **Tabel → Herhaalde tabel** → *Reizigers*, *Reizigers met dieetwensen* (naam, dieet, allergieën, toelichting), *Accommodaties*, *Activiteiten* of *Betalingen*. Dat voegt een tabel in met kopregel en een rij met de passende velden. *Herhaling uitzetten* maakt er weer een gewone tabel van. Zonder elementen blijft alleen de kop over.
 
 Technisch (voor een zelf geschreven template): `<table data-repeat="booking.travelers" data-item="t">` met in de laatste rij `${t.firstname}`. Lijst- en itemnaam worden strikt gevalideerd; iets anders geeft `400`.
 

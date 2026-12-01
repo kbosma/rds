@@ -46,7 +46,7 @@ Per organisatie en los van een boeking: `DocumentTemplate`, `EmailTemplate`, `Em
 |---|---|
 | **Booking** | het reisdossier. Heeft een **boekingsnummer** (`BK-<jaar>-<5 cijfers>`, gegenereerd, uniek) en een **status**. `fromDate`, `untilDate` en `totalSum` worden **afgeleid** uit de boekingsregels (min/max datum, som van prijzen) plus de activiteiten — ze worden niet apart opgeslagen. |
 | **Booker** | de opdrachtgever/hoofdboeker (persoon, geen login). Een boeking verwijst naar maximaal één booker (de koppeling mag leeg zijn). |
-| **Traveler** | een reiziger bij één boeking (naam, geslacht, geboortedatum, initialen). |
+| **Traveler** | een reiziger bij één boeking (naam, geslacht, geboortedatum, initialen) en zijn **dieetwensen**: diëten en allergieën/intoleranties uit een vaste lijst plus een toelichting; in te vullen door medewerker en boeker, gewist 30 dagen na de reis (zie [voorstel-dieten-intoleranties.md](voorstel-dieten-intoleranties.md)). |
 | **Accommodation** / **Supplier** | verblijfplaats en leverancier; een **BookingLine** koppelt een boeking aan een combinatie met periode en prijs. |
 | **Activity** | activiteit (tour, excursie, ticket, transfer); **BookingActivity** plaatst die in een boeking met datum/tijd, ontmoetingspunt en totaalprijs. |
 | **Address** | herbruikbaar adres met rol (woon, factuur, accommodatie, leverancier) |

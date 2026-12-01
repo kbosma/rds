@@ -148,7 +148,7 @@ Gebruik ALLEEN indien nodig:
 - Booker Portal details → docs/bookerportal.md
 - Ontwerp boekerportaal-dashboard (gebouwd) → docs/voorstel-booker-dashboard.md
 - Ontwerp eigen rollen per organisatie (nog niet gebouwd) → docs/voorstel-eigen-rollen.md
-- Ontwerp diëten en intoleranties per reiziger (voorstel, nog niet gebouwd) → docs/voorstel-dieten-intoleranties.md
+- Ontwerp diëten en intoleranties per reiziger (gebouwd, fase 1–3) → docs/voorstel-dieten-intoleranties.md
 - Security details → docs/security.md
 - Domain details → docs/domain.md
 - Mollie payments → docs/mollie.md

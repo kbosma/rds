@@ -75,7 +75,7 @@ flowchart LR
 <tr><th scope="row"><code>booking.fromDate</code>, <code>booking.untilDate</code></th><td>periode (<code>jjjj-mm-dd</code>)</td></tr>
 <tr><th scope="row"><code>booking.totalSum</code></th><td>totaalbedrag (getal)</td></tr>
 <tr><th scope="row"><code>booking.booker.*</code></th><td>de hoofdboeker (zelfde velden als <code>prospect.*</code>)</td></tr>
-<tr><th scope="row"><code>booking.travelers</code></th><td>lijst: <code>firstname</code>, <code>prefix</code>, <code>lastname</code>, <code>gender</code>, <code>birthdate</code>, <code>initials</code></td></tr>
+<tr><th scope="row"><code>booking.travelers</code></th><td>lijst: <code>firstname</code>, <code>prefix</code>, <code>lastname</code>, <code>gender</code>, <code>birthdate</code>, <code>initials</code>, <code>diets</code> en <code>allergies</code> (labels met komma's, bv. <code>gluten, noten</code>), <code>dietaryNotes</code>; de drie dieetvelden zijn nooit leeg-waarde (niets ingevuld = lege tekst), dus <code>!&quot;&quot;</code> is niet nodig</td></tr>
 <tr><th scope="row"><code>booking.bookingLines</code></th><td>lijst: <code>fromDate</code>, <code>untilDate</code>, <code>price</code>, <code>accommodation.{key,name,addresses}</code>, <code>supplier.{key,name,addresses}</code></td></tr>
 <tr><th scope="row"><code>booking.bookingActivities</code></th><td>lijst: <code>activityName</code>, <code>activityType</code>, <code>fromDate</code>, <code>untilDate</code> (afgeleid uit activiteitsdatum + tijden; einde is de volgende dag bij tot-tijd &lt; van-tijd), <code>meetingPoint</code>, <code>totalPrice</code></td></tr>
 <tr><th scope="row"><code>booking.payments</code></th><td>lijst, op vervaldatum: <code>description</code>, <code>amount</code>, <code>paymentType</code> (<code>voorschot</code>, <code>restant</code>, <code>definitief</code>, <code>overig</code>), <code>dueDate</code> (<code>jjjj-mm-dd</code> of leeg; gebruik <code>${p.dueDate!&quot;&quot;}</code>), <code>status</code> (<code>open</code>, <code>paid</code>, …)</td></tr>
@@ -90,7 +90,7 @@ flowchart LR
   &lt;tr&gt;&lt;th&gt;Voornaam&lt;/th&gt;&lt;th&gt;Achternaam&lt;/th&gt;&lt;/tr&gt;
   &lt;tr&gt;&lt;td&gt;${t.firstname}&lt;/td&gt;&lt;td&gt;${t.lastname}&lt;/td&gt;&lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;</pre>
-<p>In de editor: tabelmenu → <em>Herhaalde tabel</em> → reizigers, accommodaties of activiteiten. Dat voegt een tabel in met kopregel en een rij met de passende velden; <em>Herhaling uitzetten</em> maakt er weer een gewone tabel van. Een herhaalde tabel heeft in de editor een gestippelde rand, en de herhalende rij is gekleurd. Voeg je een rij toe onder de laatste, dan wordt díé de herhalende rij.</p>
+<p>In de editor: tabelmenu → <em>Herhaalde tabel</em> → reizigers, reizigers met dieetwensen (naam, dieet, allergieën, toelichting; bv. voor een brief aan een accommodatie), accommodaties, activiteiten of betalingen. Dat voegt een tabel in met kopregel en een rij met de passende velden; <em>Herhaling uitzetten</em> maakt er weer een gewone tabel van. Een herhaalde tabel heeft in de editor een gestippelde rand, en de herhalende rij is gekleurd. Voeg je een rij toe onder de laatste, dan wordt díé de herhalende rij.</p>
 <p>Eén concept, twee uitvoeren (<code>RepeatTables</code>):</p>
 <div class="tablewrap"><table>
 <thead><tr><th></th><th>Uitvoer</th></tr></thead><tbody>

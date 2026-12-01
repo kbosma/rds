@@ -8,6 +8,8 @@ import nl.puurkroatie.rds.booking.entity.Booker;
 import nl.puurkroatie.rds.booking.entity.BookerStatus;
 import nl.puurkroatie.rds.booking.entity.Booking;
 import nl.puurkroatie.rds.booking.entity.BookingStatus;
+import nl.puurkroatie.rds.booking.entity.DietaryRequirement;
+import nl.puurkroatie.rds.booking.entity.Traveler;
 import nl.puurkroatie.rds.booking.repository.AccommodationAddressRepository;
 import nl.puurkroatie.rds.booking.repository.BookerAddressRepository;
 import nl.puurkroatie.rds.booking.repository.BookerRepository;
@@ -15,6 +17,7 @@ import nl.puurkroatie.rds.booking.repository.BookingRepository;
 import nl.puurkroatie.rds.booking.repository.SupplierAddressRepository;
 import nl.puurkroatie.rds.docgen.context.BookerContext;
 import nl.puurkroatie.rds.docgen.context.BookingContext;
+import nl.puurkroatie.rds.docgen.context.TravelerContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -176,5 +180,33 @@ class BookingContextServiceImplTest {
         assertTrue(context.getTravelers().isEmpty());
         assertTrue(context.getBookingLines().isEmpty());
         assertTrue(context.getBookingActivities().isEmpty());
+    }
+
+    // Dieetwensen per reiziger: diëten en allergieën apart, met Nederlandse labels in de volgorde van de vaste lijst
+    @Test
+    void forBooking_travelerDietaryRequirements_asLabelsPerGroup() {
+        Booking booking = mock(Booking.class);
+        Traveler withDiet = new Traveler(UUID.randomUUID(), booking, "Maria", null, "Groot", null, null, null,
+                EnumSet.of(DietaryRequirement.PINDA, DietaryRequirement.VEGETARISCH, DietaryRequirement.GLUTEN), "epipen mee", null, null);
+        Traveler without = new Traveler(UUID.randomUUID(), booking, "Pieter", null, "Bakker", null, null, null,
+                null, null, null, null);
+        when(booking.getTenantOrganization()).thenReturn(ORG);
+        when(booking.getBooker()).thenReturn(null);
+        when(booking.getTravelers()).thenReturn(List.of(withDiet, without));
+        when(booking.getBookingLines()).thenReturn(List.of());
+        when(booking.getBookingActivities()).thenReturn(List.of());
+        when(booking.getBookingStatus()).thenReturn(BookingStatus.BOEKING);
+        when(bookingRepository.findByIdWithBookerAndTravelers(BOOKING_ID)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdWithBookingLines(BOOKING_ID)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdWithBookingActivities(BOOKING_ID)).thenReturn(Optional.of(booking));
+
+        List<TravelerContext> travelers = service.forBooking(BOOKING_ID).getTravelers();
+
+        assertEquals("vegetarisch", travelers.get(0).getDiets());
+        assertEquals("gluten, pinda's", travelers.get(0).getAllergies());
+        assertEquals("epipen mee", travelers.get(0).getDietaryNotes());
+        assertEquals("", travelers.get(1).getDiets());
+        assertEquals("", travelers.get(1).getAllergies());
+        assertEquals("", travelers.get(1).getDietaryNotes());
     }
 }

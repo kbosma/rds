@@ -1,5 +1,6 @@
 package nl.puurkroatie.rds.docgen.service.impl;
 
+import nl.puurkroatie.rds.booking.entity.DietaryRequirement;
 import nl.puurkroatie.rds.booking.entity.BookingMolliePayment;
 import nl.puurkroatie.rds.booking.repository.BookingMolliePaymentRepository;
 import nl.puurkroatie.rds.docgen.context.PaymentContext;
@@ -34,6 +35,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -117,7 +120,10 @@ public class BookingContextServiceImpl implements BookingContextService {
                         t.getLastname(),
                         t.getGender() != null ? t.getGender().name() : null,
                         t.getBirthdate(),
-                        t.getInitials()
+                        t.getInitials(),
+                        dietaryLabels(t.getDietaryRequirements(), DietaryRequirement.Category.DIEET),
+                        dietaryLabels(t.getDietaryRequirements(), DietaryRequirement.Category.ALLERGIE),
+                        t.getDietaryNotes()
                 ))
                 .toList();
 
@@ -231,5 +237,14 @@ public class BookingContextServiceImpl implements BookingContextService {
         if (!TenantContext.hasAuthority(Authorities.PLATFORM_ADMIN) && !organizationId.equals(TenantContext.getOrganizationId())) {
             throw new AccessDeniedException("Access denied: resource belongs to another organization");
         }
+    }
+
+    /** De labels van één groep, in de volgorde van de vaste lijst, met komma's ("gluten, noten"); leeg = "". */
+    private static String dietaryLabels(Set<DietaryRequirement> requirements, DietaryRequirement.Category category) {
+        return requirements.stream()
+                .filter(r -> r.getCategory() == category)
+                .sorted()
+                .map(DietaryRequirement::getLabel)
+                .collect(Collectors.joining(", "));
     }
 }
