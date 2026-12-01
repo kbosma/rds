@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '../../core/services/api.service';
-import { Accommodation } from '../../shared/models';
+import { Accommodation, UnlistedAccommodation } from '../../shared/models';
 
 @Injectable({ providedIn: 'root' })
 export class AccommodationService {
@@ -21,6 +21,16 @@ export class AccommodationService {
 
   update(id: string, accommodation: Partial<Accommodation>) {
     return this.api.update<Accommodation>(this.endpoint, id, accommodation);
+  }
+
+  /** Een losse accommodatie voor één boeking (met adressen); staat niet in de lijst. */
+  createUnlisted(accommodation: UnlistedAccommodation) {
+    return this.api.create<Accommodation>(`${this.endpoint}/unlisted`, accommodation as Partial<Accommodation>);
+  }
+
+  /** Een losse accommodatie opnemen in de lijst; een code is dan verplicht. */
+  addToList(id: string, key: string) {
+    return this.api.update<Accommodation>(this.endpoint, `${id}/listed`, { key });
   }
 
   delete(id: string) {

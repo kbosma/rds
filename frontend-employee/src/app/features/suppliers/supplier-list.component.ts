@@ -75,6 +75,11 @@ export interface SupplierView {
             <td mat-cell *matCellDef="let view" class="cell-nowrap">{{ view.supplier.key }}</td>
           </ng-container>
 
+          <ng-container matColumnDef="telephone">
+            <th mat-header-cell *matHeaderCellDef>{{ 'suppliers.telephone' | translate }}</th>
+            <td mat-cell *matCellDef="let view" class="cell-nowrap">{{ view.supplier.telephone }}</td>
+          </ng-container>
+
           <ng-container matColumnDef="address">
             <th mat-header-cell *matHeaderCellDef>{{ 'suppliers.address' | translate }}</th>
             <td mat-cell *matCellDef="let view">{{ view.addressLine || ('suppliers.noAddress' | translate) }}</td>
@@ -133,7 +138,7 @@ export class SupplierListComponent implements OnInit {
   canEdit = this.authService.hasAuthority('SUPPLIER_UPDATE');
   canDelete = this.authService.hasAuthority('SUPPLIER_DELETE');
 
-  displayedColumns = ['name', 'key', 'address', 'actions'];
+  displayedColumns = ['name', 'key', 'telephone', 'address', 'actions'];
   allViews = signal<SupplierView[]>([]);
   filtered = signal<SupplierView[]>([]);
   loading = signal(true);

@@ -12,5 +12,6 @@ public interface BookingActivityMapper {
     @Mapping(source = "activity.activityId", target = "activityId")
     @Mapping(source = "activity.name", target = "activityName")
     @Mapping(source = "activity.activityType", target = "activityType")
+    @Mapping(source = "activity.listed", target = "activityListed")
     BookingActivityDto toDto(BookingActivity entity);
 }

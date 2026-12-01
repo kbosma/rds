@@ -120,6 +120,7 @@
     "roles": "Roles"
   },
   "bookings": {
+    "unlisted": "one-off",
     "quoteConfirmed": "Quote confirmed",
     "quoteConfirmedOn": "Quote confirmed on",
     "quoteConfirmHint": "You can confirm when the status is Quote and there is a main booker. The status then becomes Booking.",
@@ -199,6 +200,18 @@
     "bookerAsTravelerNo": "No, another traveler"
   },
   "bookingLine": {
+    "source": "Choose an accommodation or enter a one-off",
+    "fromList": "From the list",
+    "unlisted": "One-off accommodation",
+    "codeRequiredForList": "A code is required to add it to the list",
+    "supplierOptional": "Supplier (optional)",
+    "noSupplier": "No supplier",
+    "addToList": "Also add to the Accommodations list",
+    "addToListHint": "Then it can be chosen for other bookings too; a code is required.",
+    "unlistedBadge": "One-off accommodation",
+    "addToListNow": "Add to the list",
+    "addedToList": "Accommodation added to the list",
+    "addToListError": "Adding to the list failed",
     "editTitle": "Edit accommodation",
     "addTitle": "Add accommodation",
     "accommodation": "Accommodation",
@@ -752,6 +765,7 @@
     "bookerAdded": "Main booker added as traveler"
   },
   "suppliers": {
+    "telephone": "Telephone",
     "title": "Suppliers",
     "newSupplier": "New supplier",
     "editTitle": "Edit supplier",
@@ -891,6 +905,14 @@
     "viewTitle": "Activity"
   },
   "bookingActivity": {
+    "source": "Choose an activity or enter a one-off",
+    "fromList": "From the list",
+    "unlisted": "One-off activity",
+    "addToList": "Also add to the Activities list",
+    "unlistedBadge": "One-off activity",
+    "addToListNow": "Add to the list",
+    "addedToList": "Activity added to the list",
+    "addToListError": "Adding to the list failed",
     "title": "Activities",
     "addTitle": "Add activity",
     "editTitle": "Edit activity",

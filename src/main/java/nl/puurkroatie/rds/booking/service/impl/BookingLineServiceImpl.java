@@ -84,12 +84,15 @@ public class BookingLineServiceImpl implements BookingLineService {
                 .orElseThrow(() -> new RuntimeException("Booking not found with id: " + dto.getBookingId()));
         Accommodation accommodation = accommodationRepository.findById(dto.getAccommodationId())
                 .orElseThrow(() -> new RuntimeException("Accommodation not found with id: " + dto.getAccommodationId()));
-        Supplier supplier = supplierRepository.findById(dto.getSupplierId())
+        // Een losse accommodatie hoeft geen leverancier te hebben.
+        Supplier supplier = dto.getSupplierId() == null ? null : supplierRepository.findById(dto.getSupplierId())
                 .orElseThrow(() -> new RuntimeException("Supplier not found with id: " + dto.getSupplierId()));
 
         verifyOrganization(booking.getTenantOrganization());
         verifyOrganization(accommodation.getTenantOrganization());
-        verifyOrganization(supplier.getTenantOrganization());
+        if (supplier != null) {
+            verifyOrganization(supplier.getTenantOrganization());
+        }
 
         BookingLine entity = new BookingLine(
                 booking, accommodation, supplier,

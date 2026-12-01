@@ -54,7 +54,7 @@ public class BookerPortalItineraryController {
         LocalDateTime startDate = line.getFromDate() != null ? line.getFromDate().atStartOfDay() : null;
         LocalDateTime endDate = line.getUntilDate() != null ? line.getUntilDate().atStartOfDay() : null;
         String description = line.getAccommodation().getName();
-        String location = line.getSupplier().getName();
+        String location = line.getSupplier() == null ? null : line.getSupplier().getName();
         return new ItineraryItemDto(line.getBookingLineId(), ItineraryItemDto.ItemType.ACCOMMODATION,
                 description, startDate, endDate, location);
     }

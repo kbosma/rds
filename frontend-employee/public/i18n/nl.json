@@ -120,6 +120,7 @@
     "roles": "Rollen"
   },
   "bookings": {
+    "unlisted": "los",
     "quoteConfirmed": "Offerte bevestigd",
     "quoteConfirmedOn": "Offerte bevestigd op",
     "quoteConfirmHint": "Bevestigen kan als de status Offerte is en er een hoofdboeker is. De status wordt dan Boeking.",
@@ -199,6 +200,18 @@
     "bookerAsTravelerNo": "Nee, andere reiziger"
   },
   "bookingLine": {
+    "source": "Accommodatie kiezen of los invullen",
+    "fromList": "Uit de lijst",
+    "unlisted": "Losse accommodatie",
+    "codeRequiredForList": "Code is verplicht om op te nemen in de lijst",
+    "supplierOptional": "Leverancier (optioneel)",
+    "noSupplier": "Geen leverancier",
+    "addToList": "Ook opnemen in de lijst Accommodaties",
+    "addToListHint": "Dan kan de accommodatie ook bij andere boekingen gekozen worden; een code is verplicht.",
+    "unlistedBadge": "Losse accommodatie",
+    "addToListNow": "Opnemen in de lijst",
+    "addedToList": "Accommodatie opgenomen in de lijst",
+    "addToListError": "Opnemen in de lijst is mislukt",
     "editTitle": "Accommodatie bewerken",
     "addTitle": "Accommodatie toevoegen",
     "accommodation": "Accommodatie",
@@ -752,6 +765,7 @@
     "bookerAdded": "Hoofdboeker als reiziger toegevoegd"
   },
   "suppliers": {
+    "telephone": "Telefoon",
     "title": "Leveranciers",
     "newSupplier": "Nieuwe leverancier",
     "editTitle": "Leverancier bewerken",
@@ -891,6 +905,14 @@
     "viewTitle": "Activiteit"
   },
   "bookingActivity": {
+    "source": "Activiteit kiezen of los invullen",
+    "fromList": "Uit de lijst",
+    "unlisted": "Losse activiteit",
+    "addToList": "Ook opnemen in de lijst Activiteiten",
+    "unlistedBadge": "Losse activiteit",
+    "addToListNow": "Opnemen in de lijst",
+    "addedToList": "Activiteit opgenomen in de lijst",
+    "addToListError": "Opnemen in de lijst is mislukt",
     "title": "Activiteiten",
     "addTitle": "Activiteit toevoegen",
     "editTitle": "Activiteit bewerken",

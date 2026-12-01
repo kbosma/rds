@@ -66,13 +66,19 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
         </mat-card-header>
         <mat-card-content>
           <form [formGroup]="supplierForm" (ngSubmit)="onSaveSupplier()" [class.readonly-view]="supplierForm.disabled">
+            <div class="row">
+              <mat-form-field appearance="outline" class="flex-1">
+                <mat-label>{{ 'common.code' | translate }}</mat-label>
+                <input matInput formControlName="key" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="flex-2">
+                <mat-label>{{ 'common.name' | translate }}</mat-label>
+                <input matInput formControlName="name" />
+              </mat-form-field>
+            </div>
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>{{ 'common.code' | translate }}</mat-label>
-              <input matInput formControlName="key" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>{{ 'common.name' | translate }}</mat-label>
-              <input matInput formControlName="name" />
+              <mat-label>{{ 'suppliers.telephone' | translate }}</mat-label>
+              <input matInput formControlName="telephone" type="tel" autocomplete="tel" />
             </mat-form-field>
             <div class="actions">
               <a mat-button routerLink="/suppliers">{{ (readOnly() ? 'common.close' : 'common.cancel') | translate }}</a>
@@ -279,6 +285,7 @@ export class SupplierDetailComponent implements OnInit {
   supplierForm = this.fb.group({
     key: ['', [Validators.required, Validators.maxLength(255)]],
     name: ['', [Validators.required, Validators.maxLength(255)]],
+    telephone: ['', Validators.maxLength(50)],
   });
 
   addressForm = this.fb.group({
@@ -316,7 +323,7 @@ export class SupplierDetailComponent implements OnInit {
       next: ({ supplier, supAddresses, addresses, accSuppliers, accommodations }) => {
         this.supplier = supplier;
         this.currentName.set(supplier.name);
-        this.supplierForm.patchValue({ key: supplier.key, name: supplier.name });
+        this.supplierForm.patchValue({ key: supplier.key, name: supplier.name, telephone: supplier.telephone ?? '' });
         this.setAddresses(supAddresses, addresses);
         this.allAccommodations.set(accommodations);
         this.setLinkedAccommodations(accSuppliers, accommodations);
@@ -335,8 +342,8 @@ export class SupplierDetailComponent implements OnInit {
   onSaveSupplier() {
     if (this.readOnly() || this.supplierForm.invalid || this.saving()) return;
     this.saving.set(true);
-    const { key, name } = this.supplierForm.getRawValue();
-    const payload: Partial<Supplier> = { key: key!, name: name! };
+    const { key, name, telephone } = this.supplierForm.getRawValue();
+    const payload: Partial<Supplier> = { key: key!, name: name!, telephone: telephone?.trim() || null };
 
     if (this.isNew()) {
       this.supplierService.create(payload)

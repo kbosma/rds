@@ -17,7 +17,7 @@ public class BookingLineDto {
     private UUID bookingId;
     @NotNull
     private UUID accommodationId;
-    @NotNull
+    /** Optioneel: een losse accommodatie hoeft geen leverancier te hebben. */
     private UUID supplierId;
 
     private String accommodationName;
@@ -31,6 +31,8 @@ public class BookingLineDto {
     private LocalDateTime modifiedAt;
     private UUID modifiedBy;
     private UUID tenantOrganization;
+    /** Alleen-lezen: staat de accommodatie van deze regel in de lijst? */
+    private Boolean accommodationListed;
 
     @Default
     public BookingLineDto(UUID bookingLineId, UUID bookingId, UUID accommodationId, UUID supplierId,
@@ -38,7 +40,7 @@ public class BookingLineDto {
                           LocalDate fromDate, LocalDate untilDate, BigDecimal price,
                           LocalDateTime createdAt, UUID createdBy,
                           LocalDateTime modifiedAt, UUID modifiedBy,
-                          UUID tenantOrganization) {
+                          UUID tenantOrganization, Boolean accommodationListed) {
         this.bookingLineId = bookingLineId;
         this.bookingId = bookingId;
         this.accommodationId = accommodationId;
@@ -53,6 +55,7 @@ public class BookingLineDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.tenantOrganization = tenantOrganization;
+        this.accommodationListed = accommodationListed;
     }
 
     @JsonCreator
@@ -130,5 +133,9 @@ public class BookingLineDto {
 
     public UUID getTenantOrganization() {
         return tenantOrganization;
+    }
+
+    public Boolean getAccommodationListed() {
+        return accommodationListed;
     }
 }

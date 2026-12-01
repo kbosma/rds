@@ -185,7 +185,12 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                     <div class="accommodation-cell">
                       <mat-icon class="accommodation-icon">hotel</mat-icon>
                       <div>
-                        <div class="accommodation-name">{{ line.accommodationName }}</div>
+                        <div class="accommodation-name">
+                          {{ line.accommodationName }}
+                          @if (line.accommodationListed === false) {
+                            <span class="badge badge-neutral unlisted-badge" [title]="'bookingLine.unlistedBadge' | translate">{{ 'bookings.unlisted' | translate }}</span>
+                          }
+                        </div>
                         <div class="accommodation-supplier">{{ line.supplierName }}</div>
                       </div>
                     </div>
@@ -235,7 +240,12 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                     <div class="activity-cell">
                       <mat-icon class="activity-icon">local_activity</mat-icon>
                       <div>
-                        <div class="activity-name">{{ ba.activityName }}</div>
+                        <div class="activity-name">
+                          {{ ba.activityName }}
+                          @if (ba.activityListed === false) {
+                            <span class="badge badge-neutral unlisted-badge" [title]="'bookingActivity.unlistedBadge' | translate">{{ 'bookings.unlisted' | translate }}</span>
+                          }
+                        </div>
                         <div class="activity-type">{{ 'activity.' + ba.activityType?.toLowerCase() | translate }}</div>
                       </div>
                     </div>
@@ -477,6 +487,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     }
   `,
   styles: [`
+    .unlisted-badge { margin-left: 4px; font-size: 10.5px; vertical-align: middle; }
     .traveler-dietary { display: block; margin-top: 3px; }
     .payment-type { font-size: 12px; color: var(--ui-text-muted); }
     .status-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; }
@@ -889,11 +900,11 @@ export class BookingDetailComponent implements OnInit {
         existingLines: this.bookingLines(),
       };
 
-      this.dialog.open(BookingLineDialogComponent, { data, width: '500px' })
-        .afterClosed()
+      const ref = this.dialog.open(BookingLineDialogComponent, { data, width: '500px' });
+      ref.afterClosed()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((result) => {
-          if (result) {
+          if (result || ref.componentInstance?.addedToList()) {
             this.reloadBookingData();
           }
         });
@@ -1142,11 +1153,11 @@ export class BookingDetailComponent implements OnInit {
       bookingActivity: ba,
     };
 
-    this.dialog.open(BookingActivityDialogComponent, { data, width: '500px' })
-      .afterClosed()
+    const ref = this.dialog.open(BookingActivityDialogComponent, { data, width: '500px' });
+    ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
-        if (result) {
+        if (result || ref.componentInstance?.addedToList()) {
           this.loadBookingActivities();
           this.reloadBookingData();
         }

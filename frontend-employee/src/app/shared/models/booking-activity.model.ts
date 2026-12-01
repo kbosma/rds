@@ -3,6 +3,8 @@ export interface BookingActivity {
   bookingId: string;
   activityId: string;
   activityName: string;
+  /** Staat de activiteit van deze regel in de lijst? (false = losse activiteit) */
+  activityListed?: boolean;
   activityType: string;
   /** Eén dag (yyyy-MM-dd); een tot-tijd vóór de van-tijd betekent: eindigt de volgende dag. */
   activityDate: string;

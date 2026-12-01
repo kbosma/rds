@@ -14,5 +14,6 @@ public interface BookingLineMapper {
     @Mapping(source = "supplier.supplierId", target = "supplierId")
     @Mapping(source = "accommodation.name", target = "accommodationName")
     @Mapping(source = "supplier.name", target = "supplierName")
+    @Mapping(source = "accommodation.listed", target = "accommodationListed")
     BookingLineDto toDto(BookingLine entity);
 }

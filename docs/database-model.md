@@ -3,7 +3,7 @@
 Dit document beschrijft het volledige databasemodel per tabel/entiteit (stand: migratie **V26**, 17-11-2026). Onderaan staan relatiediagrammen per module.
 Gebruik dit als referentie bij het aanvragen van database-wijzigingen die doorgevoerd moeten worden in alle lagen (Entity, DTO, Mapper, Service, Repository, Controller en frontend).
 
-De waarheid is het Flyway-schema in `src/main/resources/db/migration` (V1 basisschema, V2 seed, V3 unieke betaling per boeking, V4 `booker.status`, V5 `email_template`, V6 `organization.email_from` + `EMAIL_SEND`, V7 `email_image`, V8 `document_template.source_html`, V9 CHECK-constraints op `booking.booking_status` en `booker.status`, V10 correcties op de betalingsstatus, V11 betalingen worden nooit verwijderd, V12 herkoppelen van een betaling met reden en koppeling nooit losmaken, V13 `booking_activity`: één datum plus van-/tot-tijd, V14 `sent_email`: verzonden e-mails aan de hoofdboeker, alleen-toevoegen, V15 `document.visible_in_portal`, V16 de authority `DOCUMENT_DELETE` vervalt: een document wordt nooit verwijderd, V17 `booking.quote_confirmed`/`quote_confirmed_at` en de boekerstatus eenmalig afgeleid uit de boekingen, V18 `organization_settings`, `sent_email.attachment_document_id` en de authorities `ORGANIZATION_SETTINGS_READ`/`_UPDATE` en `QUOTE_SEND`, V19 `mollie_payment.payment_type`/`due_date` en de betalingsinstellingen in `organization_settings`, V20 `notification`, `booking_status_change` (alleen-toevoegen), betaalstatus `CHARGED_BACK` en de authorities `NOTIFICATION_READ`/`_UPDATE`, `BOOKING_STATUS_REVERT`(`_PAID`) en `BOOKING_COMPLETE`, V21 foreign keys op `tenant_organization`, V22 `organization_id` → `tenant_organization`, `account.tenant_organization` en auditvelden voor rollen en koppeltabellen, V23 `PLATFORM_ADMIN` en `USER_SCOPE_ORGANIZATION`, V24 RDS Platform, rollen per organisatie, systeemrollen, rechtenlogboek, V25 seed Wendy Vos, V26 `account.authz_version`, V27–V28 rechtenlogboek en betalingenoverzicht, V29 dieetwensen: `traveler_dietary_requirement`, `traveler.dietary_*`, `organization_settings.dietary_change_days_before_departure` en meldingssoort `DIEETWENSEN_GEWIJZIGD`). Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten. Wijzigingen gaan dus **altijd** via een nieuwe migratie (nooit een bestaande aanpassen).
+De waarheid is het Flyway-schema in `src/main/resources/db/migration` (V1 basisschema, V2 seed, V3 unieke betaling per boeking, V4 `booker.status`, V5 `email_template`, V6 `organization.email_from` + `EMAIL_SEND`, V7 `email_image`, V8 `document_template.source_html`, V9 CHECK-constraints op `booking.booking_status` en `booker.status`, V10 correcties op de betalingsstatus, V11 betalingen worden nooit verwijderd, V12 herkoppelen van een betaling met reden en koppeling nooit losmaken, V13 `booking_activity`: één datum plus van-/tot-tijd, V14 `sent_email`: verzonden e-mails aan de hoofdboeker, alleen-toevoegen, V15 `document.visible_in_portal`, V16 de authority `DOCUMENT_DELETE` vervalt: een document wordt nooit verwijderd, V17 `booking.quote_confirmed`/`quote_confirmed_at` en de boekerstatus eenmalig afgeleid uit de boekingen, V18 `organization_settings`, `sent_email.attachment_document_id` en de authorities `ORGANIZATION_SETTINGS_READ`/`_UPDATE` en `QUOTE_SEND`, V19 `mollie_payment.payment_type`/`due_date` en de betalingsinstellingen in `organization_settings`, V20 `notification`, `booking_status_change` (alleen-toevoegen), betaalstatus `CHARGED_BACK` en de authorities `NOTIFICATION_READ`/`_UPDATE`, `BOOKING_STATUS_REVERT`(`_PAID`) en `BOOKING_COMPLETE`, V21 foreign keys op `tenant_organization`, V22 `organization_id` → `tenant_organization`, `account.tenant_organization` en auditvelden voor rollen en koppeltabellen, V23 `PLATFORM_ADMIN` en `USER_SCOPE_ORGANIZATION`, V24 RDS Platform, rollen per organisatie, systeemrollen, rechtenlogboek, V25 seed Wendy Vos, V26 `account.authz_version`, V27–V28 rechtenlogboek en betalingenoverzicht, V29 dieetwensen: `traveler_dietary_requirement`, `traveler.dietary_*`, `organization_settings.dietary_change_days_before_departure` en meldingssoort `DIEETWENSEN_GEWIJZIGD`, V30 losse accommodaties en activiteiten: `accommodation.listed`/`activity.listed`, `accommodation.key` alleen verplicht in de lijst, `booking_line.supplier_id` optioneel en `supplier.telephone`). Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten. Wijzigingen gaan dus **altijd** via een nieuwe migratie (nooit een bestaande aanpassen).
 
 ---
 
@@ -451,8 +451,9 @@ Accommodatie. Multi-tenant.
 | Kolom | Type | Constraints | Omschrijving |
 |-------|------|-------------|--------------|
 | accommodation_id | UUID | PK, auto-generated | |
-| key | VARCHAR | NOT NULL | Unieke sleutel |
+| key | VARCHAR | verplicht als `listed` (CHECK `accommodation_listed_key_check`, V30) | Code |
 | name | VARCHAR | NOT NULL | Naam |
+| listed | BOOLEAN | NOT NULL, default TRUE (V30) | Staat in de accommodatielijst; `false` = *losse* accommodatie, alleen aangemaakt vanuit een boekingsregel |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
 | created_by | UUID | immutable | |
@@ -486,6 +487,7 @@ Leverancier. Multi-tenant.
 | supplier_id | UUID | PK, auto-generated | |
 | key | VARCHAR | NOT NULL | Unieke sleutel |
 | name | VARCHAR | NOT NULL | Naam |
+| telephone | VARCHAR(50) | (V30) | Telefoonnummer |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
 | created_by | UUID | immutable | |
@@ -521,6 +523,7 @@ Activiteit (tour, excursie, ticket, transfer). Multi-tenant. Referentie-entity d
 | name | VARCHAR | NOT NULL | Naam |
 | description | VARCHAR | | Omschrijving |
 | activity_type | VARCHAR | NOT NULL, enum ActivityType | Type activiteit |
+| listed | BOOLEAN | NOT NULL, default TRUE (V30) | Staat in de activiteitenlijst; `false` = *losse* activiteit, alleen aangemaakt vanuit een boekingsactiviteit |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
 | created_by | UUID | immutable | |
@@ -669,7 +672,7 @@ Boekingsregel: koppeling Booking ↔ Accommodation ↔ Supplier met eigen UUID P
 | booking_line_id | UUID | PK, auto-generated | |
 | booking_id | UUID | FK → booking, NOT NULL | Boeking |
 | accommodation_id | UUID | FK → accommodation, NOT NULL | Accommodatie |
-| supplier_id | UUID | FK → supplier, NOT NULL | Leverancier |
+| supplier_id | UUID | FK → supplier, optioneel (V30) | Leverancier |
 | from_date | DATE | | Startdatum |
 | until_date | DATE | | Einddatum |
 | price | DECIMAL | | Prijs |
@@ -679,7 +682,7 @@ Boekingsregel: koppeling Booking ↔ Accommodation ↔ Supplier met eigen UUID P
 | modified_at | TIMESTAMP | | |
 | modified_by | UUID | | |
 
-**Relaties:** ManyToOne → Booking, ManyToOne → Accommodation, ManyToOne → Supplier
+**Relaties:** ManyToOne → Booking, ManyToOne → Accommodation, ManyToOne → Supplier (optioneel)
 
 **Backend bestanden:**
 - Entity: `booking/entity/BookingLine.java`
@@ -1152,7 +1155,7 @@ erDiagram
     BOOKING ||--o{ TRAVELER : ""
     BOOKING ||--o{ BOOKING_LINE : ""
     BOOKING_LINE }o--|| ACCOMMODATION : ""
-    BOOKING_LINE }o--|| SUPPLIER : ""
+    BOOKING_LINE }o--o| SUPPLIER : ""
     BOOKING ||--o{ BOOKING_ACTIVITY : ""
     BOOKING_ACTIVITY }o--|| ACTIVITY : ""
     BOOKING ||--o{ DOCUMENT : ""

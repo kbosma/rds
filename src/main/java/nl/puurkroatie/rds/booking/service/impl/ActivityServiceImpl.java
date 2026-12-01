@@ -48,7 +48,7 @@ public class ActivityServiceImpl implements ActivityService {
         Activity existing = activityRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Activity not found with id: " + id));
         verifyOrganization(existing.getTenantOrganization());
-        Activity entity = activityMapper.toEntity(id, dto);
+        Activity entity = activityMapper.toEntity(id, dto, existing.isListed());
         Activity saved = activityRepository.save(entity);
         return activityMapper.toDto(saved);
     }
@@ -66,13 +66,31 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional(readOnly = true)
     public List<ActivityDto> findAll() {
         if (isAdmin()) {
-            return activityRepository.findAll().stream()
+            return activityRepository.findByListedTrue().stream()
                     .map(activityMapper::toDto)
                     .toList();
         }
-        return activityRepository.findByTenantOrganization(TenantContext.getOrganizationId()).stream()
+        return activityRepository.findByTenantOrganizationAndListedTrue(TenantContext.getOrganizationId()).stream()
                 .map(activityMapper::toDto)
                 .toList();
+    }
+
+    @Override
+    public ActivityDto createUnlisted(ActivityDto dto) {
+        Activity saved = activityRepository.save(Activity.unlisted(dto.getName().strip(), dto.getDescription(),
+                ActivityType.fromValue(dto.getActivityType())));
+        return activityMapper.toDto(saved);
+    }
+
+    @Override
+    public ActivityDto addToList(UUID id) {
+        Activity existing = activityRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Activity not found with id: " + id));
+        verifyOrganization(existing.getTenantOrganization());
+        if (existing.isListed()) {
+            return activityMapper.toDto(existing);
+        }
+        return activityMapper.toDto(activityRepository.save(existing.asListed()));
     }
 
     @Override

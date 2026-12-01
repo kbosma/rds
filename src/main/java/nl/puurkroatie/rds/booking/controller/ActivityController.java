@@ -49,6 +49,20 @@ public class ActivityController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /** Een losse activiteit voor één boeking. Mag wie een boeking aanmaakt of bewerkt. */
+    @PostMapping("/unlisted")
+    @PreAuthorize("hasAnyAuthority('BOOKING_CREATE', 'BOOKING_UPDATE')")
+    public ResponseEntity<ActivityDto> createUnlisted(@RequestBody @Valid ActivityDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(activityService.createUnlisted(dto));
+    }
+
+    /** Een losse activiteit opnemen in de lijst. Alleen wie activiteiten mag toevoegen. */
+    @PutMapping("/{id}/listed")
+    @PreAuthorize("hasAuthority('ACTIVITY_CREATE')")
+    public ResponseEntity<ActivityDto> addToList(@PathVariable UUID id) {
+        return ResponseEntity.ok(activityService.addToList(id));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('ACTIVITY_UPDATE')")
     public ResponseEntity<ActivityDto> update(@PathVariable UUID id, @RequestBody @Valid ActivityDto dto) {

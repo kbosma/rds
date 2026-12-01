@@ -36,10 +36,7 @@ public class SupplierServiceImpl implements SupplierService {
 
     @Override
     public SupplierDto create(SupplierDto dto) {
-        Supplier entity = new Supplier(
-                dto.getKey(),
-                dto.getName()
-        );
+        Supplier entity = new Supplier(null, dto.getKey(), dto.getName(), blankToNull(dto.getTelephone()));
         Supplier saved = supplierRepository.save(entity);
         return supplierMapper.toDto(saved);
     }
@@ -94,5 +91,9 @@ public class SupplierServiceImpl implements SupplierService {
         if (!isAdmin() && !organizationId.equals(TenantContext.getOrganizationId())) {
             throw new AccessDeniedException("Access denied: resource belongs to another organization");
         }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

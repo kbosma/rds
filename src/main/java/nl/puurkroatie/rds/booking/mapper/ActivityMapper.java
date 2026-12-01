@@ -23,7 +23,8 @@ public interface ActivityMapper {
     @Mapping(target = "activityType", expression = "java(nl.puurkroatie.rds.booking.entity.ActivityType.fromValue(dto.getActivityType()))")
     Activity toEntity(ActivityDto dto);
 
-    default Activity toEntity(UUID id, ActivityDto dto) {
-        return new Activity(id, dto.getName(), dto.getDescription(), ActivityType.fromValue(dto.getActivityType()));
+    /** Bijgewerkte activiteit; of ze in de lijst staat, verandert hier niet (zie ActivityService.addToList). */
+    default Activity toEntity(UUID id, ActivityDto dto, boolean listed) {
+        return new Activity(id, dto.getName(), dto.getDescription(), ActivityType.fromValue(dto.getActivityType()), listed);
     }
 }

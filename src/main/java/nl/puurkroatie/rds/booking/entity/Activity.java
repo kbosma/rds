@@ -36,6 +36,10 @@ public class Activity {
     @Column(name = "activity_type", nullable = false)
     private ActivityType activityType;
 
+    /** In de vaste lijst Activiteiten (true), of een losse activiteit voor één boeking (false). */
+    @Column(name = "listed", nullable = false)
+    private boolean listed = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -59,6 +63,25 @@ public class Activity {
         this.name = name;
         this.description = description;
         this.activityType = activityType;
+    }
+
+    public Activity(UUID activityId, String name, String description, ActivityType activityType, boolean listed) {
+        this(activityId, name, description, activityType);
+        this.listed = listed;
+    }
+
+    /** Een losse activiteit: alleen voor één boeking, niet in de lijst. */
+    public static Activity unlisted(String name, String description, ActivityType activityType) {
+        return new Activity(null, name, description, activityType, false);
+    }
+
+    /** Deze (losse) activiteit, opgenomen in de lijst; aanmaakgegevens en organisatie blijven. */
+    public Activity asListed() {
+        Activity listedCopy = new Activity(activityId, name, description, activityType, true);
+        listedCopy.createdAt = createdAt;
+        listedCopy.createdBy = createdBy;
+        listedCopy.tenantOrganization = tenantOrganization;
+        return listedCopy;
     }
 
     @Default
@@ -87,6 +110,10 @@ public class Activity {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isListed() {
+        return listed;
     }
 
     public String getDescription() {

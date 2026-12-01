@@ -8,6 +8,9 @@ import nl.puurkroatie.rds.booking.entity.Booker;
 import nl.puurkroatie.rds.booking.entity.BookerStatus;
 import nl.puurkroatie.rds.booking.entity.Booking;
 import nl.puurkroatie.rds.booking.entity.BookingStatus;
+import nl.puurkroatie.rds.docgen.context.BookingLineContext;
+import nl.puurkroatie.rds.booking.entity.BookingLine;
+import nl.puurkroatie.rds.booking.entity.Accommodation;
 import nl.puurkroatie.rds.booking.entity.DietaryRequirement;
 import nl.puurkroatie.rds.booking.entity.Traveler;
 import nl.puurkroatie.rds.booking.repository.AccommodationAddressRepository;
@@ -26,6 +29,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -208,5 +213,30 @@ class BookingContextServiceImplTest {
         assertEquals("", travelers.get(1).getDiets());
         assertEquals("", travelers.get(1).getAllergies());
         assertEquals("", travelers.get(1).getDietaryNotes());
+    }
+
+    // Losse accommodatie zonder code en zonder leverancier: lege tekst in de template, geen fout
+    @Test
+    void forBooking_lineWithUnlistedAccommodationAndNoSupplier_givesEmptyFields() {
+        Booking booking = mock(Booking.class);
+        BookingLine line = new BookingLine(booking, Accommodation.unlisted(null, "Villa Mare"), null,
+                LocalDate.of(2027, 5, 1), LocalDate.of(2027, 5, 4), new BigDecimal("450"));
+        when(booking.getTenantOrganization()).thenReturn(ORG);
+        when(booking.getBooker()).thenReturn(null);
+        when(booking.getTravelers()).thenReturn(List.of());
+        when(booking.getBookingLines()).thenReturn(List.of(line));
+        when(booking.getBookingActivities()).thenReturn(List.of());
+        when(booking.getBookingStatus()).thenReturn(BookingStatus.BOEKING);
+        when(bookingRepository.findByIdWithBookerAndTravelers(BOOKING_ID)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdWithBookingLines(BOOKING_ID)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdWithBookingActivities(BOOKING_ID)).thenReturn(Optional.of(booking));
+
+        BookingLineContext context = service.forBooking(BOOKING_ID).getBookingLines().get(0);
+
+        assertEquals("Villa Mare", context.getAccommodation().getName());
+        assertEquals("", context.getAccommodation().getKey());
+        assertEquals("", context.getSupplier().getName());
+        assertEquals("", context.getSupplier().getTelephone());
+        assertTrue(context.getSupplier().getAddresses().isEmpty());
     }
 }

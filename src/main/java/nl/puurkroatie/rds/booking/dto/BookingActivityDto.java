@@ -35,6 +35,8 @@ public class BookingActivityDto {
     private LocalDateTime modifiedAt;
     private UUID modifiedBy;
     private UUID tenantOrganization;
+    /** Alleen-lezen: staat de activiteit van deze regel in de lijst? */
+    private Boolean activityListed;
 
     @Default
     public BookingActivityDto(UUID bookingActivityId, UUID bookingId, UUID activityId,
@@ -43,7 +45,7 @@ public class BookingActivityDto {
                               String meetingPoint, BigDecimal totalPrice,
                               LocalDateTime createdAt, UUID createdBy,
                               LocalDateTime modifiedAt, UUID modifiedBy,
-                              UUID tenantOrganization) {
+                              UUID tenantOrganization, Boolean activityListed) {
         this.bookingActivityId = bookingActivityId;
         this.bookingId = bookingId;
         this.activityId = activityId;
@@ -59,6 +61,7 @@ public class BookingActivityDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.tenantOrganization = tenantOrganization;
+        this.activityListed = activityListed;
     }
 
     @JsonCreator
@@ -142,5 +145,9 @@ public class BookingActivityDto {
 
     public UUID getTenantOrganization() {
         return tenantOrganization;
+    }
+
+    public Boolean getActivityListed() {
+        return activityListed;
     }
 }

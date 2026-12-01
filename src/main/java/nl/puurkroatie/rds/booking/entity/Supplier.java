@@ -30,6 +30,9 @@ public class Supplier {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Column(name = "telephone")
+    private String telephone;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -52,6 +55,11 @@ public class Supplier {
         this.supplierId = supplierId;
         this.key = key;
         this.name = name;
+    }
+
+    public Supplier(UUID supplierId, String key, String name, String telephone) {
+        this(supplierId, key, name);
+        this.telephone = telephone;
     }
 
     @Default
@@ -83,6 +91,10 @@ public class Supplier {
 
     public String getName() {
         return name;
+    }
+
+    public String getTelephone() {
+        return telephone;
     }
 
     public LocalDateTime getCreatedAt() {

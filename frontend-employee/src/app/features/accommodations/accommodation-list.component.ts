@@ -246,7 +246,7 @@ export class AccommodationListComponent implements OnInit {
       this.filtered.set(
         this.allViews().filter(v =>
           v.accommodation.name.toLowerCase().includes(value)
-          || v.accommodation.key.toLowerCase().includes(value)
+          || (v.accommodation.key ?? '').toLowerCase().includes(value)
           || (v.supplierName?.toLowerCase().includes(value) ?? false)
         )
       );

@@ -22,11 +22,13 @@ public class ActivityDto {
     private LocalDateTime modifiedAt;
     private UUID modifiedBy;
     private UUID tenantOrganization;
+    /** Alleen-lezen: in de lijst Activiteiten (true) of een losse activiteit (false). */
+    private Boolean listed;
 
     @Default
     public ActivityDto(UUID activityId, String name, String description, String activityType,
                        LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt,
-                       UUID modifiedBy, UUID tenantOrganization) {
+                       UUID modifiedBy, UUID tenantOrganization, Boolean listed) {
         this.activityId = activityId;
         this.name = name;
         this.description = description;
@@ -36,6 +38,7 @@ public class ActivityDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.tenantOrganization = tenantOrganization;
+        this.listed = listed;
     }
 
     @JsonCreator
@@ -86,5 +89,9 @@ public class ActivityDto {
 
     public UUID getTenantOrganization() {
         return tenantOrganization;
+    }
+
+    public Boolean getListed() {
+        return listed;
     }
 }
