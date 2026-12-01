@@ -1,5 +1,7 @@
 {
   "common": {
+    "cancel": "Cancel",
+    "save": "Save",
     "back": "Back",
     "close": "Close"
   },
@@ -27,7 +29,44 @@
     "verify": "Verify",
     "invalidCode": "Invalid or expired verification code"
   },
+  "dietary": {
+    "diets": "Diet",
+    "allergies": "Allergy or intolerance",
+    "notes": "Notes",
+    "notesPlaceholder": "E.g. severe nut allergy, carries an EpiPen",
+    "vegetarisch": "Vegetarian",
+    "veganistisch": "Vegan",
+    "pescotarisch": "Pescatarian",
+    "halal": "Halal",
+    "koosjer": "Kosher",
+    "gluten": "Gluten",
+    "lactose": "Lactose",
+    "noten": "Tree nuts",
+    "pinda": "Peanuts",
+    "schaaldieren": "Crustaceans",
+    "weekdieren": "Molluscs",
+    "vis": "Fish",
+    "ei": "Egg",
+    "soja": "Soy",
+    "selderij": "Celery",
+    "mosterd": "Mustard",
+    "sesam": "Sesame",
+    "sulfiet": "Sulphites",
+    "lupine": "Lupin"
+  },
   "dashboard": {
+    "dietary": {
+      "title": "Dietary requirements",
+      "empty": "No travellers are known yet.",
+      "none": "No dietary requirements given",
+      "edit": "Change",
+      "until": "You can change this until {{date}}.",
+      "open": "You can change this at any time.",
+      "closed": "Changes are no longer possible; please contact us if anything changes.",
+      "dialogTitle": "Dietary requirements of {{name}}",
+      "privacy": "This lets accommodations and activities take diets and allergies into account. We only share it with the suppliers involved and delete it after the trip. Filling this in is optional.",
+      "saveError": "Saving failed. Please try again."
+    },
     "loading": "Loading your booking",
     "heroError": "Your booking details couldn't be loaded.",
     "cardError": "This section couldn't be loaded.",

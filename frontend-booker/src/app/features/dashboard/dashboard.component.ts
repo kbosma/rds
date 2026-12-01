@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, effect, inject } from '@ang
 import { PortalStore } from '../../core/portal/portal.store';
 import { applyTheme } from '../../core/portal/apply-theme';
 import { ActivitiesComponent } from './activities.component';
+import { DietaryCardComponent } from './dietary-card.component';
 import { MessagesCardComponent } from './messages-card.component';
 import { NextUpComponent } from './next-up.component';
 import { PaymentAlertComponent } from './payment-alert.component';
@@ -25,7 +26,7 @@ import { TripTimelineComponent } from './trip-timeline.component';
   providers: [PortalStore],
   imports: [
     TripHeroComponent, PaymentAlertComponent, NextUpComponent, TripTimelineComponent,
-    PaymentsCardComponent, StaysComponent, ActivitiesComponent, MessagesCardComponent,
+    PaymentsCardComponent, StaysComponent, ActivitiesComponent, DietaryCardComponent, MessagesCardComponent,
   ],
   template: `
     <div class="grid">
@@ -35,6 +36,7 @@ import { TripTimelineComponent } from './trip-timeline.component';
         <app-trip-timeline class="timeline" />
         <app-stays class="stays" />
         <app-activities class="activities" />
+        <app-dietary-card class="dietary" />
       </div>
       <div class="col side">
         <app-next-up class="next" />
@@ -51,7 +53,7 @@ import { TripTimelineComponent } from './trip-timeline.component';
     .grid {
       display: grid; gap: 12px; font-size: 14px; line-height: 1.45;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: "hero" "alert" "next" "timeline" "payments" "stays" "activities" "messages";
+      grid-template-areas: "hero" "alert" "next" "timeline" "payments" "stays" "activities" "dietary" "messages";
     }
     .hero { grid-area: hero; }
     .alert { grid-area: alert; }
@@ -60,13 +62,14 @@ import { TripTimelineComponent } from './trip-timeline.component';
     .payments { grid-area: payments; scroll-margin-top: 72px; }
     .stays { grid-area: stays; }
     .activities { grid-area: activities; }
+    .dietary { grid-area: dietary; }
     .messages { grid-area: messages; }
 
     @container page (min-width: 600px) {
       .grid {
         gap: 16px; font-size: 15px;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-areas: "hero hero" "next payments" "timeline timeline" "stays activities" "messages messages";
+        grid-template-areas: "hero hero" "next payments" "timeline timeline" "stays activities" "dietary dietary" "messages messages";
       }
       .alert { display: none; }
     }

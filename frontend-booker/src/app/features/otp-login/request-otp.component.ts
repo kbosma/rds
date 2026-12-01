@@ -8,12 +8,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BookerAuthService } from '../../core/auth/booker-auth.service';
-import { LOGIN_FORM_FIELDS, LoginShellComponent } from './login-shell.component';
+import { LoginShellComponent } from './login-shell.component';
+import { FORM_FIELDS } from '../../shared/form-fields';
 
 @Component({
   selector: 'app-request-otp',
   standalone: true,
-  providers: [LOGIN_FORM_FIELDS],
+  providers: [FORM_FIELDS],
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,

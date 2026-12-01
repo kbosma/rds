@@ -11,6 +11,7 @@ import nl.puurkroatie.rds.booking.entity.Traveler;
 import nl.puurkroatie.rds.booking.mapper.TravelerMapper;
 import nl.puurkroatie.rds.booking.repository.BookingRepository;
 import nl.puurkroatie.rds.booking.repository.TravelerRepository;
+import nl.puurkroatie.rds.booking.service.DietaryInput;
 import nl.puurkroatie.rds.booking.service.TravelerService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -109,8 +109,8 @@ public class TravelerServiceImpl implements TravelerService {
     private Traveler toEntity(TravelerDto dto) {
         Booking booking = resolveBooking(dto.getBookingId());
         Gender gender = dto.getGender() != null ? Gender.fromValue(dto.getGender()) : null;
-        Set<DietaryRequirement> requirements = parseRequirements(dto.getDietaryRequirements());
-        String notes = normalizeNotes(dto.getDietaryNotes());
+        Set<DietaryRequirement> requirements = DietaryInput.requirements(dto.getDietaryRequirements());
+        String notes = DietaryInput.notes(dto.getDietaryNotes());
         boolean filledIn = !requirements.isEmpty() || notes != null;
         return new Traveler(
                 null,
@@ -135,8 +135,8 @@ public class TravelerServiceImpl implements TravelerService {
     private Traveler toEntity(UUID id, TravelerDto dto, Traveler existing) {
         Booking booking = resolveBooking(dto.getBookingId());
         Gender gender = dto.getGender() != null ? Gender.fromValue(dto.getGender()) : null;
-        Set<DietaryRequirement> requirements = parseRequirements(dto.getDietaryRequirements());
-        String notes = normalizeNotes(dto.getDietaryNotes());
+        Set<DietaryRequirement> requirements = DietaryInput.requirements(dto.getDietaryRequirements());
+        String notes = DietaryInput.notes(dto.getDietaryNotes());
         boolean changed = !requirements.equals(existing.getDietaryRequirements())
                 || !Objects.equals(notes, existing.getDietaryNotes());
         return new Traveler(
@@ -153,19 +153,5 @@ public class TravelerServiceImpl implements TravelerService {
                 changed ? LocalDateTime.now(clock) : existing.getDietaryModifiedAt(),
                 changed ? DietarySource.EMPLOYEE : existing.getDietaryModifiedBy()
         ).withCreationOf(existing);
-    }
-
-    /** Tekstwaarden naar de vaste lijst; een onbekende waarde geeft een 400 (via EnumValues). */
-    private static Set<DietaryRequirement> parseRequirements(List<String> values) {
-        Set<DietaryRequirement> result = EnumSet.noneOf(DietaryRequirement.class);
-        if (values != null) {
-            values.forEach(value -> result.add(DietaryRequirement.fromValue(value)));
-        }
-        return result;
-    }
-
-    /** Lege toelichting = geen toelichting. */
-    private static String normalizeNotes(String notes) {
-        return notes == null || notes.isBlank() ? null : notes.strip();
     }
 }

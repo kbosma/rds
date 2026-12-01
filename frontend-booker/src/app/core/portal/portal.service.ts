@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
   PaymentCreateResponse,
+  PortalDietary,
+  PortalDietaryUpdate,
   PortalActivity,
   PortalDocument,
   PortalMessage,
@@ -52,6 +54,15 @@ export class PortalService {
 
   downloadDocument(documentId: string) {
     return this.http.get(`${this.base}/documents/${documentId}/content`, { responseType: 'blob' });
+  }
+
+  /** De reizigers met hun dieetwensen, en tot wanneer de boeker ze mag wijzigen. */
+  getDietary() {
+    return this.http.get<PortalDietary>(`${this.base}/travelers`);
+  }
+
+  updateDietary(travelerId: string, update: PortalDietaryUpdate) {
+    return this.http.put<PortalDietary>(`${this.base}/travelers/${travelerId}/dietary`, update);
   }
 
   initiatePayment(molliePaymentId: string) {

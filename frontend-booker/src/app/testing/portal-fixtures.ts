@@ -4,7 +4,7 @@ import { PortalService } from '../core/portal/portal.service';
 import { PORTAL_NOW, PORTAL_REDIRECT, PORTAL_SAVE_FILE } from '../core/portal/portal.tokens';
 import { PortalStore } from '../core/portal/portal.store';
 import {
-  PortalActivity, PortalDocument, PortalMessage, PortalMessageContent, PortalOverview, PortalPayment, PortalPaymentStatus,
+  PortalActivity, PortalDietary, PortalDocument, PortalMessage, PortalMessageContent, PortalOverview, PortalPayment, PortalPaymentStatus,
   PortalStay,
 } from '../shared/models/portal.models';
 
@@ -58,10 +58,20 @@ export const MESSAGE_CONTENT: PortalMessageContent = { ...MESSAGES[0], bodyHtml:
 export type PortalServiceSpy = jasmine.SpyObj<PortalService>;
 
 /** Een PortalService waarvan elke aanroep standaard de vaste gegevens hierboven oplevert. */
+/** Dieetwensen: Klaas heeft een notenallergie, Marieke niets. Wijzigen kan tot en met 27 mei 2027. */
+export const DIETARY: PortalDietary = {
+  lastChangeDate: '2027-05-27',
+  changeable: true,
+  travelers: [
+    { travelerId: 't1', firstname: 'Klaas', prefix: null, lastname: 'Jansen', dietaryRequirements: ['vegetarisch', 'noten'], dietaryNotes: 'epipen mee' },
+    { travelerId: 't2', firstname: 'Marieke', prefix: 'de', lastname: 'Boer', dietaryRequirements: [], dietaryNotes: null },
+  ],
+};
+
 export function portalServiceSpy(): PortalServiceSpy {
   const spy = jasmine.createSpyObj<PortalService>('PortalService', [
     'getOverview', 'getStays', 'getActivities', 'getPayments', 'getPaymentStatuses', 'getDocuments',
-    'getMessages', 'getMessage', 'downloadDocument', 'initiatePayment',
+    'getMessages', 'getMessage', 'downloadDocument', 'initiatePayment', 'getDietary', 'updateDietary',
   ]);
   spy.getOverview.and.returnValue(of(OVERVIEW));
   spy.getStays.and.returnValue(of(STAYS));
@@ -72,6 +82,8 @@ export function portalServiceSpy(): PortalServiceSpy {
   spy.getMessages.and.returnValue(of(MESSAGES));
   spy.getMessage.and.returnValue(of(MESSAGE_CONTENT));
   spy.downloadDocument.and.returnValue(of(new Blob(['pdf'])));
+  spy.getDietary.and.returnValue(of(DIETARY));
+  spy.updateDietary.and.returnValue(of(DIETARY));
   spy.initiatePayment.and.returnValue(of({ id: 'tr_1', status: 'open', _links: { checkout: { href: 'https://mollie.test/pay' } } }));
   return spy;
 }
