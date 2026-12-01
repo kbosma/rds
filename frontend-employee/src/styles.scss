@@ -378,7 +378,11 @@ $act-colors: (
 /* Een label in de rand (floatLabel="always", zie DIALOG_FORM_FIELDS) steekt ~8px boven het veld uit; zonder extra ruimte valt een
    foutmelding van de rij erboven over dat label heen. */
 .form-section .row + .row,
-.mat-mdc-dialog-content .row + .row { margin-top: 8px; }
+.mat-mdc-dialog-content .row + .row,
+.detail-card .row + .row,
+.detail-card .mat-mdc-card-content > .mat-mdc-form-field + .mat-mdc-form-field,
+.detail-card .mat-mdc-card-content > .row + .mat-mdc-form-field,
+.detail-card .mat-mdc-card-content > .mat-mdc-form-field + .row { margin-top: 8px; }
 .form-section-title {
   display: flex;
   align-items: center;

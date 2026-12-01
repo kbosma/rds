@@ -25,6 +25,7 @@ public class OrganizationSettings {
     public static final int DEFAULT_DEPOSIT_PERCENTAGE = 30;
     public static final int DEFAULT_DEPOSIT_WEEKS_BEFORE_DEPARTURE = 12;
     public static final int DEFAULT_BALANCE_WEEKS_BEFORE_DEPARTURE = 6;
+    public static final int DEFAULT_DIETARY_CHANGE_DAYS_BEFORE_DEPARTURE = 14;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -56,6 +57,10 @@ public class OrganizationSettings {
     @Column(name = "payment_email_template_id")
     private UUID paymentEmailTemplateId;
 
+    /** De boeker kan zijn dieetwensen wijzigen tot zoveel dagen vóór vertrek (0 = tot en met de dag ervoor). */
+    @Column(name = "dietary_change_days_before_departure", nullable = false)
+    private int dietaryChangeDaysBeforeDeparture;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -73,7 +78,7 @@ public class OrganizationSettings {
 
     public OrganizationSettings(UUID tenantOrganization, UUID quoteDocumentTemplateId, UUID quoteEmailTemplateId,
                                 int depositPercentage, int depositWeeksBeforeDeparture, int balanceWeeksBeforeDeparture,
-                                UUID paymentEmailTemplateId) {
+                                UUID paymentEmailTemplateId, int dietaryChangeDaysBeforeDeparture) {
         this.tenantOrganization = tenantOrganization;
         this.quoteDocumentTemplateId = quoteDocumentTemplateId;
         this.quoteEmailTemplateId = quoteEmailTemplateId;
@@ -81,19 +86,21 @@ public class OrganizationSettings {
         this.depositWeeksBeforeDeparture = depositWeeksBeforeDeparture;
         this.balanceWeeksBeforeDeparture = balanceWeeksBeforeDeparture;
         this.paymentEmailTemplateId = paymentEmailTemplateId;
+        this.dietaryChangeDaysBeforeDeparture = dietaryChangeDaysBeforeDeparture;
     }
 
     /** De instellingen van een organisatie die nog niets heeft opgeslagen (niet bewaard). */
     public static OrganizationSettings defaults(UUID tenantOrganization) {
         return new OrganizationSettings(tenantOrganization, null, null, DEFAULT_DEPOSIT_PERCENTAGE,
-                DEFAULT_DEPOSIT_WEEKS_BEFORE_DEPARTURE, DEFAULT_BALANCE_WEEKS_BEFORE_DEPARTURE, null);
+                DEFAULT_DEPOSIT_WEEKS_BEFORE_DEPARTURE, DEFAULT_BALANCE_WEEKS_BEFORE_DEPARTURE, null,
+                DEFAULT_DIETARY_CHANGE_DAYS_BEFORE_DEPARTURE);
     }
 
     /** Bijgewerkte instellingen: id en aanmaakgegevens blijven, de keuzes komen uit {@code choices}. */
     public OrganizationSettings withChoicesOf(OrganizationSettings choices) {
         OrganizationSettings updated = new OrganizationSettings(tenantOrganization, choices.quoteDocumentTemplateId,
                 choices.quoteEmailTemplateId, choices.depositPercentage, choices.depositWeeksBeforeDeparture,
-                choices.balanceWeeksBeforeDeparture, choices.paymentEmailTemplateId);
+                choices.balanceWeeksBeforeDeparture, choices.paymentEmailTemplateId, choices.dietaryChangeDaysBeforeDeparture);
         updated.organizationSettingsId = organizationSettingsId;
         updated.createdAt = createdAt;
         updated.createdBy = createdBy;
@@ -142,6 +149,10 @@ public class OrganizationSettings {
 
     public UUID getPaymentEmailTemplateId() {
         return paymentEmailTemplateId;
+    }
+
+    public int getDietaryChangeDaysBeforeDeparture() {
+        return dietaryChangeDaysBeforeDeparture;
     }
 
     public LocalDateTime getCreatedAt() {

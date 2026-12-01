@@ -21,7 +21,7 @@ describe('OrganizationSettingsComponent', () => {
   const settings: OrganizationSettings = {
     tenantOrganization: 'o-1', quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: null,
     depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
-    modifiedAt: null, modifiedBy: null,
+    dietaryChangeDaysBeforeDeparture: 21, modifiedAt: null, modifiedBy: null,
   };
   const documentTemplates = [{ documentTemplateId: 'dt-1', name: 'Offerte' }, { documentTemplateId: 'dt-2', name: 'Voucher' }] as DocumentTemplate[];
   const emailTemplates = [{ emailTemplateId: 'et-1', name: 'Offertemail' }] as EmailTemplate[];
@@ -64,6 +64,7 @@ describe('OrganizationSettingsComponent', () => {
     expect(component.form.getRawValue()).toEqual({
       quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: null,
       depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
+      dietaryChangeDaysBeforeDeparture: 21,
     });
   }));
 
@@ -78,9 +79,23 @@ describe('OrganizationSettingsComponent', () => {
     expect(settingsSpy.updateMine).toHaveBeenCalledWith({
       quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: 'et-1',
       depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
+      dietaryChangeDaysBeforeDeparture: 21,
     });
     expect(component.form.pristine).toBeTrue();
     expect(component.modifiedAt()).toBe('2026-11-11T10:00:00');
+  }));
+
+  it('toont de termijn voor dieetwensen en weigert een waarde buiten 0-365', fakeAsync(() => {
+    setup(['ORGANIZATION_SETTINGS_READ', 'ORGANIZATION_SETTINGS_UPDATE']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect((el.querySelector('.dietary-change-days') as HTMLInputElement).value).toBe('21');
+
+    for (const invalid of [-1, 366]) {
+      component.form.patchValue({ dietaryChangeDaysBeforeDeparture: invalid });
+      expect(component.form.controls.dietaryChangeDaysBeforeDeparture.invalid).withContext(String(invalid)).toBeTrue();
+    }
+    component.form.patchValue({ dietaryChangeDaysBeforeDeparture: 0 });
+    expect(component.form.controls.dietaryChangeDaysBeforeDeparture.valid).toBeTrue();
   }));
 
   it('weigert een voorschot dat niet eerder vervalt dan het restant', fakeAsync(() => {

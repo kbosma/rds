@@ -65,7 +65,41 @@ class OrganizationSettingsControllerTest extends AbstractBookingControllerTest {
                 .andExpect(jsonPath("$.depositPercentage").value(30))
                 .andExpect(jsonPath("$.depositWeeksBeforeDeparture").value(12))
                 .andExpect(jsonPath("$.balanceWeeksBeforeDeparture").value(6))
-                .andExpect(jsonPath("$.paymentEmailTemplateId").isEmpty());
+                .andExpect(jsonPath("$.paymentEmailTemplateId").isEmpty())
+                .andExpect(jsonPath("$.dietaryChangeDaysBeforeDeparture").value(14));
+    }
+
+    @Test
+    void manager_savesTheDietaryChangeDays_andKeepsThemWhenOmitted() throws Exception {
+        String token = managerToken();
+        Map<String, Object> fields = new java.util.HashMap<>();
+        fields.put("depositPercentage", 30);
+        fields.put("depositWeeksBeforeDeparture", 12);
+        fields.put("balanceWeeksBeforeDeparture", 6);
+        fields.put("dietaryChangeDaysBeforeDeparture", 21);
+        mockMvc.perform(put(MINE).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(fields)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietaryChangeDaysBeforeDeparture").value(21));
+
+        // een client die het veld (nog) niet kent, overschrijft de waarde niet
+        fields.remove("dietaryChangeDaysBeforeDeparture");
+        mockMvc.perform(put(MINE).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(fields)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietaryChangeDaysBeforeDeparture").value(21));
+    }
+
+    @Test
+    void manager_invalidDietaryChangeDays_returns400() throws Exception {
+        String token = managerToken();
+        for (int invalid : new int[] {-1, 366}) {
+            Map<String, Object> fields = Map.of("depositPercentage", 30, "depositWeeksBeforeDeparture", 12,
+                    "balanceWeeksBeforeDeparture", 6, "dietaryChangeDaysBeforeDeparture", invalid);
+            mockMvc.perform(put(MINE).header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(fields)))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     @Test

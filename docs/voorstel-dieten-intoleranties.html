@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel: diëten en intoleranties per reiziger</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1d2b36; --muted: #5b6b77; --line: #b9c6cf; --head-bg: #0e8f8a; --head-text: #ffffff;
+    --row-alt: #eef5f5; --row-first: #f6f9fa; --code-bg: #eef2f4; --accent: #0e8f8a; --callout: #fff7e0; --callout-line: #e0a100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12181d; --text: #e3e9ed; --muted: #9fb0bb; --line: #3a4a55; --head-bg: #0b6f6b; --head-text: #ffffff;
+      --row-alt: #1f2b33; --row-first: #182129; --code-bg: #24313a; --accent: #4cc3bd; --callout: #2a2414; --callout-line: #e0a100;
+    }
+  }
+  body { background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    max-width: 1100px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 2rem; margin: .2em 0 .4em; }
+  h2 { font-size: 1.45rem; margin: 2.2em 0 .6em; padding-bottom: .25em; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 1.15rem; margin: 1.8em 0 .5em; }
+  a { color: var(--accent); }
+  code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; font-size: .88em; }
+  .tablewrap { overflow-x: auto; margin: 1em 0 1.4em; }
+  table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+  th, td { border: 1px solid var(--line); padding: .55em .75em; text-align: left; vertical-align: top; }
+  thead th { background: var(--head-bg); color: var(--head-text); font-weight: 700; border-color: var(--head-bg);
+    position: sticky; top: 0; }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  tbody th[scope="row"] { font-weight: 600; background: var(--row-first); white-space: nowrap; }
+  tbody tr:nth-child(even) th[scope="row"] { background: var(--row-alt); }
+  tbody tr:hover td, tbody tr:hover th { background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+  .callout { background: var(--callout); border-left: 5px solid var(--callout-line); padding: .8em 1em; border-radius: 4px; margin: 1em 0; }
+  .toc { border: 1px solid var(--line); border-radius: 8px; padding: .8em 1.2em; margin: 1.2em 0 0; }
+  .toc ul { margin: .4em 0 0; padding-left: 0; list-style: none; columns: 2; }
+  figure.diagram { margin: 1.2em 0; padding: 1em; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: #fff; }
+  figure.diagram pre.mermaid { margin: 0; text-align: center; }
+  pre.sketch { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1em; overflow-x: auto; font-size: .85rem; line-height: 1.45; }
+  li { margin: .15em 0; }
+  img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  @media (max-width: 700px) { .toc ul { columns: 1; } tbody th[scope="row"] { white-space: normal; } }
+  @media print { thead th { position: static; } body { max-width: none; } }
+</style>
+</head>
+<body>
+<h1>Voorstel: diëten en intoleranties per reiziger</h1>
+<p>Status: <strong>voorstel, nog niet gebouwd.</strong> Branch <code>boeker-dieten-intoleranties</code>. Alle keuzes zijn met de opdrachtgever afgestemd (§1 en §10); er zijn geen open vragen meer.</p>
+<p>Samengevat:</p>
+<ul><li><strong>Per reiziger</strong> leg je diëten en intoleranties/allergieën vast. De hoofdboeker telt mee als hij meereist (hij is dan zelf een reiziger, zie de feature <em>hoofdboeker als reiziger</em>).</li><li><strong>Vaste lijst plus toelichting.</strong> Je kiest uit een vaste lijst (bv. vegetarisch, glutenvrij, notenallergie) en kunt daarnaast een vrije toelichting geven.</li><li><strong>Medewerker én boeker</strong> kunnen het invullen: de medewerker in de medewerkersapp, de boeker zelf in het boekerportaal.</li><li><strong>Zichtbaar waar het ertoe doet:</strong> op de boekingspagina, als variabele in e-mail- en Word-templates (bv. voor de leverancier), en de medewerker krijgt een <strong>melding</strong> als de boeker iets wijzigt.</li><li><strong>Gezondheidsgegevens.</strong> Allergieën en intoleranties zijn bijzondere persoonsgegevens (AVG art. 9). Dat bepaalt wie ze ziet, hoe lang we ze bewaren en wat de boeker vooraf te lezen krijgt (§7).</li></ul>
+<p>Verwante documenten: <a href="domain.html">domain.md</a>, <a href="database-model.html">database-model.md</a>, <a href="bookerportal.html">bookerportal.md</a>, <a href="templates.html">templates.md</a>, <a href="security.html">security.md</a>.</p>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-1-besluiten">1. Besluiten</a></li><li><a href="#h-2-de-vaste-lijst">2. De vaste lijst</a></li><li><a href="#h-3-datamodel">3. Datamodel</a></li><li><a href="#h-4-backend">4. Backend</a></li><li><a href="#h-5-medewerkersapp">5. Medewerkersapp</a></li><li><a href="#h-6-boekerportaal">6. Boekerportaal</a></li><li><a href="#h-7-privacy-avg">7. Privacy (AVG)</a></li><li><a href="#h-8-templates-en-documenten">8. Templates en documenten</a></li><li><a href="#h-9-tests-en-documentatie">9. Tests en documentatie</a></li><li><a href="#h-10-besluiten-op-de-open-vragen">10. Besluiten op de open vragen</a></li><li><a href="#h-11-fasering">11. Fasering</a></li></ul></nav>
+<h2 id="h-1-besluiten">1. Besluiten</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Vraag</th><th>Besluit</th></tr></thead><tbody>
+<tr><th scope="row">Voor wie?</th><td>Per reiziger.</td></tr>
+<tr><th scope="row">Wie vult in?</th><td>Medewerker (medewerkersapp) en boeker (boekerportaal).</td></tr>
+<tr><th scope="row">Hoe?</th><td>Vaste lijst + vrije toelichting.</td></tr>
+<tr><th scope="row">Wat gebeurt ermee?</th><td>Tonen op de boekingspagina; beschikbaar in templates/documenten; melding bij een wijziging door de boeker.</td></tr>
+<tr><th scope="row">Lijst per organisatie?</th><td>Nee, vast in de code (§10.1).</td></tr>
+<tr><th scope="row">Tot wanneer wijzigt de boeker?</th><td>Tot een aantal dagen vóór vertrek; dat aantal stelt de organisatie in bij <em>Instellingen</em> (§10.2).</td></tr>
+<tr><th scope="row">Bewaren?</th><td>Wissen 30 dagen na terugkeer (§10.3).</td></tr>
+<tr><th scope="row">Melding bij wijziging door een collega?</th><td>Nee, alleen door de boeker (§10.4).</td></tr>
+<tr><th scope="row">Doorgeven aan leveranciers?</th><td>Via de templatevariabelen; geen apart overzicht (§10.5).</td></tr>
+</tbody></table></div>
+<h2 id="h-2-de-vaste-lijst">2. De vaste lijst</h2>
+<p>Twee groepen, omdat ze een ander gewicht hebben: een dieet is een voorkeur, een allergie kan gevaarlijk zijn. In de schermen staan allergieën daarom apart en in een waarschuwingskleur.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Groep</th><th>Waarden (code → label)</th></tr></thead><tbody>
+<tr><th scope="row">Dieet</th><td><code>VEGETARISCH</code> vegetarisch · <code>VEGANISTISCH</code> veganistisch · <code>PESCOTARISCH</code> pescotarisch · <code>HALAL</code> halal · <code>KOOSJER</code> koosjer</td></tr>
+<tr><th scope="row">Allergie of intolerantie</th><td><code>GLUTEN</code> gluten · <code>LACTOSE</code> lactose · <code>NOTEN</code> noten · <code>PINDA</code> pinda's · <code>SCHAALDIEREN</code> schaaldieren · <code>WEEKDIEREN</code> weekdieren · <code>VIS</code> vis · <code>EI</code> ei · <code>SOJA</code> soja · <code>SELDERIJ</code> selderij · <code>MOSTERD</code> mosterd · <code>SESAM</code> sesam · <code>SULFIET</code> sulfiet · <code>LUPINE</code> lupine</td></tr>
+</tbody></table></div>
+<p>De allergieën zijn de 14 allergenen die horeca in de EU verplicht moet kunnen melden (lactose staat er los naast als intolerantie). Zo sluit de lijst aan bij wat een hotel of restaurant zelf gebruikt.</p>
+<p>De lijst ligt <strong>vast in de code</strong> (een enum, zoals de boekingsstatus), met labels in <code>nl.json</code>/<code>en.json</code>. Alles wat er niet in staat, gaat in de toelichting.</p>
+<h2 id="h-3-datamodel">3. Datamodel</h2>
+<p>Nieuwe migratie (de eerstvolgende vrije, nu <code>V29</code>).</p>
+<pre class="sketch">-- Keuzes uit de vaste lijst: één rij per reiziger per keuze.
+CREATE TABLE traveler_dietary_requirement (
+    traveler_id UUID        NOT NULL REFERENCES traveler (traveler_id) ON DELETE CASCADE,
+    requirement VARCHAR(30) NOT NULL,
+    PRIMARY KEY (traveler_id, requirement),
+    CONSTRAINT traveler_dietary_requirement_check CHECK (requirement IN (
+        &#x27;VEGETARISCH&#x27;, &#x27;VEGANISTISCH&#x27;, &#x27;PESCOTARISCH&#x27;, &#x27;HALAL&#x27;, &#x27;KOOSJER&#x27;,
+        &#x27;GLUTEN&#x27;, &#x27;LACTOSE&#x27;, &#x27;NOTEN&#x27;, &#x27;PINDA&#x27;, &#x27;SCHAALDIEREN&#x27;, &#x27;WEEKDIEREN&#x27;, &#x27;VIS&#x27;, &#x27;EI&#x27;,
+        &#x27;SOJA&#x27;, &#x27;SELDERIJ&#x27;, &#x27;MOSTERD&#x27;, &#x27;SESAM&#x27;, &#x27;SULFIET&#x27;, &#x27;LUPINE&#x27;))
+);
+
+-- Vrije toelichting en wie het laatst iets aan de dieetwensen wijzigde (medewerker of boeker).
+ALTER TABLE traveler ADD COLUMN dietary_notes       VARCHAR(500);
+ALTER TABLE traveler ADD COLUMN dietary_modified_at TIMESTAMP;
+ALTER TABLE traveler ADD COLUMN dietary_modified_by VARCHAR(20)
+    CONSTRAINT traveler_dietary_modified_by_check CHECK (dietary_modified_by IN (&#x27;EMPLOYEE&#x27;, &#x27;BOOKER&#x27;));
+
+-- Tot hoeveel dagen vóór vertrek de boeker zijn dieetwensen mag wijzigen (instelbaar per organisatie).
+ALTER TABLE organization_settings ADD COLUMN dietary_change_days_before_departure INTEGER NOT NULL DEFAULT 14;
+ALTER TABLE organization_settings ADD CONSTRAINT organization_settings_dietary_days_check
+    CHECK (dietary_change_days_before_departure BETWEEN 0 AND 365);
+
+-- Nieuwe soort melding.
+ALTER TABLE notification DROP CONSTRAINT notification_kind_check;
+ALTER TABLE notification ADD CONSTRAINT notification_kind_check
+    CHECK (kind IN (&#x27;ALLES_BETAALD&#x27;, &#x27;OP_REIS&#x27;, &#x27;WEER_THUIS&#x27;, &#x27;TERUGBOEKING&#x27;, &#x27;DIEETWENSEN_GEWIJZIGD&#x27;));</pre>
+<ul><li><strong>Een koppeltabel, geen tekstveld met komma's:</strong> de database bewaakt de geldige waarden, en filteren ("welke reizigers hebben een notenallergie?") blijft eenvoudig.</li><li><strong>Geen eigen <code>tenant_organization</code>:</strong> de rijen horen bij een reiziger en gaan met hem mee (cascade). Tenant-filtering loopt via de reiziger, die al tenant-gebonden is.</li><li>In Java: <code>Traveler</code> krijgt een <code>@ElementCollection Set&lt;DietaryRequirement&gt;</code> en <code>dietaryNotes</code>. Geen setters: een methode <code>updateDietary(Set&lt;…&gt;, String notes, DietarySource source)</code> (immutable entities, zie CLAUDE.md).</li><li><strong><code>dietary_modified_by</code></strong> zegt alleen <em>wie</em> (medewerker of boeker), voor de melding en voor de tekst "laatst gewijzigd door de boeker op …". De gewone auditvelden (<code>modified_at/by</code>) blijven ongewijzigd in gebruik.</li></ul>
+<h2 id="h-4-backend">4. Backend</h2>
+<p><strong>Medewerkersapp</strong> – via de bestaande reizigers-API:</p>
+<ul><li><code>TravelerDto</code> krijgt <code>dietaryRequirements: string[]</code> en <code>dietaryNotes</code> (<code>@Size(max = 500)</code>).</li><li><code>PUT /api/travelers/{id}</code> slaat ze op met dezelfde authority als de rest van de reiziger. Geen nieuwe authority.</li></ul>
+<p><strong>Boekerportaal</strong> – nieuw, alleen voor de reizigers van de eigen boeking (<code>BookerContext</code>):</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Methode</th><th>Pad</th><th>Authority</th><th>Wat</th></tr></thead><tbody>
+<tr><th scope="row">GET</th><td><code>/api/booker-portal/travelers</code></td><td><code>BOOKER_PORTAL_READ</code></td><td>reizigers met voornaam, achternaam, keuzes en toelichting</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/booker-portal/travelers/{id}/dietary</code></td><td><code>BOOKER_PORTAL_UPDATE</code></td><td>keuzes en toelichting van één reiziger opslaan</td></tr>
+</tbody></table></div>
+<ul><li>Een reiziger van een andere boeking geeft <code>404</code> (niet <code>403</code>: niets prijsgeven).</li><li>Wijzigen kan tot <em>X</em> dagen vóór de vertrekdatum, met <em>X</em> uit de instellingen van de organisatie (<code>dietary_change_days_before_departure</code>, standaard 14; 0 = tot en met de dag vóór vertrek). Daarna <code>400</code> met een duidelijke melding. De overview-API geeft de uiterste wijzigdatum mee, zodat het portaal die kan tonen.</li><li>Zonder vertrekdatum (nog geen accommodaties of activiteiten) mag de boeker altijd wijzigen.</li><li>Business logic in een <code>BookerPortalTravelerService</code>, de controller blijft dun.</li></ul>
+<p><strong>Melding</strong> – bij elke wijziging door de <strong>boeker</strong> (niet door een medewerker):</p>
+<ul><li><code>NotificationKind.DIEETWENSEN_GEWIJZIGD</code>, titel "Dieetwensen gewijzigd door de boeker (BK-…)".</li><li>Staat er voor die boeking al een openstaande melding van deze soort, dan komt er geen tweede bij. Zo krijg je één melding als de boeker in één sessie drie reizigers aanpast.</li></ul>
+<h2 id="h-5-medewerkersapp">5. Medewerkersapp</h2>
+<ul><li><strong>Reiziger-dialog:</strong> een nieuwe sectie <em>Dieet en allergieën</em> onder de persoonsgegevens, in de bestaande opbouw (<code>.form-section</code>).<ul><li>Twee groepen keuzechips (dieet / allergie of intolerantie), allergieën in de waarschuwingskleur.</li><li>Een tekstveld <em>Toelichting</em> (max. 500 tekens, met teller).</li><li>Als de boeker het laatst iets wijzigde: de regel "Laatst gewijzigd door de boeker op 12 okt 2026".</li></ul></li><li><strong>Boekingspagina, kaart Reizigers:</strong> per reiziger kleine badges voor de keuzes (allergieën rood/oranje, met icoon), de toelichting als tooltip. Zo zie je in één oogopslag wie waar op moet letten.</li><li><strong>Meldingen:</strong> de nieuwe soort verschijnt in de bestaande meldingenlijst en op de boeking.</li><li><strong>Instellingen:</strong> bij <em>Instellingen</em> een veld <em>Dieetwensen wijzigen tot … dagen vóór vertrek</em> (0–365, standaard 14), naast de bestaande betalingstermijnen. Wijzigen met de bestaande authority <code>ORGANIZATION_SETTINGS_UPDATE</code>.</li></ul>
+<h2 id="h-6-boekerportaal">6. Boekerportaal</h2>
+<ul><li>Op het dashboard een kaart <strong>Reizigers en dieetwensen</strong>: per reiziger de keuzes en een knop <em>Wijzigen</em>.</li><li><em>Wijzigen</em> opent een dialog met dezelfde twee groepen keuzes en de toelichting, in de stijl van de inlogschermen (label in de rand, foutmeldingen onder het veld).</li><li>Boven het formulier een korte uitleg (§7): waarvoor we het gebruiken en met wie we het delen.</li><li>Op de kaart staat tot wanneer de boeker kan wijzigen ("U kunt dit wijzigen tot 1 juni 2027"). Daarna is de kaart alleen-lezen, met de tekst "Wijzigen kan niet meer; neem contact met ons op".</li></ul>
+<h2 id="h-7-privacy-avg">7. Privacy (AVG)</h2>
+<p>Allergieën en intoleranties zeggen iets over iemands gezondheid en zijn daarmee bijzondere persoonsgegevens. Voorstel:</p>
+<ul><li><strong>Doel en uitleg:</strong> in het portaal staat bij het formulier waarvoor we het gebruiken ("zodat accommodaties en activiteiten rekening met u kunnen houden") en dat we het delen met de betrokken leveranciers. Invullen is vrijwillig.</li><li><strong>Zo min mogelijk:</strong> alleen de vaste lijst en een korte toelichting; geen medische details vragen.</li><li><strong>Toegang:</strong> alleen wie de boeking mag zien (bestaande tenant-filtering en authorities). Het portaal toont alleen de reizigers van de eigen boeking.</li><li><strong>Bewaren:</strong> keuzes en toelichting worden 30 dagen na terugkeer gewist door de bestaande nachtelijke statusjob. De reiziger zelf blijft bestaan.</li><li><strong>Templates:</strong> de variabelen komen alleen in documenten die een medewerker bewust maakt of verstuurt.</li></ul>
+<div class="callout">Dit is een technisch voorstel, geen juridisch advies. De tekst voor de boeker en de bewaartermijn moeten worden<br>afgestemd met wie bij de organisatie over privacy gaat.</div>
+<h2 id="h-8-templates-en-documenten">8. Templates en documenten</h2>
+<p>In <code>booking.travelers</code> (e-mail- én Word-templates) krijgt elke reiziger drie velden erbij:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Variabele</th><th>Inhoud</th></tr></thead><tbody>
+<tr><th scope="row"><code>t.diets</code></th><td>dieet-labels, met komma's, bv. "vegetarisch"</td></tr>
+<tr><th scope="row"><code>t.allergies</code></th><td>allergie-labels, met komma's, bv. "gluten, noten"</td></tr>
+<tr><th scope="row"><code>t.dietaryNotes</code></th><td>de toelichting</td></tr>
+</tbody></table></div>
+<ul><li>In de editor verschijnen ze in de variabelenlijst en in de herhaalde tabel <em>reizigers</em>.</li><li>Leeg is leeg (geen "—"), zodat een kolom in een tabel netjes blijft.</li><li>Backend: <code>TravelerContext</code> uitbreiden; labels in de taal van de organisatie.</li></ul>
+<h2 id="h-9-tests-en-documentatie">9. Tests en documentatie</h2>
+<ul><li><strong>Backend (JUnit/Mockito):</strong><ul><li>opslaan en valideren (onbekende waarde → <code>400</code>, toelichting te lang → <code>400</code>);</li><li>portaal alleen eigen reizigers (<code>404</code> op andermans reiziger);</li><li>niet meer wijzigen na de ingestelde termijn (grensgevallen: precies op de dag, 0 dagen, geen vertrekdatum);</li><li>wissen 30 dagen na terugkeer;</li><li>melding alleen bij wijziging door de boeker, en geen dubbele open melding;</li><li>templatevariabelen gevuld en leeg.</li></ul></li><li><strong>Frontend (Jasmine):</strong> reiziger-dialog (keuzes en toelichting heen en terug), badges op de boekingspagina, portaalkaart en -dialog (opslaan, alleen-lezen na vertrek).</li><li><strong>Docs:</strong> <code>domain.md</code>, <code>database-model.md</code>, <code>bookerportal.md</code>, <code>templates.md</code>, <code>handleiding.md</code> en de gebruikershandleiding.</li></ul>
+<h2 id="h-10-besluiten-op-de-open-vragen">10. Besluiten op de open vragen</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Vraag</th><th>Besluit</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>Lijst per organisatie?</td><td><strong>Nee</strong>, vast in de code. Een eigen lijst kan later, maar maakt templates en filteren ingewikkelder.</td></tr>
+<tr><th scope="row">2</th><td>Tot wanneer mag de boeker wijzigen?</td><td><strong>Tot X dagen vóór vertrek; X is instelbaar</strong> bij <em>Instellingen</em> (standaard 14).</td></tr>
+<tr><th scope="row">3</th><td>Bewaartermijn?</td><td><strong>30 dagen na terugkeer</strong> automatisch wissen. De reiziger blijft bestaan.</td></tr>
+<tr><th scope="row">4</th><td>Melding ook bij wijziging door een collega?</td><td><strong>Nee</strong>, alleen bij een wijziging door de boeker.</td></tr>
+<tr><th scope="row">5</th><td>Doorsturen naar leveranciers?</td><td><strong>De templatevariabelen volstaan</strong>; geen apart overzicht per accommodatie of activiteit.</td></tr>
+</tbody></table></div>
+<h2 id="h-11-fasering">11. Fasering</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Fase</th><th>Inhoud</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>Migratie, backend medewerkersapp, reiziger-dialog, badges op de boekingspagina en de instelling <em>X dagen</em>.</td></tr>
+<tr><th scope="row">2</th><td>Portaal-API en portaalkaart met dialog, melding bij wijziging door de boeker.</td></tr>
+<tr><th scope="row">3</th><td>Templatevariabelen, bewaartermijn, documentatie en handleiding.</td></tr>
+</tbody></table></div>
+<p>Elke fase is los te mergen en te testen.</p>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
+</body>
+</html>

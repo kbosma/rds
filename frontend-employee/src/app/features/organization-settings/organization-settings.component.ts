@@ -109,6 +109,25 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
               <mat-hint>{{ 'orgSettings.paymentEmailHint' | translate }}</mat-hint>
             </mat-form-field>
 
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="detail-card section-card portal-card">
+          <mat-card-header>
+            <mat-card-title>{{ 'orgSettings.portalTitle' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="intro">{{ 'orgSettings.portalIntro' | translate }}</p>
+            <mat-form-field appearance="outline" class="dietary-days-field">
+              <mat-label>{{ 'orgSettings.dietaryChangeDays' | translate }}</mat-label>
+              <input matInput type="number" min="0" max="365" formControlName="dietaryChangeDaysBeforeDeparture" class="dietary-change-days" />
+              <span matTextSuffix>{{ 'orgSettings.daysBeforeDeparture' | translate }}</span>
+              <mat-hint>{{ 'orgSettings.dietaryChangeDaysHint' | translate }}</mat-hint>
+              @if (form.controls.dietaryChangeDaysBeforeDeparture.invalid) {
+                <mat-error>{{ 'orgSettings.dietaryChangeDaysRange' | translate }}</mat-error>
+              }
+            </mat-form-field>
+
             <div class="actions">
               <span class="hint">
                 @if (!canUpdate()) {
@@ -134,6 +153,7 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
     }
   `,
   styles: [`
+    .dietary-days-field { width: 100%; max-width: 420px; }
     .intro { color: var(--ui-text-muted); margin: 0 0 16px; }
     .form-error { color: var(--act-delete); font-size: 12px; margin: 0 0 12px; }
     .actions { justify-content: space-between; }
@@ -163,6 +183,7 @@ export class OrganizationSettingsComponent implements OnInit {
     depositPercentage: this.fb.nonNullable.control(30, [Validators.required, Validators.min(1), Validators.max(100)]),
     depositWeeksBeforeDeparture: this.fb.nonNullable.control(12, [Validators.required, Validators.min(1)]),
     balanceWeeksBeforeDeparture: this.fb.nonNullable.control(6, [Validators.required, Validators.min(0)]),
+    dietaryChangeDaysBeforeDeparture: this.fb.nonNullable.control(14, [Validators.required, Validators.min(0), Validators.max(365)]),
     paymentEmailTemplateId: this.fb.control<string | null>(null),
   }, { validators: weeksOrder });
 
@@ -184,6 +205,7 @@ export class OrganizationSettingsComponent implements OnInit {
           depositPercentage: settings.depositPercentage,
           depositWeeksBeforeDeparture: settings.depositWeeksBeforeDeparture,
           balanceWeeksBeforeDeparture: settings.balanceWeeksBeforeDeparture,
+          dietaryChangeDaysBeforeDeparture: settings.dietaryChangeDaysBeforeDeparture,
           paymentEmailTemplateId: settings.paymentEmailTemplateId,
         });
         this.modifiedAt.set(settings.modifiedAt);
