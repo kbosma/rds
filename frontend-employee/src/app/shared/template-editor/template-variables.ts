@@ -90,6 +90,23 @@ export const REPEAT_TRAVELERS: RepeatTableDefinition = {
   ],
 };
 
+/**
+ * Reizigers met hun dieetwensen, bv. voor een brief aan een accommodatie of restaurant. Diëten en allergieën zijn
+ * labels met komma's (bv. "gluten, noten"); niets ingevuld = een lege cel.
+ */
+export const REPEAT_TRAVELERS_DIETARY: RepeatTableDefinition = {
+  labelKey: 'templateEditor.repeatTravelersDietary',
+  list: 'booking.travelers',
+  item: 't',
+  columns: [
+    { labelKey: 'templateEditor.vars.firstname', token: '${t.firstname}' },
+    { labelKey: 'templateEditor.vars.lastname', token: '${t.lastname}' },
+    { labelKey: 'templateEditor.vars.diets', token: '${t.diets}' },
+    { labelKey: 'templateEditor.vars.allergies', token: '${t.allergies}' },
+    { labelKey: 'templateEditor.vars.dietaryNotes', token: '${t.dietaryNotes}' },
+  ],
+};
+
 export const REPEAT_BOOKING_LINES: RepeatTableDefinition = {
   labelKey: 'templateEditor.repeatBookingLines',
   list: 'booking.bookingLines',
@@ -131,7 +148,9 @@ export const REPEAT_PAYMENTS: RepeatTableDefinition = {
 };
 
 /** Beschikbaar voor beide soorten templates: lijsten uit de boeking. */
-export const BOOKING_REPEAT_TABLES: RepeatTableDefinition[] = [REPEAT_TRAVELERS, REPEAT_BOOKING_LINES, REPEAT_ACTIVITIES, REPEAT_PAYMENTS];
+export const BOOKING_REPEAT_TABLES: RepeatTableDefinition[] = [
+  REPEAT_TRAVELERS, REPEAT_TRAVELERS_DIETARY, REPEAT_BOOKING_LINES, REPEAT_ACTIVITIES, REPEAT_PAYMENTS,
+];
 
 /** Voor een e-mail (ontvanger + boeking). */
 export const EMAIL_VARIABLE_GROUPS: TemplateVariableGroup[] = [PROSPECT_VARIABLES, BOOKING_VARIABLES_FOR_EMAIL];

@@ -3,7 +3,7 @@
 Dit document beschrijft het volledige databasemodel per tabel/entiteit (stand: migratie **V26**, 17-11-2026). Onderaan staan relatiediagrammen per module.
 Gebruik dit als referentie bij het aanvragen van database-wijzigingen die doorgevoerd moeten worden in alle lagen (Entity, DTO, Mapper, Service, Repository, Controller en frontend).
 
-De waarheid is het Flyway-schema in `src/main/resources/db/migration` (V1 basisschema, V2 seed, V3 unieke betaling per boeking, V4 `booker.status`, V5 `email_template`, V6 `organization.email_from` + `EMAIL_SEND`, V7 `email_image`, V8 `document_template.source_html`, V9 CHECK-constraints op `booking.booking_status` en `booker.status`, V10 correcties op de betalingsstatus, V11 betalingen worden nooit verwijderd, V12 herkoppelen van een betaling met reden en koppeling nooit losmaken, V13 `booking_activity`: één datum plus van-/tot-tijd, V14 `sent_email`: verzonden e-mails aan de hoofdboeker, alleen-toevoegen, V15 `document.visible_in_portal`, V16 de authority `DOCUMENT_DELETE` vervalt: een document wordt nooit verwijderd, V17 `booking.quote_confirmed`/`quote_confirmed_at` en de boekerstatus eenmalig afgeleid uit de boekingen, V18 `organization_settings`, `sent_email.attachment_document_id` en de authorities `ORGANIZATION_SETTINGS_READ`/`_UPDATE` en `QUOTE_SEND`, V19 `mollie_payment.payment_type`/`due_date` en de betalingsinstellingen in `organization_settings`, V20 `notification`, `booking_status_change` (alleen-toevoegen), betaalstatus `CHARGED_BACK` en de authorities `NOTIFICATION_READ`/`_UPDATE`, `BOOKING_STATUS_REVERT`(`_PAID`) en `BOOKING_COMPLETE`, V21 foreign keys op `tenant_organization`, V22 `organization_id` → `tenant_organization`, `account.tenant_organization` en auditvelden voor rollen en koppeltabellen, V23 `PLATFORM_ADMIN` en `USER_SCOPE_ORGANIZATION`, V24 RDS Platform, rollen per organisatie, systeemrollen, rechtenlogboek, V25 seed Wendy Vos, V26 `account.authz_version`). Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten. Wijzigingen gaan dus **altijd** via een nieuwe migratie (nooit een bestaande aanpassen).
+De waarheid is het Flyway-schema in `src/main/resources/db/migration` (V1 basisschema, V2 seed, V3 unieke betaling per boeking, V4 `booker.status`, V5 `email_template`, V6 `organization.email_from` + `EMAIL_SEND`, V7 `email_image`, V8 `document_template.source_html`, V9 CHECK-constraints op `booking.booking_status` en `booker.status`, V10 correcties op de betalingsstatus, V11 betalingen worden nooit verwijderd, V12 herkoppelen van een betaling met reden en koppeling nooit losmaken, V13 `booking_activity`: één datum plus van-/tot-tijd, V14 `sent_email`: verzonden e-mails aan de hoofdboeker, alleen-toevoegen, V15 `document.visible_in_portal`, V16 de authority `DOCUMENT_DELETE` vervalt: een document wordt nooit verwijderd, V17 `booking.quote_confirmed`/`quote_confirmed_at` en de boekerstatus eenmalig afgeleid uit de boekingen, V18 `organization_settings`, `sent_email.attachment_document_id` en de authorities `ORGANIZATION_SETTINGS_READ`/`_UPDATE` en `QUOTE_SEND`, V19 `mollie_payment.payment_type`/`due_date` en de betalingsinstellingen in `organization_settings`, V20 `notification`, `booking_status_change` (alleen-toevoegen), betaalstatus `CHARGED_BACK` en de authorities `NOTIFICATION_READ`/`_UPDATE`, `BOOKING_STATUS_REVERT`(`_PAID`) en `BOOKING_COMPLETE`, V21 foreign keys op `tenant_organization`, V22 `organization_id` → `tenant_organization`, `account.tenant_organization` en auditvelden voor rollen en koppeltabellen, V23 `PLATFORM_ADMIN` en `USER_SCOPE_ORGANIZATION`, V24 RDS Platform, rollen per organisatie, systeemrollen, rechtenlogboek, V25 seed Wendy Vos, V26 `account.authz_version`, V27–V28 rechtenlogboek en betalingenoverzicht, V29 dieetwensen: `traveler_dietary_requirement`, `traveler.dietary_*`, `organization_settings.dietary_change_days_before_departure` en meldingssoort `DIEETWENSEN_GEWIJZIGD`). Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten. Wijzigingen gaan dus **altijd** via een nieuwe migratie (nooit een bestaande aanpassen).
 
 ---
 
@@ -86,6 +86,7 @@ Instellingen per organisatie (één rij per organisatie), nodig om het systeem z
 | deposit_weeks_before_departure | INTEGER | NOT NULL, default 12 (V19) | voorschot vervalt zoveel weken voor vertrek |
 | balance_weeks_before_departure | INTEGER | NOT NULL, default 6, CHECK ≥ 0 en < deposit_weeks (V19) | restant vervalt zoveel weken voor vertrek |
 | payment_email_template_id | UUID | FK → email_template ON DELETE SET NULL (V19) | betaalmail aan de hoofdboeker; leeg = geen mail |
+| dietary_change_days_before_departure | INTEGER | NOT NULL, default 14, CHECK 0–365 (V29) | de boeker kan dieetwensen wijzigen t/m vertrek − (dit + 1) dagen |
 | created_at / created_by / modified_at / modified_by | | | audit |
 
 **Bestanden:** `settings/entity/OrganizationSettings.java`, `OrganizationSettingsService(+Impl)`, `OrganizationSettingsController` (`GET`/`PUT /api/organization-settings/mine`); frontend `features/organization-settings/*`. Gebruikt door `quote/service/QuoteService` (offerte versturen).
@@ -405,13 +406,25 @@ Reiziger, gekoppeld aan een boeking. Multi-tenant.
 | gender | VARCHAR | enum Gender | Geslacht |
 | birthdate | DATE | | Geboortedatum |
 | initials | VARCHAR | | Initialen |
+| dietary_notes | VARCHAR(500) | (V29) | Vrije toelichting bij de dieetwensen |
+| dietary_modified_at | TIMESTAMP | (V29); samen met `dietary_modified_by` gevuld of leeg | Wanneer de dieetwensen het laatst wijzigden |
+| dietary_modified_by | VARCHAR(20) | CHECK `EMPLOYEE`/`BOOKER` (V29) | Door wie (medewerker of boeker via het portaal) |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
 | created_by | UUID | immutable | |
 | modified_at | TIMESTAMP | | |
 | modified_by | UUID | | |
 
-**Relaties:** ManyToOne → Booking
+**Relaties:** ManyToOne → Booking; de keuzes staan in `traveler_dietary_requirement`.
+
+**Dieetwensen (V29)** — tabel `traveler_dietary_requirement`: één rij per reiziger per keuze.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| traveler_id | UUID | PK (samen met requirement), FK → traveler ON DELETE CASCADE | Reiziger |
+| requirement | VARCHAR(30) | PK, CHECK vaste lijst | `VEGETARISCH`, `VEGANISTISCH`, `PESCOTARISCH`, `HALAL`, `KOOSJER` (dieet); `GLUTEN`, `LACTOSE`, `NOTEN`, `PINDA`, `SCHAALDIEREN`, `WEEKDIEREN`, `VIS`, `EI`, `SOJA`, `SELDERIJ`, `MOSTERD`, `SESAM`, `SULFIET`, `LUPINE` (allergie/intolerantie) |
+
+Geen eigen `tenant_organization`: de rijen horen bij de reiziger. Java: `@ElementCollection Set<DietaryRequirement>` op `Traveler`. De nachtelijke job `DietaryRetentionJob` wist keuzes, toelichting en `dietary_modified_*` 30 dagen na het einde van de reis (laatste `booking_line.until_date`).
 
 **Backend bestanden:**
 - Entity: `booking/entity/Traveler.java`

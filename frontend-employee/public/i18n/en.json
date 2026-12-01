@@ -314,6 +314,7 @@
     "imageTooLarge": "The image is too large (maximum 2 MB).",
     "imageUploadError": "Uploading the image failed.",
     "repeatTable": "Repeated table",
+    "repeatTravelersDietary": "Travellers with dietary requirements",
     "repeatTravelers": "Travelers",
     "repeatBookingLines": "Accommodations",
     "repeatActivities": "Activities",
@@ -341,6 +342,9 @@
       "lockedInEditor": "is in the text you are editing, cannot be deleted"
     },
     "vars": {
+      "diets": "Diet",
+      "allergies": "Allergies",
+      "dietaryNotes": "Dietary notes",
       "firstname": "First name",
       "prefix": "Prefix",
       "lastname": "Last name",

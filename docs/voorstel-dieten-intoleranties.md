@@ -1,7 +1,7 @@
 # Voorstel: diëten en intoleranties per reiziger
 
-Status: **voorstel, nog niet gebouwd.** Branch `boeker-dieten-intoleranties`. Alle keuzes zijn met de opdrachtgever
-afgestemd (§1 en §10); er zijn geen open vragen meer.
+Status: **gebouwd in drie fasen** (fase 1: PR #34, fase 2: PR #35, fase 3: templates, bewaartermijn en documentatie). Alle
+keuzes zijn met de opdrachtgever afgestemd (§1 en §10). Afwijkingen tijdens de bouw staan in §12.
 
 Samengevat:
 
@@ -204,3 +204,18 @@ In `booking.travelers` (e-mail- én Word-templates) krijgt elke reiziger drie ve
 | 3 | Templatevariabelen, bewaartermijn, documentatie en handleiding. |
 
 Elke fase is los te mergen en te testen.
+
+## 12. Afwijkingen tijdens de bouw
+
+- **Laatste wijzigdag**: vertrekdatum − (instelling + 1) dagen, inclusief. Zo betekent 0 "tot en met de dag vóór
+  vertrek" en 14 "tot en met 15 dagen ervoor".
+- **Termijn in het portaal**: niet in de overview-API maar in `GET /api/booker-portal/travelers` (`lastChangeDate`,
+  `changeable`), samen met de reizigers die de kaart toont.
+- **Weigering na de termijn**: de dialog zegt "Wijzigen kan niet meer" (niet "probeer opnieuw") en de kaart ververst
+  naar alleen-lezen.
+- **Templates**: naast de variabelen in `booking.travelers` een kant-en-klare herhaalde tabel *Reizigers met
+  dieetwensen* in de editor (naam, dieet, allergieën, toelichting).
+- **Bewaartermijn**: een eigen nachtelijke job (`DietaryRetentionJob`, 02:30, instelbaar met
+  `app.dietary-retention.cron`), los van de statusengine. Einde van de reis = laatste einddatum van de
+  accommodatieregels; zonder regels wordt niets gewist.
+

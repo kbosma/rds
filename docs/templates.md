@@ -35,7 +35,7 @@ flowchart LR
 | `booking.fromDate`, `booking.untilDate` | periode (`jjjj-mm-dd`) |
 | `booking.totalSum` | totaalbedrag (getal) |
 | `booking.booker.*` | de hoofdboeker (zelfde velden als `prospect.*`) |
-| `booking.travelers` | lijst: `firstname`, `prefix`, `lastname`, `gender`, `birthdate`, `initials` |
+| `booking.travelers` | lijst: `firstname`, `prefix`, `lastname`, `gender`, `birthdate`, `initials`, `diets` en `allergies` (labels met komma's, bv. `gluten, noten`), `dietaryNotes`; de drie dieetvelden zijn nooit leeg-waarde (niets ingevuld = lege tekst), dus `!""` is niet nodig |
 | `booking.bookingLines` | lijst: `fromDate`, `untilDate`, `price`, `accommodation.{key,name,addresses}`, `supplier.{key,name,addresses}` |
 | `booking.bookingActivities` | lijst: `activityName`, `activityType`, `fromDate`, `untilDate` (afgeleid uit activiteitsdatum + tijden; einde is de volgende dag bij tot-tijd < van-tijd), `meetingPoint`, `totalPrice` |
 | `booking.payments` | lijst, op vervaldatum: `description`, `amount`, `paymentType` (`voorschot`, `restant`, `definitief`, `overig`), `dueDate` (`jjjj-mm-dd` of leeg; gebruik `${p.dueDate!""}`), `status` (`open`, `paid`, …) |
@@ -62,7 +62,7 @@ Een gewone tabel met twee extra attributen: `data-repeat` (de lijst, bv. `bookin
 </tbody></table>
 ```
 
-In de editor: tabelmenu → *Herhaalde tabel* → reizigers, accommodaties of activiteiten. Dat voegt een tabel in met kopregel en een rij met de passende velden; *Herhaling uitzetten* maakt er weer een gewone tabel van. Een herhaalde tabel heeft in de editor een gestippelde rand, en de herhalende rij is gekleurd. Voeg je een rij toe onder de laatste, dan wordt díé de herhalende rij.
+In de editor: tabelmenu → *Herhaalde tabel* → reizigers, reizigers met dieetwensen (naam, dieet, allergieën, toelichting; bv. voor een brief aan een accommodatie), accommodaties, activiteiten of betalingen. Dat voegt een tabel in met kopregel en een rij met de passende velden; *Herhaling uitzetten* maakt er weer een gewone tabel van. Een herhaalde tabel heeft in de editor een gestippelde rand, en de herhalende rij is gekleurd. Voeg je een rij toe onder de laatste, dan wordt díé de herhalende rij.
 
 Eén concept, twee uitvoeren (`RepeatTables`):
 

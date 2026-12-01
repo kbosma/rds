@@ -10,6 +10,12 @@ public class TravelerContext {
     private String gender;
     private LocalDate birthdate;
     private String initials;
+    /** Diëten, met komma's (bv. "vegetarisch"); leeg = geen. Nooit null, zodat ${t.diets} in een template werkt. */
+    private String diets = "";
+    /** Allergieën/intoleranties, met komma's (bv. "gluten, noten"); leeg = geen. */
+    private String allergies = "";
+    /** Vrije toelichting bij de dieetwensen; leeg = geen. */
+    private String dietaryNotes = "";
 
     public TravelerContext(String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials) {
         this.firstname = firstname;
@@ -18,6 +24,15 @@ public class TravelerContext {
         this.gender = gender;
         this.birthdate = birthdate;
         this.initials = initials;
+    }
+
+    /** Reiziger met dieetwensen (lege waarden worden lege tekst, zodat een template er geen fout op geeft). */
+    public TravelerContext(String firstname, String prefix, String lastname, String gender, LocalDate birthdate, String initials,
+                           String diets, String allergies, String dietaryNotes) {
+        this(firstname, prefix, lastname, gender, birthdate, initials);
+        this.diets = diets == null ? "" : diets;
+        this.allergies = allergies == null ? "" : allergies;
+        this.dietaryNotes = dietaryNotes == null ? "" : dietaryNotes;
     }
 
     public String getFirstname() {
@@ -42,5 +57,17 @@ public class TravelerContext {
 
     public String getInitials() {
         return initials;
+    }
+
+    public String getDiets() {
+        return diets;
+    }
+
+    public String getAllergies() {
+        return allergies;
+    }
+
+    public String getDietaryNotes() {
+        return dietaryNotes;
     }
 }

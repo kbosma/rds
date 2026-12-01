@@ -8,7 +8,9 @@ import {
   BOOKING_REPEAT_TABLES,
   DOCUMENT_VARIABLE_GROUPS,
   EMAIL_VARIABLE_GROUPS,
+  REPEAT_BOOKING_LINES,
   REPEAT_TRAVELERS,
+  REPEAT_TRAVELERS_DIETARY,
 } from './template-variables';
 import { Editor } from '@tiptap/core';
 import { TemplateImageService, TEMPLATE_IMAGE_MAX_BYTES } from './template-image.service';
@@ -156,7 +158,7 @@ describe('TemplateBodyEditorComponent', () => {
 
     it('de lijsten en velden bestaan in het model van de backend (geen verzonnen velden)', () => {
       const lists = BOOKING_REPEAT_TABLES.map(d => d.list);
-      expect(lists).toEqual(['booking.travelers', 'booking.bookingLines', 'booking.bookingActivities', 'booking.payments']);
+      expect(lists).toEqual(['booking.travelers', 'booking.travelers', 'booking.bookingLines', 'booking.bookingActivities', 'booking.payments']);
       const tokens = BOOKING_REPEAT_TABLES.flatMap(d => d.columns.map(c => c.token));
       expect(tokens).toContain('${t.firstname}');
       expect(tokens).toContain('${l.accommodation.name}');
@@ -164,6 +166,8 @@ describe('TemplateBodyEditorComponent', () => {
       // PaymentContext: description, amount, paymentType, dueDate, status
       expect(tokens).toContain('${p.paymentType}');
       expect(tokens).toContain('${p.dueDate!""}');
+      // TravelerContext: diets, allergies, dietaryNotes (altijd tekst, nooit leeg-waarde)
+      expect(tokens).toContain('${t.allergies}');
       // elke kolom gebruikt het itemnaam van zijn eigen definitie
       BOOKING_REPEAT_TABLES.forEach(d =>
         d.columns.forEach(c => expect(c.token.startsWith('${' + d.item + '.')).toBe(true)));
@@ -189,8 +193,17 @@ describe('TemplateBodyEditorComponent', () => {
       expect(lastHtml()).toContain('<p>Achternaam</p>');
     });
 
+    it('de tabel reizigers met dieetwensen heeft naam, dieet, allergieën en toelichting', () => {
+      component.insertRepeatTable(REPEAT_TRAVELERS_DIETARY);
+
+      const html = lastHtml();
+      expect(html).toContain('data-repeat="booking.travelers"');
+      ['${t.firstname}', '${t.diets}', '${t.allergies}', '${t.dietaryNotes}'].forEach(t => expect(html).toContain(t));
+      expect(html).toContain('<p>Allergieën</p>');
+    });
+
     it('een bedrag in een kolom blijft correct (aanhalingstekens niet ge-escaped in de opgeslagen HTML)', () => {
-      component.insertRepeatTable(BOOKING_REPEAT_TABLES[1]);
+      component.insertRepeatTable(REPEAT_BOOKING_LINES);
 
       expect(lastHtml()).toContain('${l.price?string("#,##0.00")}');
     });
@@ -238,7 +251,7 @@ describe('TemplateBodyEditorComponent', () => {
 
       fixture.componentRef.setInput('repeatTables', BOOKING_REPEAT_TABLES);
 
-      expect(component.repeatTables().length).toBe(4);
+      expect(component.repeatTables()).toEqual(BOOKING_REPEAT_TABLES);
     });
   });
 

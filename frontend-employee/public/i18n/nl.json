@@ -314,6 +314,7 @@
     "imageTooLarge": "De afbeelding is te groot (maximaal 2 MB).",
     "imageUploadError": "Uploaden van de afbeelding is mislukt.",
     "repeatTable": "Herhaalde tabel",
+    "repeatTravelersDietary": "Reizigers met dieetwensen",
     "repeatTravelers": "Reizigers",
     "repeatBookingLines": "Accommodaties",
     "repeatActivities": "Activiteiten",
@@ -341,6 +342,9 @@
       "lockedInEditor": "staat in de tekst die je nu bewerkt, niet te verwijderen"
     },
     "vars": {
+      "diets": "Dieet",
+      "allergies": "Allergieën",
+      "dietaryNotes": "Toelichting dieetwensen",
       "firstname": "Voornaam",
       "prefix": "Tussenvoegsel",
       "lastname": "Achternaam",
