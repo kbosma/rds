@@ -32,24 +32,35 @@ mvn -q -DskipTests compile
 mvn -q -Dtest='NaamTest' -DfailIfNoTests=false test   # één klasse
 ```
 
-- Unit-tests (Mockito) hebben geen database nodig. De **integratietests** (`*ControllerTest`, `ApplicationTests`) starten de hele Spring-context met `@SpringBootTest` + MockMvc en draaien `@Transactional` (rollback per test) tegen de seeddata van V2, op een **eigen tijdelijke database** (zie hieronder). Basisklassen: `AbstractControllerTest` (organisaties, login-helpers) en `AbstractBookingControllerTest` (vaste UUID's voor boekingen, bookers, …).
+- Unit-tests (Mockito) hebben geen database nodig. De **integratietests** (`*ControllerTest`, `ApplicationTests`) starten de hele Spring-context met `@SpringBootTest` + MockMvc en draaien `@Transactional` (rollback per test) tegen de testdata (`src/test/resources/db/testdata/V2__testdata.sql`), op een **eigen tijdelijke database** (zie hieronder). Basisklassen: `AbstractControllerTest` (organisaties, login-helpers) en `AbstractBookingControllerTest` (vaste UUID's voor boekingen, bookers, …).
 - Stand 19-10-2026: **697 tests, 0 failures** (waarvan ±50 testklassen); jsoup-, POI- en xdocreport-gedrag wordt door `HtmlToDocxConverterTest` end-to-end gedekt.
 - `DeleteVerificationControllerTest` controleert voor elke resource dat een delete het record **echt** weghaalt (GET 200 → DELETE 204 → GET 404; daarna `flush()`/`clear()` omdat een MockMvc-IT in één transactie draait en de persistence-context anders een database-cascade verbergt).
-- Nieuwe migratie ⇒ nieuw bestand `V<n>__omschrijving.sql`; de volledige suite valideert het schema (`ddl-auto: validate`).
+- Nieuwe migratie ⇒ nieuw bestand `V<n>__omschrijving.sql` in `db/migration` (vanaf V3; V1 is de basis, V2 is de seed van de app of de testdata); de volledige suite valideert het schema (`ddl-auto: validate`) en `StartDataSeedTest` controleert dat de startdata van De Kwinne er nog bovenop past.
 
 ### Testdatabase (embedded PostgreSQL)
 
-De backend-tests starten zelf een **tijdelijke, echte PostgreSQL 17** (Zonky *embedded-postgres*) en draaien daarop alle Flyway-migraties (dus ook de seeddata). Na afloop verdwijnt alles. Je hoeft niets te installeren of te starten, en de tests raken je lokale `rdsdb` nooit.
+De backend-tests starten zelf een **tijdelijke, echte PostgreSQL 17** (Zonky *embedded-postgres*) en draaien daarop de basis (`db/migration`) plus de testdata (`db/testdata`, via `spring.flyway.locations` in `src/test/resources/application.properties`); de startdata van De Kwinne (`db/seed`) laden ze niet. Na afloop verdwijnt alles. Je hoeft niets te installeren of te starten, en de tests raken je lokale `rdsdb` nooit.
 
 - `EmbeddedPostgresInitializer` (src/test/java/…/support) zet de datasource-properties van elke Spring-testcontext; geregistreerd in `src/test/resources/META-INF/spring.factories`. Eén database per testrun, gedeeld door alle contexten. Alleen in src/test: de applicatie zelf start hier nooit mee.
 - De properties staan bovenaan: een test draait dus nooit per ongeluk tegen een echte database, ook niet als `SPRING_DATASOURCE_*` gezet is. `TestDatabaseIsolationTest` bewaakt dat.
-- **Aannames over de seeddata zijn veilig**: elke run begint met precies de data uit de migraties. Tests zijn `@Transactional` met rollback; **commit dus nooit in een test**, anders ziet een volgende test die data (draai de suite eens met `-Dsurefire.runOrder=random` om dat te controleren).
+- **Aannames over de testdata zijn veilig**: elke run begint met precies de data uit de basis en de testdata. Tests zijn `@Transactional` met rollback; **commit dus nooit in een test**, anders ziet een volgende test die data (draai de suite eens met `-Dsurefire.runOrder=random` om dat te controleren).
 - De eerste run downloadt de PostgreSQL-binaries (± 20 MB per platform) uit Maven Central; daarna staan ze in `~/.m2`. Ondersteund: macOS (Intel en Apple Silicon), Linux amd64, Windows amd64. De binaries zijn gepind op 17.x via `embedded-postgres-binaries.version` in de pom (productie draait PostgreSQL 17).
 - Draai je tests in een omgeving zonder internet, laat dan eerst één keer `./mvnw test` lopen met netwerk, of zet de binaries in een eigen Maven-mirror.
 
+### Database opnieuw opbouwen
+
+Een leeg schema plus een start van de app (of een deploy) geeft weer de beginstand: `V1__baseline.sql` (schema, vaste gegevens, platformorganisatie met ADMIN `admin` / `password123`) en `db/seed/V2__seed_de_kwinne.sql` (De Kwinne met manager `kees.bosma` / `password123`, stamgegevens en 12 boekingen in 2027). Een database die nog de geschiedenis van de oude migraties V1–V30 in `flyway_schema_history` heeft, start **niet** met deze versie (Flyway mist dan de toegepaste migraties): maak het schema eerst leeg, bijvoorbeeld:
+
+```sql
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
+```
+
+(maak de applicatiegebruiker eigenaar, bijvoorbeeld `CREATE SCHEMA public AUTHORIZATION rds;`). Daarmee verdwijnen **alle** gegevens in die database. Alleen de tabellen weggooien is niet genoeg: functies, sequences en types blijven dan staan, en Flyway weigert een schema met objecten maar zonder `flyway_schema_history` (`baseline-on-migrate` staat bewust uit).
+
 ### Bekende kuren
 - **Editor-stubs in `target/`** ("Unresolved compilation problem"): wacht een paar seconden na het opslaan, verwijder de betrokken `.class`-bestanden en draai opnieuw; Maven zelf is correct.
-- Een test die op een niet-bestaande boeking/booker uit de seed leunt: kijk naar de UUID's in de basisklassen en in `V2__initial_data.sql`.
+- Een test die op een niet-bestaande boeking/booker uit de seed leunt: kijk naar de UUID's in de basisklassen en in `src/test/resources/db/testdata/V2__testdata.sql`.
 - Wijzig je een FreeMarker-instelling in `FreemarkerHardening`: die past de **gedeelde** xdocreport-configuratie aan, dus een test kan niet "onbeveiligd" vergelijken (zie `DocgenTemplateInjectionTest`).
 
 ## Frontend bouwen en testen

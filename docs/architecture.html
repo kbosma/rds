@@ -52,7 +52,7 @@
 <thead><tr><th>Onderdeel</th><th>Keuze</th></tr></thead><tbody>
 <tr><th scope="row">Taal / framework</th><td>Java 21, Spring Boot <strong>4.0.3</strong> (webmvc, data-jpa, security, validation, actuator, mail)</td></tr>
 <tr><th scope="row">Webserver</th><td><strong>Jetty</strong> (Tomcat uitgesloten), poort 8666, <code>server.servlet.context-path: /rds</code>, access-log naar <code>/opt/rds/log</code></td></tr>
-<tr><th scope="row">Database</th><td>PostgreSQL 17; <strong>Flyway</strong> (<code>db/migration</code>, V1–V16); Hibernate <code>ddl-auto: validate</code> — een entity moet exact bij het schema passen</td></tr>
+<tr><th scope="row">Database</th><td>PostgreSQL 17; <strong>Flyway</strong> (<code>db/migration</code>: V1 basis, daarna V3+; <code>db/seed</code>: V2 startdata); Hibernate <code>ddl-auto: validate</code> — een entity moet exact bij het schema passen</td></tr>
 <tr><th scope="row">Mapping</th><td><strong>MapStruct</strong> 1.6.3 (<code>componentModel=spring</code>, compiler-arg <code>-parameters</code>)</td></tr>
 <tr><th scope="row">Beveiliging</th><td>Spring Security, stateless JWT (jjwt 0.12.6), TOTP (<code>dev.samstevens.totp</code>, QR via zxing), BCrypt</td></tr>
 <tr><th scope="row">Documenten</th><td><strong>xdocreport</strong> 2.1.0 (docx-merge via FreeMarker, pdf via XWPF-converter), Apache POI (komt mee), <strong>jsoup</strong> 1.18.3 (HTML → docx, herhaalde tabellen)</td></tr>

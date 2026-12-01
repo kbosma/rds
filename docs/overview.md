@@ -59,7 +59,7 @@ flowchart LR
     end
     NGX[NGINX<br/>/rds/ /booker/ /api/]
     API[Spring Boot 4<br/>Jetty :8666 /rds]
-    DB[(PostgreSQL 17<br/>Flyway V1-V16)]
+    DB[(PostgreSQL 17<br/>Flyway V1 basis)]
     MOL[Mollie API]
     SMTP[Mail-relay SMTP]
 
@@ -90,7 +90,7 @@ rds/
 │   ├── email/       # e-mailtemplates, versturen, afbeeldingenbibliotheek
 │   ├── docgen/      # gedeeld template-model, documentgeneratie, HTML→docx, herhaalde tabellen
 │   └── common/      # kleine gedeelde hulpmiddelen (enum-parsing)
-├── src/main/resources/db/migration/   # Flyway V1..V16
+├── src/main/resources/db/migration/   # Flyway: V1 basis, daarna V3+ (V2 = db/seed)
 ├── src/test/java/…                    # backend-tests (unit + MockMvc-integratie)
 ├── frontend-employee/           # Angular-app voor medewerkers
 ├── frontend-booker/             # Angular-app voor klanten
@@ -101,4 +101,4 @@ rds/
 ```
 
 ## Demo-/seeddata
-`V2__initial_data.sql` vult twee organisaties (**Puurkroatie** en **TechPartner BV**), de rollen ADMIN/EMPLOYEE/MANAGER, de authorities, personen/accounts en voorbeeldboekingen. Tests leunen op deze vaste UUID's (zie `AbstractControllerTest`, `AbstractBookingControllerTest`). Productiedata hoort daar niet in.
+`db/migration/V1__baseline.sql` bevat het schema, de authorities, de systeemrollen en de platformorganisatie met de gebruiker `admin`. De app laadt daarnaast `db/seed/V2__seed_de_kwinne.sql`: reisorganisatie **De Kwinne** met manager `kees.bosma`, stamgegevens en 12 boekingen. De tests laden in plaats daarvan `src/test/resources/db/testdata/V2__testdata.sql` (**Puurkroatie** en **TechPartner BV**); ze leunen op die vaste UUID's (zie `AbstractControllerTest`, `AbstractBookingControllerTest`). Zie [database-model.md](database-model.md).

@@ -97,4 +97,4 @@ curl http://localhost:8666/rds/api/booker-portal/overview -H "Authorization: Bea
 curl http://localhost:8666/rds/api/booker-portal/documents -H "Authorization: Bearer <booker-token>"
 ```
 
-(De seed-boekingen hebben andere nummers dan `BK-2026-001`; kijk in `V2__initial_data.sql` of in de UI.)
+(`BK-2026-001` bestaat in de testdata; de startdata van De Kwinne heeft nummers als `BK-2027-10421`, zie `db/seed/V2__seed_de_kwinne.sql` of de UI.)

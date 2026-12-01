@@ -82,7 +82,7 @@
 <h2 id="h-snelle-feiten">Snelle feiten</h2>
 <div class="tablewrap"><table>
 <thead><tr><th></th><th></th></tr></thead><tbody>
-<tr><th scope="row">Backend</th><td>Spring Boot 4.0.3, Java 21, Jetty (poort <strong>8666</strong>, context-path <strong><code>/rds</code></strong>), JPA (<code>ddl-auto: validate</code>), Flyway (V1–V16), MapStruct, PostgreSQL 17 (<code>rdsdb</code>)</td></tr>
+<tr><th scope="row">Backend</th><td>Spring Boot 4.0.3, Java 21, Jetty (poort <strong>8666</strong>, context-path <strong><code>/rds</code></strong>), JPA (<code>ddl-auto: validate</code>), Flyway (V1 basis + V2 startdata), MapStruct, PostgreSQL 17 (<code>rdsdb</code>)</td></tr>
 <tr><th scope="row">Frontends</th><td><code>frontend-employee</code> (medewerkers, dev-poort 4200) en <code>frontend-booker</code> (klanten, dev-poort 4300); Angular 22, standalone + signals, Angular Material, ngx-translate (nl/en), TypeScript 6</td></tr>
 <tr><th scope="row">Pakketten (backend)</th><td><code>nl.puurkroatie.rds.{auth, booking, mollie, bookerportal, email, docgen, common}</code></td></tr>
 <tr><th scope="row">Multi-tenant</th><td>elke tenant-entiteit heeft <code>tenant_organization</code>; filtering via <code>TenantContext</code> (zie <a href="security.html">security.md</a>)</td></tr>

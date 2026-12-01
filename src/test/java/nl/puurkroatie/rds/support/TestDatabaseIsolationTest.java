@@ -30,16 +30,21 @@ class TestDatabaseIsolationTest {
     }
 
     @Test
-    void databaseContainsOnlyTheFlywaySeedData() {
+    void databaseContainsOnlyTheBaselineAndTheTestData() {
         Integer migrations = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
-        assertTrue(migrations != null && migrations >= 8, "Alle Flyway-migraties (V1..V8) moeten gedraaid zijn");
+                "SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('1', '2')", Integer.class);
+        assertEquals(2, migrations, "De basis (V1) en de testdata (V2 uit db/testdata) moeten gedraaid zijn");
 
-        // Vaste seed: precies deze twee medewerkers-organisaties horen bij de testaannames (zie AbstractControllerTest).
+        // Vaste testdata: precies deze twee medewerkers-organisaties horen bij de testaannames (zie AbstractControllerTest).
         Integer seededOrganizations = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM organization WHERE organization_id IN "
                         + "('a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002')",
                 Integer.class);
         assertEquals(2, seededOrganizations);
+
+        // De startdata van de app (db/seed) hoort niet in de tests.
+        Integer deKwinne = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM organization WHERE name = 'De Kwinne'", Integer.class);
+        assertEquals(0, deKwinne);
     }
 }

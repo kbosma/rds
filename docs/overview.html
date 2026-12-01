@@ -85,7 +85,7 @@ flowchart LR
     end
     NGX[NGINX&lt;br/&gt;/rds/ /booker/ /api/]
     API[Spring Boot 4&lt;br/&gt;Jetty :8666 /rds]
-    DB[(PostgreSQL 17&lt;br/&gt;Flyway V1-V16)]
+    DB[(PostgreSQL 17&lt;br/&gt;Flyway V1 basis)]
     MOL[Mollie API]
     SMTP[Mail-relay SMTP]
 
@@ -110,7 +110,7 @@ flowchart LR
 │   ├── email/       # e-mailtemplates, versturen, afbeeldingenbibliotheek
 │   ├── docgen/      # gedeeld template-model, documentgeneratie, HTML→docx, herhaalde tabellen
 │   └── common/      # kleine gedeelde hulpmiddelen (enum-parsing)
-├── src/main/resources/db/migration/   # Flyway V1..V16
+├── src/main/resources/db/migration/   # Flyway: V1 basis, daarna V3+ (V2 = db/seed)
 ├── src/test/java/…                    # backend-tests (unit + MockMvc-integratie)
 ├── frontend-employee/           # Angular-app voor medewerkers
 ├── frontend-booker/             # Angular-app voor klanten
@@ -119,7 +119,7 @@ flowchart LR
 ├── start/scripts/               # lokale Mollie-tunnel (cloudflared)
 └── docs/                        # deze documentatie</pre>
 <h2 id="h-demo-seeddata">Demo-/seeddata</h2>
-<p><code>V2__initial_data.sql</code> vult twee organisaties (<strong>Puurkroatie</strong> en <strong>TechPartner BV</strong>), de rollen ADMIN/EMPLOYEE/MANAGER, de authorities, personen/accounts en voorbeeldboekingen. Tests leunen op deze vaste UUID's (zie <code>AbstractControllerTest</code>, <code>AbstractBookingControllerTest</code>). Productiedata hoort daar niet in.</p>
+<p><code>db/migration/V1__baseline.sql</code> bevat het schema, de authorities, de systeemrollen en de platformorganisatie met de gebruiker <code>admin</code>. De app laadt daarnaast <code>db/seed/V2__seed_de_kwinne.sql</code>: reisorganisatie <strong>De Kwinne</strong> met manager <code>kees.bosma</code>, stamgegevens en 12 boekingen. De tests laden in plaats daarvan <code>src/test/resources/db/testdata/V2__testdata.sql</code> (<strong>Puurkroatie</strong> en <strong>TechPartner BV</strong>); ze leunen op die vaste UUID's (zie <code>AbstractControllerTest</code>, <code>AbstractBookingControllerTest</code>). Zie <a href="database-model.html">database-model.md</a>.</p>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
 </body>
