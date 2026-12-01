@@ -289,7 +289,7 @@ Het zijmenu toont een item als de gebruiker **minstens één** van de genoemde a
 | *Sectie ORGANISATIE BEHEER* — Accommodaties | `ACCOMMODATION_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
 | Leveranciers | `SUPPLIER_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
 | Activiteiten | `ACTIVITY_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
-| Templates (Word) | `TEMPLATE_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
+| Document-templates (Word) | `TEMPLATE_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
 | E-mailtemplates | `TEMPLATE_READ` | – | ✓ | ✓ |
 | Personen (`/admin/persons`) | `PERSON_CREATE`/`PERSON_DELETE` | ✓ | ✓ | – |
 | Accounts (`/admin/accounts`) | `ACCOUNT_CREATE`/`ACCOUNT_DELETE` | ✓ | ✓ | – |
@@ -596,11 +596,11 @@ Sectie **ORGANISATIE BEHEER** (alleen zichtbaar met een schrijfrecht; zie §2.6)
 
 Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (`409`). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.
 
-### 4.13 Templates (Word)
+### 4.13 Document-templates (Word)
 
-Menu **Templates** (`TEMPLATE_CREATE/UPDATE/DELETE`; lezen kan met `TEMPLATE_READ`). Hier maak en beheer je alleen de templates; een document genereer je vanuit een boeking (§4.6). Kolommen o.a. Naam, Omschrijving, Soort (*Editor* of *Geüpload bestand*), Aangemaakt.
+Menu **Document-templates** (`TEMPLATE_CREATE/UPDATE/DELETE`; lezen kan met `TEMPLATE_READ`). Tot december 2026 heette dit menu *Templates*; de oude route `/templates` stuurt door naar `/document-templates`. Dezelfde rechten gelden ook voor *E-mailtemplates*. Hier maak en beheer je alleen de document-templates; een document genereer je vanuit een boeking (§4.6). Kolommen o.a. Naam, Omschrijving, Soort (*Editor* of *Geüpload bestand*), Aangemaakt.
 
-Bij **Nieuwe template** kies je **Soort template**:
+Bij **Nieuwe document-template** kies je **Soort document-template**:
 - **Word-bestand uploaden** — sleep een `.docx` met velden zoals `${booking.bookingNumber}` (alleen `.docx`). Een geüpload bestand is niet in de editor te openen.
 - **In de editor maken** — de WYSIWYG-editor (§7). Bij het opslaan wordt de HTML een echt Word-document (A4, marge 2,5 cm, Calibri 11).
 
@@ -1320,7 +1320,7 @@ Opmerking: in de interface heet de boekingsstatus `opreis` *Op reis* en `weerthu
 | `/accommodations` (+ detail) | accommodaties | `ACCOMMODATION_C/U/D` |
 | `/suppliers` (+ detail) | leveranciers | `SUPPLIER_C/U/D` |
 | `/activities` (+ detail) | activiteiten | `ACTIVITY_C/U/D` |
-| `/templates` | Word-templates | `TEMPLATE_C/U/D` |
+| `/document-templates` | Word-templates (document-templates; `/templates` stuurt door) | `TEMPLATE_C/U/D` |
 | `/email-templates` | e-mailtemplates | `TEMPLATE_READ` |
 | `/payments` | betalingen | `PAYMENT_OVERVIEW` |
 | `/admin/organizations` (+ `new`, `onboarding`, `:id`) | organisaties en onboarding | `ORGANIZATION_READ` |
@@ -1354,7 +1354,7 @@ Portaal (`frontend-booker`): `/login`, `/verify`, `/dashboard`, `/itinerary`, `/
 | `PAYMENT_CORRECT` | *Correctie registreren* |
 | `PAYMENT_RELINK` | *Naar andere boeking koppelen* |
 | `TEMPLATE_READ` | menu E-mailtemplates (alleen-lezen weergave), templates kiezen en een voorbeeld genereren in de verstuur-dialoog |
-| `TEMPLATE_CREATE/UPDATE/DELETE` | menu Templates (Word), aanmaken/wijzigen/verwijderen, afbeeldingen uploaden/verwijderen |
+| `TEMPLATE_CREATE/UPDATE/DELETE` | menu Document-templates (Word) en E-mailtemplates, aanmaken/wijzigen/verwijderen, afbeeldingen uploaden/verwijderen |
 | `EMAIL_SEND` | *Verstuur* in de dialoog vanuit een boeking of prospect, het mail-icoon in *Prospects*, *E-mail aan hoofdboeker*, *Opnieuw versturen* |
 | `ORGANIZATION_*` | menu Organisaties, onboarding, beheerdashboard |
 | `PERSON_*`, `ACCOUNT_*` | Personen/Accounts, Mijn gegevens/Wachtwoord |

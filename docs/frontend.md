@@ -43,7 +43,7 @@ translate-test.setup.spec.ts   # laadt de echte nl-vertalingen in alle specs
 | `bookings` | lijst, **detail** (hoofdscherm), boekingsregel-/activiteit-/bewerk-dialogen. Een boekingsactiviteit heeft één datum + van-/tot-tijd (`type="date"`/`type="time"`, 24-uurs); tot-tijd vóór van-tijd = eindigt de volgende dag (hint in dialoog, "(volgende dag)" in de tabel) |
 | `bookers`, `prospects`, `travelers` | bookers (+ concept-boeking starten), prospects (aanmeldproces), reizigers |
 | `accommodations`, `suppliers`, `activities` | stamgegevens |
-| `documents`, `templates` | documenten van boekingen; Word-templates (upload of editor) |
+| `documents`, `document-templates` | documenten van boekingen; document-templates (Word, upload of editor); route `/document-templates`, `/templates` stuurt door |
 | `email-templates` | e-mailtemplates beheren (lijst, editor-dialoog, alleen-lezen weergave) en de verstuur-dialoog met voorbeeld (alleen geopend vanuit een boeking of een prospect, met een vast doel) |
 | `mollie` | betalingen per boeking en overzicht |
 | `admin` | organisaties (+ onboarding-wizard), personen, accounts, rollen, authorities, thema |
@@ -89,7 +89,7 @@ Het ontwerp (inclusief de actiekleuren `act-*` en de lijsttint `zebra-rows`) sta
 - **Dialoog:** Material geeft de inhoud direct na de titel geen ruimte erboven, waardoor het zwevende label van het eerste veld werd afgesneden; `styles.scss` zet daar `padding-top: 8px`.
 - **Vlakken:** dialogen, keuzelijsten en menu's zijn wit (de `--mat-sys-surface*`-tokens wijzen naar wit, `--ui-canvas` en `--ui-line`); het prebuilt thema gaf ze een lavendeltint.
 - **Knoppen:** de hoofdactie (`mat-raised-button`: *Opslaan*, *Nieuwe …*) is gevuld in `--theme-primary` met witte tekst en zonder schaduw; `color="warn"` op zo'n knop is rood (`--act-delete`). *Annuleren* en *Sluiten* zijn rustige tekstknoppen **zonder** icoon. Een icoon in een knop is altijd 18px, ook als het binnen `@if` staat (dan komt het in het label terecht; `styles.scss` vangt dat op).
-- **Grote dialogen met een editor** (templates, e-mailtemplates) open je met `width: '1100px', maxWidth: '92vw', panelClass: 'editor-dialog'`; de inhoud mag dan tot `92vh` hoog worden (Material begrenst anders op 65vh) en de editor groeit mee.
+- **Grote dialogen met een editor** (document-templates, e-mailtemplates) open je met `width: '1100px', maxWidth: '92vw', panelClass: 'editor-dialog'`; de inhoud mag dan tot `92vh` hoog worden (Material begrenst anders op 65vh) en de editor groeit mee.
 - **Bedragen** altijd met de `money`-pipe (`shared/pipes/money.pipe.ts`): `€ 8.790,75`, met een vaste spatie. De app draait met `LOCALE_ID` `nl-NL` (ook in de tests, via `translate-test.setup.spec.ts`), dus ook `number`/`date` volgen de Nederlandse notatie. Gebruik geen `currency`-pipe of `&euro; {{ x | number }}` meer.
 - **Paginator:** teksten komen uit `translatePaginator` (`shared/paginator-intl.ts`, sleutels `paginator.*`), die app.config bij het opstarten met een dynamische import laadt en op de root-`MatPaginatorIntl` zet. Geen `{ provide: MatPaginatorIntl, … }` in app.config: dat trekt paginator, select en overlay (~125 kB) de startbundel in. Het paginaformaat-veld is 32px. Zet onder een paginator geen losse "x gevonden"-regel.
 - De uitklappijl van `mat-select` is 24px en wordt in `styles.scss` op 20px gezet, anders is een select 4px hoger dan een tekstveld.
@@ -142,7 +142,7 @@ Alle lijsten die direct vanuit het linkermenu bereikbaar zijn gebruiken hetzelfd
 | Accommodaties (`ACCOMMODATION_*`) | detail-dialoog | bewerkpagina | ja |
 | Leveranciers (`SUPPLIER_*`) | `SupplierDetailComponent` alleen-lezen (`/suppliers/:id?readonly=true`) | detailpagina met adressen en gekoppelde accommodaties (`/suppliers/:id`, `/suppliers/new`) | ja |
 | Activiteiten (`ACTIVITY_*`) | detailpagina alleen-lezen | detailpagina | ja |
-| Templates (`TEMPLATE_*`) | `TemplateDialog` read-only (+ extra download-icoon) | `TemplateDialog` | ja |
+| Document-templates (`TEMPLATE_*`) | `DocumentTemplateDialog` read-only (+ extra download-icoon) | `DocumentTemplateDialog` | ja |
 | E-mailtemplates (`TEMPLATE_*`) | `EmailTemplateDialog` alleen-lezen (geen voorbeeld of verzenden: dat kan alleen vanuit een boeking of prospect) | `EmailTemplateDialog` | ja |
 | Personen, Accounts (`PERSON_*`, `ACCOUNT_*`) | detailpagina alleen-lezen | detailpagina | ja |
 

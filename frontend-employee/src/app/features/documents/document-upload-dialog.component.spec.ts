@@ -8,7 +8,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject, of } from 'rxjs';
 import { DocumentUploadDialogComponent } from './document-upload-dialog.component';
 import { DocumentService } from './document.service';
-import { TemplateService } from '../templates/template.service';
+import { DocumentTemplateService } from '../document-templates/document-template.service';
 import { Document } from '../../shared/models';
 
 describe('DocumentUploadDialogComponent', () => {
@@ -16,7 +16,7 @@ describe('DocumentUploadDialogComponent', () => {
     const documents = jasmine.createSpyObj<DocumentService>('DocumentService', ['generate', 'create']);
     documents.generate.and.returnValue(of({} as Document));
     documents.create.and.returnValue(of({} as Document));
-    const templates = jasmine.createSpyObj<TemplateService>('TemplateService', ['getAll']);
+    const templates = jasmine.createSpyObj<DocumentTemplateService>('DocumentTemplateService', ['getAll']);
     templates.getAll.and.returnValue(of([]));
     const dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
     await TestBed.configureTestingModule({
@@ -24,7 +24,7 @@ describe('DocumentUploadDialogComponent', () => {
       providers: [
         provideTranslateService(), provideHttpClient(), provideHttpClientTesting(),
         { provide: DocumentService, useValue: documents },
-        { provide: TemplateService, useValue: templates },
+        { provide: DocumentTemplateService, useValue: templates },
         { provide: MatDialogRef, useValue: dialogRef },
         { provide: MAT_DIALOG_DATA, useValue: { bookingId: 'b-1' } },
       ],

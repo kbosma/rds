@@ -4,7 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { of } from 'rxjs';
 import { OrganizationSettingsComponent } from './organization-settings.component';
 import { OrganizationSettingsService } from './organization-settings.service';
-import { TemplateService } from '../templates/template.service';
+import { DocumentTemplateService } from '../document-templates/document-template.service';
 import { EmailTemplateService } from '../email-templates/email-template.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentTemplate, EmailTemplate, OrganizationSettings } from '../../shared/models';
@@ -30,7 +30,7 @@ describe('OrganizationSettingsComponent', () => {
     settingsSpy = jasmine.createSpyObj('OrganizationSettingsService', ['getMine', 'updateMine']);
     settingsSpy.getMine.and.returnValue(of(settings));
     settingsSpy.updateMine.and.callFake((s) => of({ ...settings, ...s, modifiedAt: '2026-11-11T10:00:00' }));
-    const templateSpy = jasmine.createSpyObj('TemplateService', ['getAll']);
+    const templateSpy = jasmine.createSpyObj('DocumentTemplateService', ['getAll']);
     templateSpy.getAll.and.returnValue(of(documentTemplates));
     const emailTemplateSpy = jasmine.createSpyObj('EmailTemplateService', ['getAll']);
     emailTemplateSpy.getAll.and.returnValue(of(emailTemplates));
@@ -42,7 +42,7 @@ describe('OrganizationSettingsComponent', () => {
       imports: [OrganizationSettingsComponent, NoopAnimationsModule],
       providers: [
         { provide: OrganizationSettingsService, useValue: settingsSpy },
-        { provide: TemplateService, useValue: templateSpy },
+        { provide: DocumentTemplateService, useValue: templateSpy },
         { provide: EmailTemplateService, useValue: emailTemplateSpy },
         { provide: AuthService, useValue: authSpy },
       ],

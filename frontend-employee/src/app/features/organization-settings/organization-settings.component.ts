@@ -13,7 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { TemplateService } from '../templates/template.service';
+import { DocumentTemplateService } from '../document-templates/document-template.service';
 import { EmailTemplateService } from '../email-templates/email-template.service';
 import { OrganizationSettingsService } from './organization-settings.service';
 import { DocumentTemplate, EmailTemplate } from '../../shared/models';
@@ -162,7 +162,7 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
 })
 export class OrganizationSettingsComponent implements OnInit {
   private settingsService = inject(OrganizationSettingsService);
-  private templateService = inject(TemplateService);
+  private documentTemplateService = inject(DocumentTemplateService);
   private emailTemplateService = inject(EmailTemplateService);
   private authService = inject(AuthService);
   private snackBar = inject(MatSnackBar);
@@ -193,7 +193,7 @@ export class OrganizationSettingsComponent implements OnInit {
     }
     forkJoin({
       settings: this.settingsService.getMine(),
-      documentTemplates: this.templateService.getAll(),
+      documentTemplates: this.documentTemplateService.getAll(),
       emailTemplates: this.emailTemplateService.getAll(),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ settings, documentTemplates, emailTemplates }) => {

@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { DocumentTemplate } from '../../shared/models';
 
 @Injectable({ providedIn: 'root' })
-export class TemplateService {
+export class DocumentTemplateService {
   private api = inject(ApiService);
   private http = inject(HttpClient);
   private readonly endpoint = 'document-templates';

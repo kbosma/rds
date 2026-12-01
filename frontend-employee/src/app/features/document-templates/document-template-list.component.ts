@@ -13,15 +13,15 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '../../shared/services/confirm.service';
-import { TemplateService } from './template.service';
+import { DocumentTemplateService } from './document-template.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { DocumentTemplate } from '../../shared/models';
-import { TemplateDialogComponent } from './template-dialog.component';
+import { DocumentTemplateDialogComponent } from './document-template-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
-  selector: 'app-template-list',
+  selector: 'app-document-template-list',
   standalone: true,
   imports: [
     EmptyStateComponent,
@@ -41,10 +41,10 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
   ],
   template: `
     <div class="page-header">
-      <h1>{{ 'templates.title' | translate }}</h1>
+      <h1>{{ 'documentTemplates.title' | translate }}</h1>
       @if (canCreate) {
         <button mat-raised-button color="primary" class="new-btn" (click)="openDialog()">
-          <mat-icon>add</mat-icon> {{ 'templates.newTemplate' | translate }}
+          <mat-icon>add</mat-icon> {{ 'documentTemplates.newTemplate' | translate }}
         </button>
       }
     </div>
@@ -52,7 +52,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
     <mat-form-field appearance="outline" class="filter-field">
       <mat-label>{{ 'common.search' | translate }}</mat-label>
       <mat-icon matPrefix>search</mat-icon>
-      <input matInput (input)="applyFilter($event)" [placeholder]="'templates.searchPlaceholder' | translate" />
+      <input matInput (input)="applyFilter($event)" [placeholder]="'documentTemplates.searchPlaceholder' | translate" />
     </mat-form-field>
 
     @if (loading()) {
@@ -73,14 +73,14 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
           </ng-container>
 
           <ng-container matColumnDef="type">
-            <th mat-header-cell *matHeaderCellDef>{{ 'templates.type' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'documentTemplates.type' | translate }}</th>
             <td mat-cell *matCellDef="let tpl">
-              {{ (tpl.sourceHtml != null ? 'templates.typeEditor' : 'templates.typeUpload') | translate }}
+              {{ (tpl.sourceHtml != null ? 'documentTemplates.typeEditor' : 'documentTemplates.typeUpload') | translate }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>{{ 'templates.createdAt' | translate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'documentTemplates.createdAt' | translate }}</th>
             <td mat-cell *matCellDef="let tpl" class="cell-nowrap">{{ tpl.createdAt | date:'dd-MM-yyyy HH:mm' }}</td>
           </ng-container>
 
@@ -91,8 +91,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
                                (view)="viewTemplate(tpl)" (edit)="openDialog(tpl)" (remove)="confirmDelete(tpl)">
                 @if (canView) {
                   <button type="button" mat-icon-button class="action-download act-info"
-                          [matTooltip]="'templates.download' | translate"
-                          [attr.aria-label]="'templates.download' | translate"
+                          [matTooltip]="'documentTemplates.download' | translate"
+                          [attr.aria-label]="'documentTemplates.download' | translate"
                           (click)="download(tpl)">
                     <mat-icon>download</mat-icon>
                   </button>
@@ -106,9 +106,9 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 
           <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell no-data" [attr.colspan]="displayedColumns.length">
-              <app-empty-state icon="description" [filtered]="allTemplates().length > 0" [message]="'templates.emptyState' | translate">
+              <app-empty-state icon="description" [filtered]="allTemplates().length > 0" [message]="'documentTemplates.emptyState' | translate">
                 @if (canCreate) {
-                  <button mat-stroked-button class="act-create" (click)="openDialog()"><mat-icon>add</mat-icon> {{ 'templates.newTemplate' | translate }}</button>
+                  <button mat-stroked-button class="act-create" (click)="openDialog()"><mat-icon>add</mat-icon> {{ 'documentTemplates.newTemplate' | translate }}</button>
                 }
               </app-empty-state>
             </td>
@@ -128,8 +128,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
   styles: [`
   `],
 })
-export class TemplateListComponent implements OnInit {
-  private templateService = inject(TemplateService);
+export class DocumentTemplateListComponent implements OnInit {
+  private documentTemplateService = inject(DocumentTemplateService);
   private authService = inject(AuthService);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
@@ -179,7 +179,7 @@ export class TemplateListComponent implements OnInit {
   }
 
   viewTemplate(template: DocumentTemplate) {
-    this.dialog.open(TemplateDialogComponent, {
+    this.dialog.open(DocumentTemplateDialogComponent, {
       data: { template, readOnly: true },
       width: template.sourceHtml != null ? '1100px' : '500px',
       maxWidth: '92vw',
@@ -188,7 +188,7 @@ export class TemplateListComponent implements OnInit {
   }
 
   openDialog(template?: DocumentTemplate) {
-    const dialogRef = this.dialog.open(TemplateDialogComponent, {
+    const dialogRef = this.dialog.open(DocumentTemplateDialogComponent, {
       data: { template },
       // een template uit de editor heeft meer ruimte nodig dan het uploadformulier
       width: template?.sourceHtml != null ? '1100px' : '500px',
@@ -203,7 +203,7 @@ export class TemplateListComponent implements OnInit {
   }
 
   download(template: DocumentTemplate) {
-    this.templateService.getContent(template.documentTemplateId).subscribe({
+    this.documentTemplateService.getContent(template.documentTemplateId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -216,23 +216,23 @@ export class TemplateListComponent implements OnInit {
   }
 
   async confirmDelete(template: DocumentTemplate) {
-    const message = this.translate.instant('templates.deleteConfirm', { name: template.name });
+    const message = this.translate.instant('documentTemplates.deleteConfirm', { name: template.name });
     if (!await this.confirmService.confirmDelete(message)) return;
 
-    this.templateService.delete(template.documentTemplateId).subscribe({
+    this.documentTemplateService.delete(template.documentTemplateId).subscribe({
       next: () => {
-        this.snackBar.open(this.translate.instant('templates.removed'), this.translate.instant('common.close'), { duration: 3000 });
+        this.snackBar.open(this.translate.instant('documentTemplates.removed'), this.translate.instant('common.close'), { duration: 3000 });
         this.loadTemplates();
       },
       error: () => {
-        this.snackBar.open(this.translate.instant('templates.removeError'), this.translate.instant('common.close'), { duration: 5000 });
+        this.snackBar.open(this.translate.instant('documentTemplates.removeError'), this.translate.instant('common.close'), { duration: 5000 });
       },
     });
   }
 
   private loadTemplates() {
     this.loading.set(true);
-    this.templateService.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.documentTemplateService.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (templates) => {
         this.allTemplates.set(templates);
         this.filtered.set(templates);

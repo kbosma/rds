@@ -87,13 +87,15 @@ export const routes: Routes = [
             (m) => m.supplierRoutes
           ),
       },
+      // Vroeger heette dit scherm "Templates"; oude links en bladwijzers komen zo nog goed uit.
+      { path: 'templates', redirectTo: 'document-templates', pathMatch: 'full' },
       {
-        path: 'templates',
+        path: 'document-templates',
         canActivate: [authorityGuard],
-        data: { access: ACCESS.templates },
+        data: { access: ACCESS.documentTemplates },
         loadComponent: () =>
-          import('./features/templates/template-list.component').then(
-            (m) => m.TemplateListComponent
+          import('./features/document-templates/document-template-list.component').then(
+            (m) => m.DocumentTemplateListComponent
           ),
       },
       {
