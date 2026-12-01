@@ -1,5 +1,7 @@
 {
   "common": {
+    "cancel": "Annuleren",
+    "save": "Opslaan",
     "back": "Terug",
     "close": "Sluiten"
   },
@@ -27,7 +29,44 @@
     "verify": "Verifiëren",
     "invalidCode": "Ongeldige of verlopen verificatiecode"
   },
+  "dietary": {
+    "diets": "Dieet",
+    "allergies": "Allergie of intolerantie",
+    "notes": "Toelichting",
+    "notesPlaceholder": "Bijv. ernstige notenallergie, epipen mee",
+    "vegetarisch": "Vegetarisch",
+    "veganistisch": "Veganistisch",
+    "pescotarisch": "Pescotarisch",
+    "halal": "Halal",
+    "koosjer": "Koosjer",
+    "gluten": "Gluten",
+    "lactose": "Lactose",
+    "noten": "Noten",
+    "pinda": "Pinda's",
+    "schaaldieren": "Schaaldieren",
+    "weekdieren": "Weekdieren",
+    "vis": "Vis",
+    "ei": "Ei",
+    "soja": "Soja",
+    "selderij": "Selderij",
+    "mosterd": "Mosterd",
+    "sesam": "Sesam",
+    "sulfiet": "Sulfiet",
+    "lupine": "Lupine"
+  },
   "dashboard": {
+    "dietary": {
+      "title": "Dieetwensen",
+      "empty": "Er zijn nog geen reizigers bekend.",
+      "none": "Geen dieetwensen opgegeven",
+      "edit": "Wijzigen",
+      "until": "U kunt dit wijzigen tot en met {{date}}.",
+      "open": "U kunt dit altijd wijzigen.",
+      "closed": "Wijzigen kan niet meer; neem contact met ons op als er iets verandert.",
+      "dialogTitle": "Dieetwensen van {{name}}",
+      "privacy": "Zo kunnen accommodaties en activiteiten rekening houden met diëten en allergieën. We delen dit alleen met de betrokken leveranciers en wissen het na de reis. Invullen is vrijwillig.",
+      "saveError": "Opslaan is niet gelukt. Probeer het opnieuw."
+    },
     "loading": "Uw boeking wordt geladen",
     "heroError": "Uw boekingsgegevens konden niet worden geladen.",
     "cardError": "Dit onderdeel kon niet worden geladen.",

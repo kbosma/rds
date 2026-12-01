@@ -3,7 +3,7 @@ export interface BookingNotification {
   notificationId: string;
   bookingId: string;
   bookingNumber: string;
-  /** alles_betaald, op_reis, weer_thuis of terugboeking */
+  /** alles_betaald, op_reis, weer_thuis, terugboeking of dieetwensen_gewijzigd */
   kind: string;
   title: string;
   notifiedAt: string;

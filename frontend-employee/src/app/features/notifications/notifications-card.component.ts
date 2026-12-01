@@ -16,10 +16,12 @@ const KIND_ICONS: Record<string, string> = {
   op_reis: 'flight_takeoff',
   weer_thuis: 'flight_land',
   terugboeking: 'undo',
+  dieetwensen_gewijzigd: 'restaurant',
 };
 
 /**
- * Notificaties: iets dat een medewerker moet oppakken (alles betaald, op reis, weer thuis, terugboeking). Op het
+ * Notificaties: iets dat een medewerker moet oppakken (alles betaald, op reis, weer thuis, terugboeking, dieetwensen
+ * gewijzigd door de boeker). Op het
  * dashboard de openstaande van de organisatie (met link naar de boeking); bij een boeking ({@link bookingId}) alle
  * notificaties van die boeking, open bovenaan. Afhandelen met NOTIFICATION_UPDATE.
  */
@@ -79,6 +81,7 @@ const KIND_ICONS: Record<string, string> = {
     .item.handled { opacity: 0.6; }
     .kind-icon { color: var(--theme-primary); flex: none; }
     .item[data-kind="terugboeking"] .kind-icon { color: var(--act-delete, #c62828); }
+    .item[data-kind="dieetwensen_gewijzigd"] .kind-icon { color: var(--act-send, #c2410c); }
     .what { flex: 1; min-width: 0; }
     .title { font-weight: 500; }
     .sub { font-size: 12px; color: var(--ui-text-muted); }

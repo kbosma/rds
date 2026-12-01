@@ -97,3 +97,26 @@ export interface PaymentCreateResponse {
     checkout?: { href: string };
   };
 }
+
+/** Een reiziger van de eigen boeking met zijn dieetwensen (keuzes als tekstwaarden uit de vaste lijst). */
+export interface PortalTravelerDietary {
+  travelerId: string;
+  firstname: string;
+  prefix: string | null;
+  lastname: string;
+  dietaryRequirements: string[];
+  dietaryNotes: string | null;
+}
+
+/** Dieetwensen van alle reizigers, en tot wanneer de boeker ze mag wijzigen. */
+export interface PortalDietary {
+  /** laatste dag waarop wijzigen kan (inclusief, yyyy-MM-dd); leeg = nog geen vertrekdatum, dus altijd */
+  lastChangeDate: string | null;
+  changeable: boolean;
+  travelers: PortalTravelerDietary[];
+}
+
+export interface PortalDietaryUpdate {
+  dietaryRequirements: string[];
+  dietaryNotes: string | null;
+}

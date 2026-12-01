@@ -31,7 +31,7 @@ describe('DashboardComponent', () => {
     const titles = Array.from(el.querySelectorAll('.card-title span')).map((s) => (s.textContent ?? '').trim());
 
     expect(titles).toEqual([
-      'Uw reis in één oogopslag', 'Verblijven', 'Activiteiten',
+      'Uw reis in één oogopslag', 'Verblijven', 'Activiteiten', 'Dieetwensen',
       'Nu en straks', 'Betalingen', 'Berichten en documenten',
     ]);
     expect(el.querySelector('h1')?.textContent).toContain('Hallo Klaas');

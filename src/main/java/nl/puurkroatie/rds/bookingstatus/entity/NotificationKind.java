@@ -14,7 +14,9 @@ public enum NotificationKind {
     /** De reis is voorbij. */
     WEER_THUIS,
     /** Een betaling is teruggeboekt; de status is teruggezet. */
-    TERUGBOEKING;
+    TERUGBOEKING,
+    /** De boeker heeft in het portaal dieetwensen van een reiziger gewijzigd. */
+    DIEETWENSEN_GEWIJZIGD;
 
     @JsonValue
     public String toValue() {

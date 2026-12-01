@@ -150,6 +150,15 @@ public class Traveler {
         return this;
     }
 
+    /**
+     * Dezelfde reiziger met andere dieetwensen (alle andere gegevens, aanmaakgegevens en organisatie blijven). Voor
+     * het boekerportaal: de boeker wijzigt alleen zijn dieetwensen.
+     */
+    public Traveler withDietary(Set<DietaryRequirement> requirements, String notes, LocalDateTime at, DietarySource by) {
+        return new Traveler(travelerId, booking, firstname, prefix, lastname, gender, birthdate, initials,
+                requirements, notes, at, by).withCreationOf(this);
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

@@ -36,6 +36,7 @@ export class PortalStore {
   readonly paymentStatuses = new Loadable(() => this.api.getPaymentStatuses(), this.destroyRef);
   readonly documents = new Loadable(() => this.api.getDocuments(), this.destroyRef);
   readonly messages = new Loadable(() => this.api.getMessages(), this.destroyRef);
+  readonly dietary = new Loadable(() => this.api.getDietary(), this.destroyRef);
 
   readonly today = signal(startOfDay(this.now()));
   readonly payingId = signal<string | null>(null);
@@ -158,10 +159,11 @@ export class PortalStore {
     this.documents.load();
     this.messages.load();
     this.paymentStatuses.load();
+    this.dietary.load();
     this.payments.load({ onLoaded: () => this.startPollingIfNeeded() });
   }
 
-  reload(slice: 'overview' | 'stays' | 'activities' | 'payments' | 'documents' | 'messages'): void {
+  reload(slice: 'overview' | 'stays' | 'activities' | 'payments' | 'documents' | 'messages' | 'dietary'): void {
     this[slice].load();
   }
 
