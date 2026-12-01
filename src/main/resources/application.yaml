@@ -44,7 +44,9 @@ spring:
     # db/migration: schema en vaste gegevens (V1 basis, daarna V3, V4, ...);
     # db/seed: startdata van De Kwinne (V2). De tests en het demo-profiel laden db/seed niet.
     locations: classpath:db/migration,classpath:db/seed
-    baseline-on-migrate: true
+    # Nooit een bestaande database "aannemen": een schema met objecten maar zonder flyway_schema_history moet een
+    # duidelijke fout geven, niet stilletjes V1 overslaan (dan bestaan de tabellen niet en faalt de seed).
+    baseline-on-migrate: false
 
   # Upload-limieten (o.a. afbeeldingen in e-mailtemplates). De standaard van Spring is
   # 1MB; houd max-file-size gelijk aan app.email.image.max-bytes hieronder.

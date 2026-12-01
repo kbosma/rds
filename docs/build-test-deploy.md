@@ -56,7 +56,7 @@ DROP SCHEMA public CASCADE;
 CREATE SCHEMA public;
 ```
 
-(daarna de rechten van de applicatiegebruiker op het schema zo nodig opnieuw geven). Daarmee verdwijnen **alle** gegevens in die database.
+(maak de applicatiegebruiker eigenaar, bijvoorbeeld `CREATE SCHEMA public AUTHORIZATION rds;`). Daarmee verdwijnen **alle** gegevens in die database. Alleen de tabellen weggooien is niet genoeg: functies, sequences en types blijven dan staan, en Flyway weigert een schema met objecten maar zonder `flyway_schema_history` (`baseline-on-migrate` staat bewust uit).
 
 ### Bekende kuren
 - **Editor-stubs in `target/`** ("Unresolved compilation problem"): wacht een paar seconden na het opslaan, verwijder de betrokken `.class`-bestanden en draai opnieuw; Maven zelf is correct.
