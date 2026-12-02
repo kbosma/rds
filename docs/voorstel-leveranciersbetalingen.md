@@ -539,6 +539,39 @@ Daarnaast liggen deze punten vast:
 | **Directe overboeking** (binnen 10 seconden) | Europese banken moeten dat sinds 2025 aanbieden tegen dezelfde prijs | Voorlopig niet: een betaalrun hoeft niet binnen seconden aan te komen. Later eventueel als optie. |
 | **Testen** | Banken hebben elk kleine eigen eisen bovenop de standaard | Vóór de livegang het bestand laten testen bij de banken van de eerste organisaties, via hun testomgeving of validatie |
 
+### 7.6 Leveranciers buiten de euro
+
+Voor Kroatië is het eenvoudig: daar is de euro sinds 2023 de munt. Maar organisaties verkopen ook reizen naar landen
+met een andere munt, zoals Turkije, Zwitserland, het Verenigd Koninkrijk of de Verenigde Staten.
+
+| Probleem | Uitleg | Voorbeeld |
+|---|---|---|
+| **Koersrisico** | De boeker betaalt in euro's, de leverancier wil lira. Tussen bevestigen en betalen verandert de koers, en daarmee je marge. | Hotel kost 30.000 lira: bij bevestigen € 800, bij betalen € 850 |
+| **Geen SEPA** | SEPA en de betaalrun werken alleen in euro's. Een betaling in een andere munt is een internationale overboeking: duurder, langzamer, en elke bank doet het anders. | |
+| **Twee bedragen** | Het bedrag in de munt van de leverancier (de factuur) en het bedrag in euro's (wat er van je rekening gaat) | Factuur 30.000 lira, afschrift € 851,20 |
+
+**Besloten: RDS kent alleen euro's; de bank rekent om.** Echte ondersteuning voor meerdere munten komt er pas als een
+organisatie daarom vraagt (§19).
+
+| Moment | Wat er in RDS staat |
+|---|---|
+| Bevestigen | Een **geschatte** inkoopprijs in euro's, met de koers van vandaag. Het bedrag in de vreemde munt staat in de omschrijving, bijvoorbeeld "30.000 TRY". RDS toont dat het een schatting is. |
+| Betalen | **Buiten de betaalrun**: in de bankomgeving of via een betaaldienst voor internationale overboekingen. Daarna zet je de betaling in RDS op *betaald* met het **echte eurobedrag** van het afschrift. |
+| Na betaling | De inkoopprijs wordt dat echte eurobedrag; het laatste open termijn en de marge veranderen mee |
+
+Spelregels:
+
+| Regel | Waarom |
+|---|---|
+| Een leverancier heeft het kenmerk **"betaalt niet in euro"** | RDS houdt zijn termijnen automatisch buiten de betaalrun en toont bij bevestigen dat het bedrag een schatting is |
+| De **tolerantie** (§6.5) geldt hier niet | Een koersverschil is geen fout van de leverancier |
+| RDS legt het verschil wel vast als **koersverschil**, met het bedrag | Achteraf zie je wat de koers je heeft gekost of opgeleverd (§12.3) |
+| De factuurcontrole gaat in euro's, niet in de vreemde munt | Gevolg van deze eenvoudige aanpak; de medewerker vergelijkt het bedrag in de vreemde munt zelf met de omschrijving |
+| De verkoopkant blijft altijd in euro's | De boeker betaalt via Mollie in euro's |
+
+Het datamodel laat echte meerdere munten later toe: er komen dan een kolom voor de munt en een voor het bedrag in die
+munt bij. Bestaande gegevens hoeven daarvoor niet om, want die zijn allemaal in euro's.
+
 ---
 
 ## 8. Direct gekocht
@@ -759,6 +792,7 @@ Veel kleine verschillen in dezelfde richting zijn een signaal om met de leveranc
 | Ingekocht (afgesproken) | € 61.300 |
 | Betaald aan leveranciers | € 55.700 |
 | Marge | € 22.900 (27,2%) |
+| Waarvan koersverschillen (leveranciers buiten de euro, §7.6) | −€ 51 |
 
 Dit overzicht gaat ook mee in de export naar de boekhouding (§13.6). De boekhouder heeft het nodig voor de
 **btw-margeregeling voor reisbureaus**: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop
@@ -1012,7 +1046,7 @@ erDiagram
 | `booking_cost_installment` | **Termijn** | inkooppost 1 — N |
 | `purchase_invoice` | Inkoopfactuur | leverancier 1 — N |
 | `purchase_invoice_line` | Factuurregel | factuur 1 — N; inkooppost 1 — N |
-| `purchase_price_deviation` | Geaccepteerd verschil tussen factuur en afspraak (§6.5) | inkooppost 1 — N |
+| `purchase_price_deviation` | Geaccepteerd verschil tussen factuur en afspraak (§6.5), of een koersverschil (§7.6) | inkooppost 1 — N |
 | `supplier_payment` | Eén betaling: overboeking of directe aankoop | |
 | `supplier_payment_allocation` | Welk deel van een betaling bij welk termijn hoort | betaling N — M termijn |
 | `payment_batch` | Betaalrun | betaalrun 1 — N betalingen |
@@ -1039,7 +1073,8 @@ ALTER TABLE supplier
     ADD COLUMN bic                  VARCHAR(11),
     ADD COLUMN account_holder_name  VARCHAR(140),
     ADD COLUMN listed               BOOLEAN NOT NULL DEFAULT TRUE,
-    ADD COLUMN accounting_code      VARCHAR(50);         -- relatiecode in de boekhouding (§13.5)
+    ADD COLUMN accounting_code      VARCHAR(50),         -- relatiecode in de boekhouding (§13.5)
+    ADD COLUMN non_euro             BOOLEAN NOT NULL DEFAULT FALSE;  -- betaalt niet in euro (§7.6)
 
 CREATE TABLE supplier_payment_rule (
     supplier_payment_rule_id UUID PRIMARY KEY,
@@ -1122,10 +1157,10 @@ CREATE TABLE purchase_invoice_line (
 CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschillen (§6.5)
     purchase_price_deviation_id UUID PRIMARY KEY,
     booking_cost_id      UUID NOT NULL REFERENCES booking_cost,
-    purchase_invoice_id  UUID NOT NULL REFERENCES purchase_invoice,
+    purchase_invoice_id  UUID REFERENCES purchase_invoice,     -- leeg bij een koersverschil zonder factuur
     old_price            NUMERIC(12,2) NOT NULL,
     new_price            NUMERIC(12,2) NOT NULL,   -- verschil = new_price - old_price
-    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL
+    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL | EXCHANGE_RATE (koersverschil, §7.6)
     accepted_by          UUID,                     -- leeg bij AUTO
     accepted_at          TIMESTAMP NOT NULL
 );
@@ -1246,7 +1281,8 @@ Opmerkingen:
 
 - Facturen en bonnen staan **niet** in de bestaande tabel `document`: die vereist een `booking_id`, en een
   verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.
-- Bedragen zijn `NUMERIC(12,2)` in euro's. Vreemde valuta zit er niet in (§18, vraag 3).
+- Bedragen zijn `NUMERIC(12,2)` in euro's. Leveranciers buiten de euro werken met een geschat en daarna het echte
+  eurobedrag (§7.6); echte meerdere munten kunnen later met extra kolommen.
 - *Betaald* wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status `PAID`. Zo kan het nooit
   uit de pas lopen.
 - `booking_cost.booking_id` mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit
@@ -1329,7 +1365,7 @@ flowchart LR
 |---|---|---|
 | 1 | Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken. | **Besloten:** standaard pain.001.001.09; versie 03 alleen als terugval per organisatie, pas bouwen bij behoefte. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5). |
 | 2 | Welk boekhoudpakket? | **Besloten:** RDS kiest geen pakket; generieke export (§13). |
-| 3 | Alleen euro? | Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA. |
+| 3 | Alleen euro? | **Besloten:** RDS kent alleen euro's; de bank rekent om. Leveranciers buiten de euro krijgen een kenmerk, blijven buiten de betaalrun en worden met het echte eurobedrag van het afschrift op betaald gezet; het verschil wordt een koersverschil (§7.6). |
 | 4 | Standaardschema als een leverancier geen schema heeft? | **Besloten:** standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker *factuurdatum* met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2). |
 | 5 | Tolerantie bij verschil tussen factuur en afspraak? | **Besloten:** de kleinste van een vast bedrag en een percentage, in beide richtingen, per inkooppost. Instelling per organisatie, standaard € 5 en 2%. Geaccepteerde verschillen worden vastgelegd en per leverancier opgeteld (§6.5). |
 | 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4). |
@@ -1352,5 +1388,6 @@ flowchart LR
 | Facturen automatisch lezen (OCR) | Eerst handmatig; later eventueel via het boekhoudpakket |
 | Declaraties van medewerkers | Kleine, aparte stroom; fase 4 |
 | Kasboek | Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten |
+| Echte meerdere munten (munt per leverancier, controle in vreemde munt, internationale betalingen in de betaalrun) | Veel werk en elke bank doet het anders; pas bouwen als een organisatie erom vraagt (§7.6) |
 | Uitbetalen via Mollie | Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet |
 | Verkoopfacturen aan boekers | Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is |

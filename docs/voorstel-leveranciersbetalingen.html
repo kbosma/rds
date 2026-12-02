@@ -439,6 +439,31 @@ stateDiagram-v2
 <tr><th scope="row"><strong>Directe overboeking</strong> (binnen 10 seconden)</th><td>Europese banken moeten dat sinds 2025 aanbieden tegen dezelfde prijs</td><td>Voorlopig niet: een betaalrun hoeft niet binnen seconden aan te komen. Later eventueel als optie.</td></tr>
 <tr><th scope="row"><strong>Testen</strong></th><td>Banken hebben elk kleine eigen eisen bovenop de standaard</td><td>Vóór de livegang het bestand laten testen bij de banken van de eerste organisaties, via hun testomgeving of validatie</td></tr>
 </tbody></table></div>
+<h3 id="h-7-6-leveranciers-buiten-de-euro">7.6 Leveranciers buiten de euro</h3>
+<p>Voor Kroatië is het eenvoudig: daar is de euro sinds 2023 de munt. Maar organisaties verkopen ook reizen naar landen met een andere munt, zoals Turkije, Zwitserland, het Verenigd Koninkrijk of de Verenigde Staten.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Probleem</th><th>Uitleg</th><th>Voorbeeld</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Koersrisico</strong></th><td>De boeker betaalt in euro's, de leverancier wil lira. Tussen bevestigen en betalen verandert de koers, en daarmee je marge.</td><td>Hotel kost 30.000 lira: bij bevestigen € 800, bij betalen € 850</td></tr>
+<tr><th scope="row"><strong>Geen SEPA</strong></th><td>SEPA en de betaalrun werken alleen in euro's. Een betaling in een andere munt is een internationale overboeking: duurder, langzamer, en elke bank doet het anders.</td><td></td></tr>
+<tr><th scope="row"><strong>Twee bedragen</strong></th><td>Het bedrag in de munt van de leverancier (de factuur) en het bedrag in euro's (wat er van je rekening gaat)</td><td>Factuur 30.000 lira, afschrift € 851,20</td></tr>
+</tbody></table></div>
+<p><strong>Besloten: RDS kent alleen euro's; de bank rekent om.</strong> Echte ondersteuning voor meerdere munten komt er pas als een organisatie daarom vraagt (§19).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Moment</th><th>Wat er in RDS staat</th></tr></thead><tbody>
+<tr><th scope="row">Bevestigen</th><td>Een <strong>geschatte</strong> inkoopprijs in euro's, met de koers van vandaag. Het bedrag in de vreemde munt staat in de omschrijving, bijvoorbeeld "30.000 TRY". RDS toont dat het een schatting is.</td></tr>
+<tr><th scope="row">Betalen</th><td><strong>Buiten de betaalrun</strong>: in de bankomgeving of via een betaaldienst voor internationale overboekingen. Daarna zet je de betaling in RDS op <em>betaald</em> met het <strong>echte eurobedrag</strong> van het afschrift.</td></tr>
+<tr><th scope="row">Na betaling</th><td>De inkoopprijs wordt dat echte eurobedrag; het laatste open termijn en de marge veranderen mee</td></tr>
+</tbody></table></div>
+<p>Spelregels:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel</th><th>Waarom</th></tr></thead><tbody>
+<tr><th scope="row">Een leverancier heeft het kenmerk <strong>"betaalt niet in euro"</strong></th><td>RDS houdt zijn termijnen automatisch buiten de betaalrun en toont bij bevestigen dat het bedrag een schatting is</td></tr>
+<tr><th scope="row">De <strong>tolerantie</strong> (§6.5) geldt hier niet</th><td>Een koersverschil is geen fout van de leverancier</td></tr>
+<tr><th scope="row">RDS legt het verschil wel vast als <strong>koersverschil</strong>, met het bedrag</th><td>Achteraf zie je wat de koers je heeft gekost of opgeleverd (§12.3)</td></tr>
+<tr><th scope="row">De factuurcontrole gaat in euro's, niet in de vreemde munt</th><td>Gevolg van deze eenvoudige aanpak; de medewerker vergelijkt het bedrag in de vreemde munt zelf met de omschrijving</td></tr>
+<tr><th scope="row">De verkoopkant blijft altijd in euro's</th><td>De boeker betaalt via Mollie in euro's</td></tr>
+</tbody></table></div>
+<p>Het datamodel laat echte meerdere munten later toe: er komen dan een kolom voor de munt en een voor het bedrag in die munt bij. Bestaande gegevens hoeven daarvoor niet om, want die zijn allemaal in euro's.</p>
 <h2 id="h-8-direct-gekocht">8. Direct gekocht</h2>
 <p>Bij een directe aankoop is het geld al weg. Je legt achteraf vast wat je hebt betaald.</p>
 <figure class="diagram"><pre class="mermaid">
@@ -595,6 +620,7 @@ flowchart TD
 <tr><th scope="row">Ingekocht (afgesproken)</th><td>€ 61.300</td></tr>
 <tr><th scope="row">Betaald aan leveranciers</th><td>€ 55.700</td></tr>
 <tr><th scope="row">Marge</th><td>€ 22.900 (27,2%)</td></tr>
+<tr><th scope="row">Waarvan koersverschillen (leveranciers buiten de euro, §7.6)</th><td>−€ 51</td></tr>
 </tbody></table></div>
 <p>Dit overzicht gaat ook mee in de export naar de boekhouding (§13.6). De boekhouder heeft het nodig voor de <strong>btw-margeregeling voor reisbureaus</strong>: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder (§18, vraag 8).</p>
 <h3 id="h-12-4-dekking-een-leverancier-betalen-v-rdat-de-boeker-heeft-betaald">12.4 Dekking: een leverancier betalen vóórdat de boeker heeft betaald</h3>
@@ -786,7 +812,7 @@ erDiagram
 <tr><th scope="row"><code>booking_cost_installment</code></th><td><strong>Termijn</strong></td><td>inkooppost 1 — N</td></tr>
 <tr><th scope="row"><code>purchase_invoice</code></th><td>Inkoopfactuur</td><td>leverancier 1 — N</td></tr>
 <tr><th scope="row"><code>purchase_invoice_line</code></th><td>Factuurregel</td><td>factuur 1 — N; inkooppost 1 — N</td></tr>
-<tr><th scope="row"><code>purchase_price_deviation</code></th><td>Geaccepteerd verschil tussen factuur en afspraak (§6.5)</td><td>inkooppost 1 — N</td></tr>
+<tr><th scope="row"><code>purchase_price_deviation</code></th><td>Geaccepteerd verschil tussen factuur en afspraak (§6.5), of een koersverschil (§7.6)</td><td>inkooppost 1 — N</td></tr>
 <tr><th scope="row"><code>supplier_payment</code></th><td>Eén betaling: overboeking of directe aankoop</td><td></td></tr>
 <tr><th scope="row"><code>supplier_payment_allocation</code></th><td>Welk deel van een betaling bij welk termijn hoort</td><td>betaling N — M termijn</td></tr>
 <tr><th scope="row"><code>payment_batch</code></th><td>Betaalrun</td><td>betaalrun 1 — N betalingen</td></tr>
@@ -808,7 +834,8 @@ erDiagram
     ADD COLUMN bic                  VARCHAR(11),
     ADD COLUMN account_holder_name  VARCHAR(140),
     ADD COLUMN listed               BOOLEAN NOT NULL DEFAULT TRUE,
-    ADD COLUMN accounting_code      VARCHAR(50);         -- relatiecode in de boekhouding (§13.5)
+    ADD COLUMN accounting_code      VARCHAR(50),         -- relatiecode in de boekhouding (§13.5)
+    ADD COLUMN non_euro             BOOLEAN NOT NULL DEFAULT FALSE;  -- betaalt niet in euro (§7.6)
 
 CREATE TABLE supplier_payment_rule (
     supplier_payment_rule_id UUID PRIMARY KEY,
@@ -891,10 +918,10 @@ CREATE TABLE purchase_invoice_line (
 CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschillen (§6.5)
     purchase_price_deviation_id UUID PRIMARY KEY,
     booking_cost_id      UUID NOT NULL REFERENCES booking_cost,
-    purchase_invoice_id  UUID NOT NULL REFERENCES purchase_invoice,
+    purchase_invoice_id  UUID REFERENCES purchase_invoice,     -- leeg bij een koersverschil zonder factuur
     old_price            NUMERIC(12,2) NOT NULL,
     new_price            NUMERIC(12,2) NOT NULL,   -- verschil = new_price - old_price
-    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL
+    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL | EXCHANGE_RATE (koersverschil, §7.6)
     accepted_by          UUID,                     -- leeg bij AUTO
     accepted_at          TIMESTAMP NOT NULL
 );
@@ -1010,7 +1037,7 @@ CREATE TABLE accounting_export_item (
 --   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
 --   supplier_payment.coverage_override_reason / _by / _at    (in de betaalrun)</pre>
 <p>Opmerkingen:</p>
-<ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Vreemde valuta zit er niet in (§18, vraag 3).</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket, gekozen via de instelling <code>accounting_format</code>.</li></ul>
+<ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Leveranciers buiten de euro werken met een geschat en daarna het echte eurobedrag (§7.6); echte meerdere munten kunnen later met extra kolommen.</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket, gekozen via de instelling <code>accounting_format</code>.</li></ul>
 <h2 id="h-15-api-schets">15. API (schets)</h2>
 <p>Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde authority en zijn tenant-gefilterd.</p>
 <div class="tablewrap"><table>
@@ -1068,7 +1095,7 @@ flowchart LR
 <thead><tr><th>#</th><th>Vraag</th><th>Voorstel</th></tr></thead><tbody>
 <tr><th scope="row">1</th><td>Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken.</td><td><strong>Besloten:</strong> standaard pain.001.001.09; versie 03 alleen als terugval per organisatie, pas bouwen bij behoefte. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5).</td></tr>
 <tr><th scope="row">2</th><td>Welk boekhoudpakket?</td><td><strong>Besloten:</strong> RDS kiest geen pakket; generieke export (§13).</td></tr>
-<tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA.</td></tr>
+<tr><th scope="row">3</th><td>Alleen euro?</td><td><strong>Besloten:</strong> RDS kent alleen euro's; de bank rekent om. Leveranciers buiten de euro krijgen een kenmerk, blijven buiten de betaalrun en worden met het echte eurobedrag van het afschrift op betaald gezet; het verschil wordt een koersverschil (§7.6).</td></tr>
 <tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td><strong>Besloten:</strong> standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker <em>factuurdatum</em> met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2).</td></tr>
 <tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td><strong>Besloten:</strong> de kleinste van een vast bedrag en een percentage, in beide richtingen, per inkooppost. Instelling per organisatie, standaard € 5 en 2%. Geaccepteerde verschillen worden vastgelegd en per leverancier opgeteld (§6.5).</td></tr>
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4).</td></tr>
@@ -1088,6 +1115,7 @@ flowchart LR
 <tr><th scope="row">Facturen automatisch lezen (OCR)</th><td>Eerst handmatig; later eventueel via het boekhoudpakket</td></tr>
 <tr><th scope="row">Declaraties van medewerkers</th><td>Kleine, aparte stroom; fase 4</td></tr>
 <tr><th scope="row">Kasboek</th><td>Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten</td></tr>
+<tr><th scope="row">Echte meerdere munten (munt per leverancier, controle in vreemde munt, internationale betalingen in de betaalrun)</th><td>Veel werk en elke bank doet het anders; pas bouwen als een organisatie erom vraagt (§7.6)</td></tr>
 <tr><th scope="row">Uitbetalen via Mollie</th><td>Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet</td></tr>
 <tr><th scope="row">Verkoopfacturen aan boekers</th><td>Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is</td></tr>
 </tbody></table></div>
