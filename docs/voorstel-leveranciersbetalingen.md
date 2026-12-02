@@ -186,7 +186,7 @@ het de eerste dag van de reis.
 ### 5.2 Bij bevestiging worden het termijnen
 
 Zodra je een inkooppost op *bevestigd* zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte
-vervaldatums.
+vervaldatums. Heeft de boeker nog te weinig betaald, dan waarschuwt RDS vóór het bevestigen (§12.4).
 
 **Voorbeeld:** villa € 1.000, bevestigd op 1 maart, aankomst 15 juni.
 
@@ -339,6 +339,8 @@ klopt.
 > organisatie zelf vanuit haar pakket of bank, en houdt RDS alleen bij wat er betaald is.
 
 Je betaalt niet elke termijn apart. Eén keer per week, of wanneer je wilt, verzamel je alles wat moet worden betaald.
+Posten waardoor een boeking op rood komt in de dekking (de boeker heeft minder betaald dan wij voorschieten), zijn in
+de run gemarkeerd (§12.4).
 
 ```mermaid
 flowchart TD
@@ -561,13 +563,14 @@ Dit is het overzicht waarmee je achteraf kunt verantwoorden dat bedragen kloppen
 | Wandeling op eigen gelegenheid | € 0 | Geen inkoop | € 0 | n.v.t. | n.v.t. | € 0 |
 | **Totaal** | **€ 1.800** | | **€ 1.300** | | **€ 1.060** | **€ 500 (27,8%)** |
 
-Daaronder drie stoplichten:
+Daaronder vier stoplichten:
 
 | Controle | Vraag | Hier |
 |---|---|---|
 | Boeker | Heeft de boeker alles betaald? (Mollie: betaald ten opzichte van totaal) | 🟢 € 1.800 van € 1.800 |
 | Facturen | Is er voor elke post op rekening een factuur, en klopt die met de afspraak? | 🟢 2 van 2, geen verschillen |
 | Leveranciers | Is alles betaald wat betaald moet worden? | 🟠 € 240 open, nog niet vervallen |
+| Dekking | Heeft de boeker minstens zoveel betaald als wij aan leveranciers hebben betaald? (§12.4) | 🟢 € 1.800 ontvangen, € 1.060 betaald |
 
 ```mermaid
 flowchart TD
@@ -605,6 +608,65 @@ flowchart TD
 Dit overzicht gaat ook mee in de export naar de boekhouding (§13.6). De boekhouder heeft het nodig voor de
 **btw-margeregeling voor reisbureaus**: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop
 kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder (§18, vraag 8).
+
+### 12.4 Dekking: een leverancier betalen vóórdat de boeker heeft betaald
+
+**Het risico.** Je betaalt een leverancier een voorschot, maar de boeker heeft zelf nog niets betaald. Haakt de
+boeker af, dan ben je dat geld mogelijk kwijt: je hebt het voorgeschoten uit je eigen kas.
+
+**Het juiste moment.** De verplichting ontstaat al wanneer de **leverancier de boeking bevestigt**. Vanaf dan moet je
+volgens zijn voorwaarden meestal betalen, of de boeker nu betaald heeft of niet. Een harde blokkade in de betaalrun
+komt dus te laat en levert alleen gedoe met de leverancier op.
+
+| Moment | Wat je dan nog kunt doen |
+|---|---|
+| **Bevestigen bij de leverancier** | Wachten met bevestigen tot de boeker het voorschot heeft betaald, of bewust het risico nemen |
+| Betalen in de betaalrun | Weinig meer: de afspraak staat al |
+
+**De dekking per boeking** vergelijkt wat de boeker heeft betaald met wat wij aan leveranciers hebben betaald of
+moeten betalen.
+
+| Boeking | Ontvangen van boeker | Betaald aan leveranciers | Bevestigd maar nog open | Dekking |
+|---|---|---|---|---|
+| 2027-041 Jansen | € 540 | € 300 | € 940 | 🟢 Ontvangen is meer dan betaald |
+| 2027-047 De Vries | € 0 | € 0 | € 1.880 | 🟠 Bevestigd, nog niets ontvangen |
+| 2027-052 Bakker | € 0 | € 450 | € 1.050 | 🔴 Al betaald, nog niets ontvangen |
+
+| Kleur | Betekenis |
+|---|---|
+| 🟢 Groen | Ontvangen van de boeker ≥ betaald aan leveranciers |
+| 🟠 Oranje | Nog niets voorgeschoten, maar er staan bevestigde inkoopposten open terwijl de boeker minder heeft betaald dan die posten |
+| 🔴 Rood | Betaald aan leveranciers > ontvangen van de boeker: we schieten geld voor |
+
+**Besluit: waarschuwen op twee momenten, nooit blokkeren.**
+
+| Moment | Wat RDS doet |
+|---|---|
+| **Bij bevestigen** van een inkooppost | Heeft de boeker minder betaald dan de leveranciers na deze bevestiging zouden krijgen, dan meldt RDS: "De boeker heeft nog geen voorschot betaald. Toch bevestigen?" |
+| **In de betaalrun** | Posten waardoor de dekking van een boeking rood wordt, zijn gemarkeerd. Je kunt ze meenemen of eruit halen. |
+
+Hoe streng de waarschuwing is, is een **instelling per organisatie**:
+
+| Instelling | Gedrag |
+|---|---|
+| Alleen waarschuwen (standaard) | Melding tonen; één klik om door te gaan |
+| Waarschuwen met reden | Doorgaan kan alleen met een korte reden, bijvoorbeeld "vaste klant, betaalt altijd". RDS bewaart de reden met naam en tijd. |
+
+Een harde blokkade is er bewust niet: de afspraak met de leverancier staat op dat moment al vast, en de medewerker kent
+de boeker vaak beter dan het systeem.
+
+```mermaid
+flowchart TD
+    A["Medewerker bevestigt inkooppost"] --> B{"Ontvangen van boeker minder dan betaald plus deze post?"}
+    B -->|"Nee"| OK["Bevestigd, termijnen gemaakt"]
+    B -->|"Ja"| C{"Instelling organisatie"}
+    C -->|"Alleen waarschuwen"| D["Melding: boeker heeft nog niet betaald"]
+    C -->|"Waarschuwen met reden"| E["Melding en verplichte reden"]
+    D --> F{"Toch bevestigen?"}
+    E --> F
+    F -->|"Ja"| OK
+    F -->|"Nee"| G["Niet bevestigd: eerst voorschot boeker afwachten"]
+```
 
 ---
 
@@ -963,6 +1025,11 @@ CREATE TABLE accounting_export_item (
 -- Instellingen per organisatie (bestaande instellingen uitbreiden):
 --   pay_via_rds         BOOLEAN  (§13.2)
 --   accounting_format   VARCHAR  (standaard CSV_ZIP)
+--   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
+--
+-- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
+--   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
+--   supplier_payment.coverage_override_reason / _by / _at    (in de betaalrun)
 ```
 
 Opmerkingen:
@@ -1016,7 +1083,7 @@ Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde 
 
 | Scherm | Wat je er doet |
 |---|---|
-| Boeking → tab **Inkoop** | Inkoopposten per regel en activiteit, termijnen, de drie stoplichten en de marge |
+| Boeking → tab **Inkoop** | Inkoopposten per regel en activiteit, termijnen, de vier stoplichten en de marge |
 | **Leverancier** (uitbreiding) | Bankgegevens, betaalschema, openstaand saldo |
 | **Inkoopfacturen** | Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen |
 | **Betaalruns** | Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden |
@@ -1054,7 +1121,7 @@ flowchart LR
 | 3 | Alleen euro? | Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA. |
 | 4 | Standaardschema als een leverancier geen schema heeft? | Instelling per organisatie; standaard 100% op de aankomstdatum. |
 | 5 | Tolerantie bij verschil tussen factuur en afspraak? | Instelling per organisatie; standaard € 1. |
-| 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | Ja, maar de betaalrun toont dan een waarschuwing per post. Geen harde blokkade. |
+| 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4). |
 | 7 | Vier ogen verplicht? | Instelling per organisatie, standaard aan. Bij één medewerker uit te zetten. |
 | 8 | Btw per factuurregel vastleggen? | Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis. |
 | 9 | Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen? | Per stuk (aantal kaartjes per boeking). |

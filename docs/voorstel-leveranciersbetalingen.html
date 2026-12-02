@@ -170,7 +170,7 @@ flowchart TD
 </tbody></table></div>
 <p>Voor een activiteit zijn aankomst en vertrek allebei de activiteitsdatum. Voor een inkooppost op de hele boeking is het de eerste dag van de reis.</p>
 <h3 id="h-5-2-bij-bevestiging-worden-het-termijnen">5.2 Bij bevestiging worden het termijnen</h3>
-<p>Zodra je een inkooppost op <em>bevestigd</em> zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte vervaldatums.</p>
+<p>Zodra je een inkooppost op <em>bevestigd</em> zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte vervaldatums. Heeft de boeker nog te weinig betaald, dan waarschuwt RDS vóór het bevestigen (§12.4).</p>
 <p><strong>Voorbeeld:</strong> villa € 1.000, bevestigd op 1 maart, aankomst 15 juni.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Termijn</th><th>Soort</th><th>Bedrag</th><th>Vervalt</th><th>Status</th></tr></thead><tbody>
@@ -283,7 +283,7 @@ sequenceDiagram
 <h2 id="h-7-de-betaalrun">7. De betaalrun</h2>
 <h3 id="h-7-1-wat-het-is">7.1 Wat het is</h3>
 <div class="callout">De betaalrun is er alleen voor organisaties die <strong>betalen via RDS</strong> hebben aangezet (§13.2). Anders betaalt de<br>organisatie zelf vanuit haar pakket of bank, en houdt RDS alleen bij wat er betaald is.</div>
-<p>Je betaalt niet elke termijn apart. Eén keer per week, of wanneer je wilt, verzamel je alles wat moet worden betaald.</p>
+<p>Je betaalt niet elke termijn apart. Eén keer per week, of wanneer je wilt, verzamel je alles wat moet worden betaald. Posten waardoor een boeking op rood komt in de dekking (de boeker heeft minder betaald dan wij voorschieten), zijn in de run gemarkeerd (§12.4).</p>
 <figure class="diagram"><pre class="mermaid">
 flowchart TD
     A[&quot;Medewerker start betaalrun, kiest &#x27;betalen tot en met&#x27; datum&quot;] --&gt; B[&quot;Systeem zoekt termijnen: vrijgegeven en vervallen tot die datum&quot;]
@@ -442,12 +442,13 @@ sequenceDiagram
 <tr><th scope="row">Wandeling op eigen gelegenheid</th><td>€ 0</td><td>Geen inkoop</td><td>€ 0</td><td>n.v.t.</td><td>n.v.t.</td><td>€ 0</td></tr>
 <tr><th scope="row"><strong>Totaal</strong></th><td><strong>€ 1.800</strong></td><td></td><td><strong>€ 1.300</strong></td><td></td><td><strong>€ 1.060</strong></td><td><strong>€ 500 (27,8%)</strong></td></tr>
 </tbody></table></div>
-<p>Daaronder drie stoplichten:</p>
+<p>Daaronder vier stoplichten:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Controle</th><th>Vraag</th><th>Hier</th></tr></thead><tbody>
 <tr><th scope="row">Boeker</th><td>Heeft de boeker alles betaald? (Mollie: betaald ten opzichte van totaal)</td><td>🟢 € 1.800 van € 1.800</td></tr>
 <tr><th scope="row">Facturen</th><td>Is er voor elke post op rekening een factuur, en klopt die met de afspraak?</td><td>🟢 2 van 2, geen verschillen</td></tr>
 <tr><th scope="row">Leveranciers</th><td>Is alles betaald wat betaald moet worden?</td><td>🟠 € 240 open, nog niet vervallen</td></tr>
+<tr><th scope="row">Dekking</th><td>Heeft de boeker minstens zoveel betaald als wij aan leveranciers hebben betaald? (§12.4)</td><td>🟢 € 1.800 ontvangen, € 1.060 betaald</td></tr>
 </tbody></table></div>
 <figure class="diagram"><pre class="mermaid">
 flowchart TD
@@ -480,6 +481,52 @@ flowchart TD
 <tr><th scope="row">Marge</th><td>€ 22.900 (27,2%)</td></tr>
 </tbody></table></div>
 <p>Dit overzicht gaat ook mee in de export naar de boekhouding (§13.6). De boekhouder heeft het nodig voor de <strong>btw-margeregeling voor reisbureaus</strong>: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder (§18, vraag 8).</p>
+<h3 id="h-12-4-dekking-een-leverancier-betalen-v-rdat-de-boeker-heeft-betaald">12.4 Dekking: een leverancier betalen vóórdat de boeker heeft betaald</h3>
+<p><strong>Het risico.</strong> Je betaalt een leverancier een voorschot, maar de boeker heeft zelf nog niets betaald. Haakt de boeker af, dan ben je dat geld mogelijk kwijt: je hebt het voorgeschoten uit je eigen kas.</p>
+<p><strong>Het juiste moment.</strong> De verplichting ontstaat al wanneer de <strong>leverancier de boeking bevestigt</strong>. Vanaf dan moet je volgens zijn voorwaarden meestal betalen, of de boeker nu betaald heeft of niet. Een harde blokkade in de betaalrun komt dus te laat en levert alleen gedoe met de leverancier op.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Moment</th><th>Wat je dan nog kunt doen</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Bevestigen bij de leverancier</strong></th><td>Wachten met bevestigen tot de boeker het voorschot heeft betaald, of bewust het risico nemen</td></tr>
+<tr><th scope="row">Betalen in de betaalrun</th><td>Weinig meer: de afspraak staat al</td></tr>
+</tbody></table></div>
+<p><strong>De dekking per boeking</strong> vergelijkt wat de boeker heeft betaald met wat wij aan leveranciers hebben betaald of moeten betalen.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Boeking</th><th>Ontvangen van boeker</th><th>Betaald aan leveranciers</th><th>Bevestigd maar nog open</th><th>Dekking</th></tr></thead><tbody>
+<tr><th scope="row">2027-041 Jansen</th><td>€ 540</td><td>€ 300</td><td>€ 940</td><td>🟢 Ontvangen is meer dan betaald</td></tr>
+<tr><th scope="row">2027-047 De Vries</th><td>€ 0</td><td>€ 0</td><td>€ 1.880</td><td>🟠 Bevestigd, nog niets ontvangen</td></tr>
+<tr><th scope="row">2027-052 Bakker</th><td>€ 0</td><td>€ 450</td><td>€ 1.050</td><td>🔴 Al betaald, nog niets ontvangen</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Kleur</th><th>Betekenis</th></tr></thead><tbody>
+<tr><th scope="row">🟢 Groen</th><td>Ontvangen van de boeker ≥ betaald aan leveranciers</td></tr>
+<tr><th scope="row">🟠 Oranje</th><td>Nog niets voorgeschoten, maar er staan bevestigde inkoopposten open terwijl de boeker minder heeft betaald dan die posten</td></tr>
+<tr><th scope="row">🔴 Rood</th><td>Betaald aan leveranciers &gt; ontvangen van de boeker: we schieten geld voor</td></tr>
+</tbody></table></div>
+<p><strong>Besluit: waarschuwen op twee momenten, nooit blokkeren.</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>Moment</th><th>Wat RDS doet</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Bij bevestigen</strong> van een inkooppost</th><td>Heeft de boeker minder betaald dan de leveranciers na deze bevestiging zouden krijgen, dan meldt RDS: "De boeker heeft nog geen voorschot betaald. Toch bevestigen?"</td></tr>
+<tr><th scope="row"><strong>In de betaalrun</strong></th><td>Posten waardoor de dekking van een boeking rood wordt, zijn gemarkeerd. Je kunt ze meenemen of eruit halen.</td></tr>
+</tbody></table></div>
+<p>Hoe streng de waarschuwing is, is een <strong>instelling per organisatie</strong>:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Instelling</th><th>Gedrag</th></tr></thead><tbody>
+<tr><th scope="row">Alleen waarschuwen (standaard)</th><td>Melding tonen; één klik om door te gaan</td></tr>
+<tr><th scope="row">Waarschuwen met reden</th><td>Doorgaan kan alleen met een korte reden, bijvoorbeeld "vaste klant, betaalt altijd". RDS bewaart de reden met naam en tijd.</td></tr>
+</tbody></table></div>
+<p>Een harde blokkade is er bewust niet: de afspraak met de leverancier staat op dat moment al vast, en de medewerker kent de boeker vaak beter dan het systeem.</p>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Medewerker bevestigt inkooppost&quot;] --&gt; B{&quot;Ontvangen van boeker minder dan betaald plus deze post?&quot;}
+    B --&gt;|&quot;Nee&quot;| OK[&quot;Bevestigd, termijnen gemaakt&quot;]
+    B --&gt;|&quot;Ja&quot;| C{&quot;Instelling organisatie&quot;}
+    C --&gt;|&quot;Alleen waarschuwen&quot;| D[&quot;Melding: boeker heeft nog niet betaald&quot;]
+    C --&gt;|&quot;Waarschuwen met reden&quot;| E[&quot;Melding en verplichte reden&quot;]
+    D --&gt; F{&quot;Toch bevestigen?&quot;}
+    E --&gt; F
+    F --&gt;|&quot;Ja&quot;| OK
+    F --&gt;|&quot;Nee&quot;| G[&quot;Niet bevestigd: eerst voorschot boeker afwachten&quot;]
+</pre></figure>
 <h2 id="h-13-rds-en-de-boekhouding">13. RDS en de boekhouding</h2>
 <p>RDS wordt gebruikt door veel reisorganisaties, en elke organisatie kiest <strong>zelf</strong> haar boekhouder en boekhoudpakket. RDS is daarom <strong>geen boekhoudpakket</strong> en kiest ook geen pakket. RDS handelt alles af wat met de <strong>reis</strong> te maken heeft, geeft inzage in wat er binnenkomt en uitgaat, en draagt de gegevens daarna <strong>pakket-onafhankelijk</strong> over.</p>
 <h3 id="h-13-1-de-grens">13.1 De grens</h3>
@@ -785,7 +832,12 @@ CREATE TABLE accounting_export_item (
 
 -- Instellingen per organisatie (bestaande instellingen uitbreiden):
 --   pay_via_rds         BOOLEAN  (§13.2)
---   accounting_format   VARCHAR  (standaard CSV_ZIP)</pre>
+--   accounting_format   VARCHAR  (standaard CSV_ZIP)
+--   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
+--
+-- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
+--   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
+--   supplier_payment.coverage_override_reason / _by / _at    (in de betaalrun)</pre>
 <p>Opmerkingen:</p>
 <ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Vreemde valuta zit er niet in (§18, vraag 3).</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket, gekozen via de instelling <code>accounting_format</code>.</li></ul>
 <h2 id="h-15-api-schets">15. API (schets)</h2>
@@ -817,7 +869,7 @@ CREATE TABLE accounting_export_item (
 <h2 id="h-16-schermen-medewerkersapp">16. Schermen (medewerkersapp)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Scherm</th><th>Wat je er doet</th></tr></thead><tbody>
-<tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de drie stoplichten en de marge</td></tr>
+<tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de vier stoplichten en de marge</td></tr>
 <tr><th scope="row"><strong>Leverancier</strong> (uitbreiding)</th><td>Bankgegevens, betaalschema, openstaand saldo</td></tr>
 <tr><th scope="row"><strong>Inkoopfacturen</strong></th><td>Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen</td></tr>
 <tr><th scope="row"><strong>Betaalruns</strong></th><td>Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden</td></tr>
@@ -847,7 +899,7 @@ flowchart LR
 <tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA.</td></tr>
 <tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td>Instelling per organisatie; standaard 100% op de aankomstdatum.</td></tr>
 <tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td>Instelling per organisatie; standaard € 1.</td></tr>
-<tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td>Ja, maar de betaalrun toont dan een waarschuwing per post. Geen harde blokkade.</td></tr>
+<tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4).</td></tr>
 <tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td>Instelling per organisatie, standaard aan. Bij één medewerker uit te zetten.</td></tr>
 <tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td>Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis.</td></tr>
 <tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
