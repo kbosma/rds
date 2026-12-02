@@ -160,16 +160,40 @@ flowchart TD
 <tr><th scope="row">Villa Maslina</th><td>30% — 14 dagen na bevestiging</td><td>Rest — 30 dagen vóór aankomst</td></tr>
 <tr><th scope="row">Hotel Aurora</th><td>50% — bij bevestiging</td><td>Rest — 60 dagen vóór aankomst</td></tr>
 <tr><th scope="row">Plavi Tours</th><td>100% — einde van de maand van de activiteit</td><td></td></tr>
+<tr><th scope="row">B&amp;B Lavanda</th><td>100% — 30 dagen na factuurdatum</td><td></td></tr>
 </tbody></table></div>
 <p>Elke regel bestaat uit:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderdeel</th><th>Mogelijke waarden</th></tr></thead><tbody>
 <tr><th scope="row">Hoeveel</th><td>Een percentage, of "de rest" (alleen de laatste regel)</td></tr>
-<tr><th scope="row">Vanaf welke datum (anker)</th><td>Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst</td></tr>
+<tr><th scope="row">Vanaf welke datum (anker)</th><td>Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst · <strong>factuurdatum</strong></td></tr>
 <tr><th scope="row">Hoeveel dagen ervoor of erna</th><td>Bijvoorbeeld +14 of −30</td></tr>
 </tbody></table></div>
 <p>Voor een activiteit zijn aankomst en vertrek allebei de activiteitsdatum. Voor een inkooppost op de hele boeking is het de eerste dag van de reis.</p>
-<h3 id="h-5-2-bij-bevestiging-worden-het-termijnen">5.2 Bij bevestiging worden het termijnen</h3>
+<p><strong>Het anker "factuurdatum".</strong> Veel leveranciers hanteren gewoon "betalen binnen 30 dagen na factuurdatum", de standaard in het zakelijke verkeer. Bij bevestiging bestaat die factuur nog niet, dus RDS werkt in twee stappen:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Moment</th><th>Vervaldatum van het termijn</th></tr></thead><tbody>
+<tr><th scope="row">Bij bevestiging</th><td>Een <strong>verwachte</strong> datum: de vertrekdatum. Die gebruikt RDS voor de overzichten en de dekking. Het termijn staat op <strong>wacht op factuur</strong>.</td></tr>
+<tr><th scope="row">Factuur gekoppeld (§6)</th><td>De <strong>echte</strong> datum: factuurdatum + het aantal dagen uit het schema</td></tr>
+</tbody></table></div>
+<p>Een termijn dat wacht op factuur komt niet in de betaalrun; zonder factuur valt er niets te betalen.</p>
+<h3 id="h-5-2-het-standaardschema-van-de-organisatie">5.2 Het standaardschema van de organisatie</h3>
+<p>Niet elke leverancier heeft een eigen schema, zeker losse leveranciers niet. Dan geldt het <strong>standaardschema van de organisatie</strong>. Elke organisatie stelt dat zelf in, met dezelfde editor als bij een leverancier.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel</th><th>Uitleg</th></tr></thead><tbody>
+<tr><th scope="row">Een nieuwe organisatie begint met <strong>100%, 30 dagen na factuurdatum</strong></th><td>In Nederland is 30 dagen na ontvangst van de factuur de wettelijke termijn als er niets is afgesproken: de veiligste aanname</td></tr>
+<tr><th scope="row">RDS meldt het als het standaardschema is gebruikt</th><td>"Deze leverancier heeft geen eigen betaalschema; het standaardschema is gebruikt." Zo zie je dat je het schema bij de leverancier nog kunt invullen.</td></tr>
+<tr><th scope="row">Termijnen blijven per inkooppost aan te passen</th><td>Voor een eenmalige afspraak die afwijkt van het schema</td></tr>
+<tr><th scope="row">Bevestigen wordt nooit geblokkeerd door een ontbrekend schema</th><td>Er is altijd een standaardschema</td></tr>
+</tbody></table></div>
+<p><strong>Voorbeeld:</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>Leverancier</th><th>Eigen schema?</th><th>Termijnen bij bevestiging</th></tr></thead><tbody>
+<tr><th scope="row">Villa Maslina</th><td>Ja: 30% na bevestiging, rest 30 dagen vóór aankomst</td><td>€ 300 op 15 maart, € 700 op 16 mei</td></tr>
+<tr><th scope="row">Nieuwe B&amp;B, nog geen schema</th><td>Nee: standaard van de organisatie</td><td>€ 450, <em>wacht op factuur</em>, verwacht rond 22 juni; wordt factuurdatum + 30 dagen</td></tr>
+<tr><th scope="row">Kaartjes-webshop (direct gekocht)</th><td>Niet van toepassing</td><td>Eén termijn, meteen betaald</td></tr>
+</tbody></table></div>
+<h3 id="h-5-3-bij-bevestiging-worden-het-termijnen">5.3 Bij bevestiging worden het termijnen</h3>
 <p>Zodra je een inkooppost op <em>bevestigd</em> zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte vervaldatums. Heeft de boeker nog te weinig betaald, dan waarschuwt RDS vóór het bevestigen (§12.4).</p>
 <p><strong>Voorbeeld:</strong> villa € 1.000, bevestigd op 1 maart, aankomst 15 juni.</p>
 <div class="tablewrap"><table>
@@ -183,7 +207,8 @@ flowchart TD
 <tr><th scope="row">Het laatste termijn is altijd <strong>de rest</strong>: inkoopprijs min de eerdere termijnen</th><td>Het totaal klopt altijd, ook bij afronding (33,33% van € 100)</td></tr>
 <tr><th scope="row">Ligt een vervaldatum in het verleden, dan <strong>vervalt hij vandaag</strong></th><td>Late boekingen</td></tr>
 <tr><th scope="row">Vallen daardoor termijnen op dezelfde dag, dan worden ze <strong>samengevoegd</strong></th><td>Bij een late boeking is het gewoon 100% nu</td></tr>
-<tr><th scope="row">Heeft de leverancier geen schema, dan geldt het <strong>standaardschema van de organisatie</strong></th><td>Zie §18, vraag 4</td></tr>
+<tr><th scope="row">Heeft de leverancier geen schema, dan geldt het <strong>standaardschema van de organisatie</strong>, met een melding</th><td>Zie §5.2</td></tr>
+<tr><th scope="row">Een termijn met anker <em>factuurdatum</em> krijgt eerst een verwachte datum en staat op <strong>wacht op factuur</strong></th><td>Zie §5.1</td></tr>
 <tr><th scope="row">Bij <em>direct gekocht</em> is er altijd één termijn van 100%, meteen betaald</th><td>Zie §8</td></tr>
 </tbody></table></div>
 <figure class="diagram"><pre class="mermaid">
@@ -193,16 +218,17 @@ flowchart TD
     B --&gt;|&quot;Direct gekocht&quot;| C[&quot;Eén termijn 100%, meteen betaald, zie paragraaf 8&quot;]
     B --&gt;|&quot;Op rekening&quot;| D{&quot;Heeft de leverancier een betaalschema?&quot;}
     D --&gt;|&quot;Ja&quot;| E[&quot;Gebruik schema leverancier&quot;]
-    D --&gt;|&quot;Nee&quot;| F[&quot;Gebruik standaardschema organisatie&quot;]
+    D --&gt;|&quot;Nee&quot;| F[&quot;Gebruik standaardschema organisatie en meld dat&quot;]
     E --&gt; G[&quot;Bereken per regel bedrag en vervaldatum&quot;]
     F --&gt; G
     G --&gt; H[&quot;Laatste termijn = inkoopprijs min de rest&quot;]
-    H --&gt; I{&quot;Vervaldatum in het verleden?&quot;}
+    H --&gt; H2[&quot;Anker factuurdatum: verwachte datum = vertrekdatum, wacht op factuur&quot;]
+    H2 --&gt; I{&quot;Vervaldatum in het verleden?&quot;}
     I --&gt;|&quot;Ja&quot;| J[&quot;Vervaldatum = vandaag, gelijke dagen samenvoegen&quot;]
     I --&gt;|&quot;Nee&quot;| K[&quot;Termijnen opslaan, status Open&quot;]
     J --&gt; K
 </pre></figure>
-<h3 id="h-5-3-een-termijn-is-een-verwachting">5.3 Een termijn is een verwachting</h3>
+<h3 id="h-5-4-een-termijn-is-een-verwachting">5.4 Een termijn is een verwachting</h3>
 <div class="callout"><strong>In gewone woorden:</strong> een termijn zegt "dit moeten we op die datum aan die leverancier betalen". Het is nog<br>geen betaling. Pas als het bankafschrift laat zien dat het geld weg is, is het termijn <strong>betaald</strong>.</div>
 <figure class="diagram"><pre class="mermaid">
 stateDiagram-v2
@@ -219,6 +245,7 @@ stateDiagram-v2
 <div class="tablewrap"><table>
 <thead><tr><th>Status</th><th>Betekenis</th></tr></thead><tbody>
 <tr><th scope="row">Open</th><td>Gepland, nog niet goedgekeurd om te betalen</td></tr>
+<tr><th scope="row">Open, wacht op factuur</th><td>Gepland met een verwachte datum; de echte vervaldatum volgt uit de factuur (§5.1)</td></tr>
 <tr><th scope="row">Vrijgegeven</th><td>Mag betaald worden zodra hij vervalt</td></tr>
 <tr><th scope="row">In betaalrun</th><td>Zit in een betaalrun die naar de bank is</td></tr>
 <tr><th scope="row">Betaald</th><td>Het bankafschrift (of de bon) bevestigt het</td></tr>
@@ -275,6 +302,7 @@ sequenceDiagram
     M-&gt;&gt;S: Klaar voor goedkeuring
     Note over G: Alleen bij afwijking of boven drempelbedrag een tweede persoon, anders keurt M zelf goed
     G-&gt;&gt;S: Factuur goedkeuren
+    S-&gt;&gt;S: Termijnen met anker factuurdatum krijgen hun echte vervaldatum
     S-&gt;&gt;S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
     S--&gt;&gt;G: Termijnen staan klaar voor de betaalrun
 </pre></figure>
@@ -722,10 +750,20 @@ CREATE TABLE supplier_payment_rule (
     supplier_id   UUID         NOT NULL REFERENCES supplier ON DELETE CASCADE,
     sequence      INT          NOT NULL,
     percentage    NUMERIC(5,2),                      -- NULL = de rest (alleen laatste regel)
-    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH
+    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH | INVOICE_DATE
     offset_days   INT          NOT NULL DEFAULT 0,
     UNIQUE (supplier_id, sequence)
 );
+
+CREATE TABLE default_payment_rule (                  -- standaardschema van de organisatie (§5.2)
+    default_payment_rule_id UUID PRIMARY KEY,
+    sequence      INT          NOT NULL,
+    percentage    NUMERIC(5,2),
+    anchor        VARCHAR(20)  NOT NULL,
+    offset_days   INT          NOT NULL DEFAULT 0,
+    UNIQUE (tenant_organization, sequence)
+);
+-- Bij het aanmaken van een organisatie: één regel, 100% (percentage NULL = de rest), INVOICE_DATE, +30.
 
 CREATE TABLE booking_cost (                          -- inkooppost
     booking_cost_id      UUID PRIMARY KEY,
@@ -752,7 +790,9 @@ CREATE TABLE booking_cost_installment (              -- termijn
     sequence         INT  NOT NULL,
     kind             VARCHAR(20)   NOT NULL,         -- DEPOSIT | BALANCE | FULL | CANCELLATION_FEE | CREDIT
     amount           NUMERIC(12,2) NOT NULL,         -- negatief bij CREDIT (tegoed)
-    due_date         DATE NOT NULL,
+    due_date         DATE NOT NULL,                  -- bij anker INVOICE_DATE eerst de verwachte datum
+    awaiting_invoice BOOLEAN NOT NULL DEFAULT FALSE, -- wacht op factuur (§5.1)
+    invoice_offset_days INT,                         -- dagen na factuurdatum, voor de echte vervaldatum
     released_at      TIMESTAMP,                      -- vrijgegeven
     released_by      UUID,
     cancelled        BOOLEAN NOT NULL DEFAULT FALSE  -- vervallen
@@ -919,6 +959,7 @@ CREATE TABLE accounting_export_item (
 <tr><th scope="row"><strong>Rapportage inkoop</strong></th><td>Per leverancier en per periode</td></tr>
 <tr><th scope="row"><strong>Export boekhouding</strong></th><td>Export maken voor een periode, eerdere exports downloaden, "gewijzigd na export" zien</td></tr>
 <tr><th scope="row"><strong>Instellingen → Boekhouding</strong></th><td>Betalen via RDS aan of uit, de vertaaltabel, het exportformaat</td></tr>
+<tr><th scope="row"><strong>Instellingen → Inkoop</strong></th><td>Standaard betaalschema, drempelbedrag facturen, vier ogen bij de betaalrun, strengheid van de dekkingswaarschuwing</td></tr>
 </tbody></table></div>
 <h2 id="h-17-fasering">17. Fasering</h2>
 <p>Elke fase is op zichzelf bruikbaar.</p>
@@ -939,7 +980,7 @@ flowchart LR
 <tr><th scope="row">1</th><td>Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken.</td><td>De versie die Europese banken nu aannemen (pain.001.001.09), met gestructureerd adres uit <code>supplier_address</code>. Eén versie voor alle organisaties.</td></tr>
 <tr><th scope="row">2</th><td>Welk boekhoudpakket?</td><td><strong>Besloten:</strong> RDS kiest geen pakket; generieke export (§13).</td></tr>
 <tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA.</td></tr>
-<tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td>Instelling per organisatie; standaard 100% op de aankomstdatum.</td></tr>
+<tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td><strong>Besloten:</strong> standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker <em>factuurdatum</em> met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2).</td></tr>
 <tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td>Instelling per organisatie; standaard € 1.</td></tr>
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4).</td></tr>
 <tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td><strong>Besloten:</strong> per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500).</td></tr>

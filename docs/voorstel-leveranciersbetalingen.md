@@ -171,19 +171,50 @@ Elke leverancier heeft eigen voorwaarden. Die leg je één keer vast bij de leve
 | Villa Maslina | 30% — 14 dagen na bevestiging | Rest — 30 dagen vóór aankomst |
 | Hotel Aurora | 50% — bij bevestiging | Rest — 60 dagen vóór aankomst |
 | Plavi Tours | 100% — einde van de maand van de activiteit | |
+| B&B Lavanda | 100% — 30 dagen na factuurdatum | |
 
 Elke regel bestaat uit:
 
 | Onderdeel | Mogelijke waarden |
 |---|---|
 | Hoeveel | Een percentage, of "de rest" (alleen de laatste regel) |
-| Vanaf welke datum (anker) | Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst |
+| Vanaf welke datum (anker) | Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst · **factuurdatum** |
 | Hoeveel dagen ervoor of erna | Bijvoorbeeld +14 of −30 |
 
 Voor een activiteit zijn aankomst en vertrek allebei de activiteitsdatum. Voor een inkooppost op de hele boeking is
 het de eerste dag van de reis.
 
-### 5.2 Bij bevestiging worden het termijnen
+**Het anker "factuurdatum".** Veel leveranciers hanteren gewoon "betalen binnen 30 dagen na factuurdatum", de
+standaard in het zakelijke verkeer. Bij bevestiging bestaat die factuur nog niet, dus RDS werkt in twee stappen:
+
+| Moment | Vervaldatum van het termijn |
+|---|---|
+| Bij bevestiging | Een **verwachte** datum: de vertrekdatum. Die gebruikt RDS voor de overzichten en de dekking. Het termijn staat op **wacht op factuur**. |
+| Factuur gekoppeld (§6) | De **echte** datum: factuurdatum + het aantal dagen uit het schema |
+
+Een termijn dat wacht op factuur komt niet in de betaalrun; zonder factuur valt er niets te betalen.
+
+### 5.2 Het standaardschema van de organisatie
+
+Niet elke leverancier heeft een eigen schema, zeker losse leveranciers niet. Dan geldt het **standaardschema van de
+organisatie**. Elke organisatie stelt dat zelf in, met dezelfde editor als bij een leverancier.
+
+| Regel | Uitleg |
+|---|---|
+| Een nieuwe organisatie begint met **100%, 30 dagen na factuurdatum** | In Nederland is 30 dagen na ontvangst van de factuur de wettelijke termijn als er niets is afgesproken: de veiligste aanname |
+| RDS meldt het als het standaardschema is gebruikt | "Deze leverancier heeft geen eigen betaalschema; het standaardschema is gebruikt." Zo zie je dat je het schema bij de leverancier nog kunt invullen. |
+| Termijnen blijven per inkooppost aan te passen | Voor een eenmalige afspraak die afwijkt van het schema |
+| Bevestigen wordt nooit geblokkeerd door een ontbrekend schema | Er is altijd een standaardschema |
+
+**Voorbeeld:**
+
+| Leverancier | Eigen schema? | Termijnen bij bevestiging |
+|---|---|---|
+| Villa Maslina | Ja: 30% na bevestiging, rest 30 dagen vóór aankomst | € 300 op 15 maart, € 700 op 16 mei |
+| Nieuwe B&B, nog geen schema | Nee: standaard van de organisatie | € 450, *wacht op factuur*, verwacht rond 22 juni; wordt factuurdatum + 30 dagen |
+| Kaartjes-webshop (direct gekocht) | Niet van toepassing | Eén termijn, meteen betaald |
+
+### 5.3 Bij bevestiging worden het termijnen
 
 Zodra je een inkooppost op *bevestigd* zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte
 vervaldatums. Heeft de boeker nog te weinig betaald, dan waarschuwt RDS vóór het bevestigen (§12.4).
@@ -202,7 +233,8 @@ Vaste spelregels:
 | Het laatste termijn is altijd **de rest**: inkoopprijs min de eerdere termijnen | Het totaal klopt altijd, ook bij afronding (33,33% van € 100) |
 | Ligt een vervaldatum in het verleden, dan **vervalt hij vandaag** | Late boekingen |
 | Vallen daardoor termijnen op dezelfde dag, dan worden ze **samengevoegd** | Bij een late boeking is het gewoon 100% nu |
-| Heeft de leverancier geen schema, dan geldt het **standaardschema van de organisatie** | Zie §18, vraag 4 |
+| Heeft de leverancier geen schema, dan geldt het **standaardschema van de organisatie**, met een melding | Zie §5.2 |
+| Een termijn met anker *factuurdatum* krijgt eerst een verwachte datum en staat op **wacht op factuur** | Zie §5.1 |
 | Bij *direct gekocht* is er altijd één termijn van 100%, meteen betaald | Zie §8 |
 
 ```mermaid
@@ -212,17 +244,18 @@ flowchart TD
     B -->|"Direct gekocht"| C["Eén termijn 100%, meteen betaald, zie paragraaf 8"]
     B -->|"Op rekening"| D{"Heeft de leverancier een betaalschema?"}
     D -->|"Ja"| E["Gebruik schema leverancier"]
-    D -->|"Nee"| F["Gebruik standaardschema organisatie"]
+    D -->|"Nee"| F["Gebruik standaardschema organisatie en meld dat"]
     E --> G["Bereken per regel bedrag en vervaldatum"]
     F --> G
     G --> H["Laatste termijn = inkoopprijs min de rest"]
-    H --> I{"Vervaldatum in het verleden?"}
+    H --> H2["Anker factuurdatum: verwachte datum = vertrekdatum, wacht op factuur"]
+    H2 --> I{"Vervaldatum in het verleden?"}
     I -->|"Ja"| J["Vervaldatum = vandaag, gelijke dagen samenvoegen"]
     I -->|"Nee"| K["Termijnen opslaan, status Open"]
     J --> K
 ```
 
-### 5.3 Een termijn is een verwachting
+### 5.4 Een termijn is een verwachting
 
 > **In gewone woorden:** een termijn zegt "dit moeten we op die datum aan die leverancier betalen". Het is nog
 > geen betaling. Pas als het bankafschrift laat zien dat het geld weg is, is het termijn **betaald**.
@@ -243,6 +276,7 @@ stateDiagram-v2
 | Status | Betekenis |
 |---|---|
 | Open | Gepland, nog niet goedgekeurd om te betalen |
+| Open, wacht op factuur | Gepland met een verwachte datum; de echte vervaldatum volgt uit de factuur (§5.1) |
 | Vrijgegeven | Mag betaald worden zodra hij vervalt |
 | In betaalrun | Zit in een betaalrun die naar de bank is |
 | Betaald | Het bankafschrift (of de bon) bevestigt het |
@@ -315,6 +349,7 @@ sequenceDiagram
     M->>S: Klaar voor goedkeuring
     Note over G: Alleen bij afwijking of boven drempelbedrag een tweede persoon, anders keurt M zelf goed
     G->>S: Factuur goedkeuren
+    S->>S: Termijnen met anker factuurdatum krijgen hun echte vervaldatum
     S->>S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
     S-->>G: Termijnen staan klaar voor de betaalrun
 ```
@@ -925,10 +960,20 @@ CREATE TABLE supplier_payment_rule (
     supplier_id   UUID         NOT NULL REFERENCES supplier ON DELETE CASCADE,
     sequence      INT          NOT NULL,
     percentage    NUMERIC(5,2),                      -- NULL = de rest (alleen laatste regel)
-    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH
+    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH | INVOICE_DATE
     offset_days   INT          NOT NULL DEFAULT 0,
     UNIQUE (supplier_id, sequence)
 );
+
+CREATE TABLE default_payment_rule (                  -- standaardschema van de organisatie (§5.2)
+    default_payment_rule_id UUID PRIMARY KEY,
+    sequence      INT          NOT NULL,
+    percentage    NUMERIC(5,2),
+    anchor        VARCHAR(20)  NOT NULL,
+    offset_days   INT          NOT NULL DEFAULT 0,
+    UNIQUE (tenant_organization, sequence)
+);
+-- Bij het aanmaken van een organisatie: één regel, 100% (percentage NULL = de rest), INVOICE_DATE, +30.
 
 CREATE TABLE booking_cost (                          -- inkooppost
     booking_cost_id      UUID PRIMARY KEY,
@@ -955,7 +1000,9 @@ CREATE TABLE booking_cost_installment (              -- termijn
     sequence         INT  NOT NULL,
     kind             VARCHAR(20)   NOT NULL,         -- DEPOSIT | BALANCE | FULL | CANCELLATION_FEE | CREDIT
     amount           NUMERIC(12,2) NOT NULL,         -- negatief bij CREDIT (tegoed)
-    due_date         DATE NOT NULL,
+    due_date         DATE NOT NULL,                  -- bij anker INVOICE_DATE eerst de verwachte datum
+    awaiting_invoice BOOLEAN NOT NULL DEFAULT FALSE, -- wacht op factuur (§5.1)
+    invoice_offset_days INT,                         -- dagen na factuurdatum, voor de echte vervaldatum
     released_at      TIMESTAMP,                      -- vrijgegeven
     released_by      UUID,
     cancelled        BOOLEAN NOT NULL DEFAULT FALSE  -- vervallen
@@ -1144,6 +1191,7 @@ Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde 
 | **Rapportage inkoop** | Per leverancier en per periode |
 | **Export boekhouding** | Export maken voor een periode, eerdere exports downloaden, "gewijzigd na export" zien |
 | **Instellingen → Boekhouding** | Betalen via RDS aan of uit, de vertaaltabel, het exportformaat |
+| **Instellingen → Inkoop** | Standaard betaalschema, drempelbedrag facturen, vier ogen bij de betaalrun, strengheid van de dekkingswaarschuwing |
 
 ---
 
@@ -1172,7 +1220,7 @@ flowchart LR
 | 1 | Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken. | De versie die Europese banken nu aannemen (pain.001.001.09), met gestructureerd adres uit `supplier_address`. Eén versie voor alle organisaties. |
 | 2 | Welk boekhoudpakket? | **Besloten:** RDS kiest geen pakket; generieke export (§13). |
 | 3 | Alleen euro? | Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA. |
-| 4 | Standaardschema als een leverancier geen schema heeft? | Instelling per organisatie; standaard 100% op de aankomstdatum. |
+| 4 | Standaardschema als een leverancier geen schema heeft? | **Besloten:** standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker *factuurdatum* met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2). |
 | 5 | Tolerantie bij verschil tussen factuur en afspraak? | Instelling per organisatie; standaard € 1. |
 | 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4). |
 | 7 | Vier ogen verplicht? | **Besloten:** per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500). |
