@@ -273,6 +273,7 @@ sequenceDiagram
         M-&gt;&gt;S: Inkoopprijs aanpassen of factuur afkeuren
     end
     M-&gt;&gt;S: Klaar voor goedkeuring
+    Note over G: Alleen bij afwijking of boven drempelbedrag een tweede persoon, anders keurt M zelf goed
     G-&gt;&gt;S: Factuur goedkeuren
     S-&gt;&gt;S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
     S--&gt;&gt;G: Termijnen staan klaar voor de betaalrun
@@ -292,7 +293,7 @@ flowchart TD
     D --&gt;|&quot;Nee&quot;| E[&quot;Leverancier overslaan, tegoed blijft staan&quot;]
     D --&gt;|&quot;Ja&quot;| F[&quot;Eén overboeking per leverancier&quot;]
     F --&gt; G[&quot;Medewerker controleert, haalt eventueel posten eruit&quot;]
-    G --&gt; H[&quot;Tweede medewerker keurt goed&quot;]
+    G --&gt; H[&quot;Goedkeuren: tweede medewerker, of zelf bij één persoon&quot;]
     H --&gt; I[&quot;Systeem maakt betaalbestand pain.001&quot;]
     I --&gt; J[&quot;Upload in bankomgeving en teken bij de bank&quot;]
 </pre></figure>
@@ -314,6 +315,7 @@ sequenceDiagram
     M-&gt;&gt;S: Betaalrun maken tot en met 14-06
     S--&gt;&gt;M: Overzicht per leverancier
     M-&gt;&gt;S: Controleren, posten eventueel weghalen
+    Note over G: Bij één persoon of vier ogen uit keurt M zelf goed
     G-&gt;&gt;S: Goedkeuren
     S-&gt;&gt;S: Betaalbestand pain.001 maken, termijnen op In betaalrun
     M-&gt;&gt;S: Bestand downloaden
@@ -418,16 +420,39 @@ sequenceDiagram
 <tr><th scope="row">EMPLOYEE</th><td>Lezen, inkoopposten en facturen vastleggen; <strong>niet</strong> goedkeuren en geen bankgegevens wijzigen</td></tr>
 </tbody></table></div>
 <h3 id="h-11-2-vier-ogen">11.2 Vier ogen</h3>
+<p>Bij een gevoelige handeling keurt iemand anders goed dan degene die hem klaarzet. Dat beschermt tegen <strong>vergissingen</strong> (verkeerd bedrag, dubbel betalen) en <strong>fraude</strong> (een nep-factuur of een "nieuw" IBAN).</p>
+<p>RDS wordt gebruikt door organisaties van elke omvang; een kleine reisorganisatie heeft soms maar één medewerker. Verplicht vier ogen zou RDS voor haar onbruikbaar maken, en helemaal niets is voor het IBAN te riskant. Daarom <strong>besloten:</strong> per handeling een passende maatregel, afhankelijk van hoeveel mensen er zijn.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Handeling</th><th>Regel</th></tr></thead><tbody>
-<tr><th scope="row">Factuur goedkeuren</th><td>Niet door degene die de factuur heeft ingevoerd</td></tr>
-<tr><th scope="row">Betaalrun goedkeuren</th><td>Niet door degene die de run heeft gemaakt</td></tr>
-<tr><th scope="row">IBAN van een leverancier wijzigen</th><td>De wijziging geldt pas na goedkeuring door een tweede persoon</td></tr>
+<thead><tr><th>Handeling</th><th>Hoe ernstig</th><th>Twee of meer mensen met het goedkeuringsrecht</th><th>Eén persoon</th></tr></thead><tbody>
+<tr><th scope="row"><strong>IBAN wijzigen</strong></th><td>Hoog: alle volgende betalingen gaan naar de oplichter</td><td>Altijd een tweede persoon, plus het vinkje "telefonisch gecontroleerd" (§11.3)</td><td>Het vinkje "telefonisch gecontroleerd", een <strong>wachttijd van 24 uur</strong> en een melding per mail (§11.3)</td></tr>
+<tr><th scope="row"><strong>Betaalrun goedkeuren</strong></th><td>Middel: de bank is nog een laatste controle</td><td>Instelbaar, standaard <strong>aan</strong>: niet door degene die de run maakte</td><td>Uit. Kan de bank zelf twee handtekeningen vereisen, dan is dat de tweede controle.</td></tr>
+<tr><th scope="row"><strong>Factuur goedkeuren</strong></th><td>Laag tot middel: de koppeling met de afspraak en de tolerantie vangen al veel af</td><td>Alleen bij een <strong>afwijking</strong> boven de tolerantie of <strong>boven een drempelbedrag</strong> (instelbaar, standaard € 2.500): niet door degene die de factuur invoerde</td><td>Uit; de controle tegen de afspraak blijft</td></tr>
 </tbody></table></div>
-<p>Een kleine organisatie heeft soms maar één medewerker. Daarom wordt vier ogen een <strong>instelling per organisatie</strong> (standaard aan). Staat het uit, dan registreert het systeem wel wie wat deed. Zie §18, vraag 7.</p>
+<p>Spelregels:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel</th><th>Uitleg</th></tr></thead><tbody>
+<tr><th scope="row">RDS bepaalt zelf de kolom</th><td>RDS telt de actieve gebruikers met het goedkeuringsrecht (<code>SUPPLIER_BANK_UPDATE</code>, <code>SUPPLIER_PAYMENT_APPROVE</code> of <code>PURCHASE_INVOICE_APPROVE</code>). Bij één persoon geldt automatisch de rechterkolom; je hoeft niets in te stellen.</td></tr>
+<tr><th scope="row">Altijd vastleggen wie wat deed</th><td>Met of zonder vier ogen: RDS bewaart wie iets klaarzette en wie het goedkeurde, met datum en tijd</td></tr>
+<tr><th scope="row">Komt er een tweede persoon bij</th><td>Vanaf dat moment gelden de regels uit de middelste kolom; wat al goedgekeurd was, blijft goedgekeurd</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Gevoelige handeling klaargezet&quot;] --&gt; B{&quot;Meer dan één actieve gebruiker met het goedkeuringsrecht?&quot;}
+    B --&gt;|&quot;Ja&quot;| C{&quot;Welke handeling?&quot;}
+    C --&gt;|&quot;IBAN&quot;| D[&quot;Tweede persoon keurt goed&quot;]
+    C --&gt;|&quot;Betaalrun&quot;| E{&quot;Instelling vier ogen betaalrun aan?&quot;}
+    E --&gt;|&quot;Ja&quot;| D
+    E --&gt;|&quot;Nee&quot;| G[&quot;Zelf goedkeuren&quot;]
+    C --&gt;|&quot;Factuur&quot;| F{&quot;Afwijking of boven drempelbedrag?&quot;}
+    F --&gt;|&quot;Ja&quot;| D
+    F --&gt;|&quot;Nee&quot;| G
+    B --&gt;|&quot;Nee&quot;| H{&quot;IBAN?&quot;}
+    H --&gt;|&quot;Ja&quot;| I[&quot;Zelf goedkeuren, 24 uur wachttijd en mailmelding&quot;]
+    H --&gt;|&quot;Nee&quot;| G
+</pre></figure>
 <h3 id="h-11-3-factuurfraude-het-iban">11.3 Factuurfraude: het IBAN</h3>
-<p>De bekendste fraude is een "nieuwe" factuur met een ander rekeningnummer. Daarom:</p>
-<ul><li>Een IBAN wordt <strong>nooit</strong> van een factuur overgenomen; alleen via het leveranciersscherm.</li><li>Een IBAN-wijziging wordt gelogd (oud, nieuw, wie, wanneer) en moet worden goedgekeurd.</li><li>De betaalrun toont een waarschuwing bij een leverancier waarvan het IBAN in de laatste 30 dagen is gewijzigd.</li><li>Elke overboeking bewaart het IBAN en de tenaamstelling <strong>zoals ze op dat moment waren</strong> (snapshot).</li><li>Banken controleren sinds oktober 2025 of naam en IBAN bij elkaar passen. Leg daarom de <strong>exacte tenaamstelling</strong> vast, niet de handelsnaam.</li></ul>
+<p>De bekendste fraude is een "nieuwe" factuur of mail met een ander rekeningnummer. Daarom:</p>
+<ul><li>Een IBAN wordt <strong>nooit</strong> van een factuur overgenomen; alleen via het leveranciersscherm.</li><li>Bij elke IBAN-wijziging is het vinkje <strong>"telefonisch gecontroleerd bij de leverancier, op het telefoonnummer dat al bekend was"</strong> verplicht. Het telefoonnummer staat sinds V30 bij de leverancier. Een nummer uit de mail of van de factuur telt niet: dat kan van de oplichter zijn. Terugbellen op een bekend nummer is wat banken zelf adviseren.</li><li>Een IBAN-wijziging wordt gelogd (oud, nieuw, wie, wanneer, telefonisch gecontroleerd door wie) en geldt pas na goedkeuring (§11.2).</li><li>Bij één persoon geldt een <strong>wachttijd van 24 uur</strong>: pas daarna kan het nieuwe IBAN in een betaalrun. Tegelijk gaat er een mail naar het e-mailadres van de gebruiker. Een indringer die het account heeft overgenomen, valt zo eerder op.</li><li>De betaalrun toont een waarschuwing bij een leverancier waarvan het IBAN in de laatste 30 dagen is gewijzigd.</li><li>Elke overboeking bewaart het IBAN en de tenaamstelling <strong>zoals ze op dat moment waren</strong> (snapshot).</li><li>Banken controleren sinds oktober 2025 of naam en IBAN bij elkaar passen. Leg daarom de <strong>exacte tenaamstelling</strong> vast, niet de handelsnaam.</li></ul>
 <h3 id="h-11-4-niets-naar-de-boeker">11.4 Niets naar de boeker</h3>
 <p>Inkoopposten, inkoopprijzen, marge, facturen en betalingen aan leveranciers komen <strong>nooit</strong> in de API van het boekerportaal. Ze staan in eigen tabellen en DTO's, en elke endpoint vereist een <code>PURCHASE_*</code>- of <code>SUPPLIER_PAYMENT_*</code>-authority. Tenant-filtering geldt zoals overal.</p>
 <h2 id="h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</h2>
@@ -805,6 +830,21 @@ CREATE TABLE bank_transaction (
     UNIQUE (tenant_organization, bank_reference)
 );
 
+CREATE TABLE supplier_bank_change (                  -- IBAN-wijzigingen (§11.3)
+    supplier_bank_change_id UUID PRIMARY KEY,
+    supplier_id          UUID NOT NULL REFERENCES supplier,
+    old_iban             VARCHAR(34),
+    new_iban             VARCHAR(34) NOT NULL,
+    old_account_holder   VARCHAR(140),
+    new_account_holder   VARCHAR(140) NOT NULL,
+    phone_verified_by    UUID NOT NULL,              -- vinkje &quot;telefonisch gecontroleerd&quot;
+    phone_verified_at    TIMESTAMP NOT NULL,
+    status               VARCHAR(20) NOT NULL,       -- PENDING | APPROVED | REJECTED
+    approved_by          UUID,                       -- tweede persoon, of dezelfde bij één persoon
+    approved_at          TIMESTAMP,
+    effective_from       TIMESTAMP                   -- bij één persoon: goedkeuring + 24 uur
+);
+
 CREATE TABLE ledger_mapping (                        -- vertaaltabel (§13.4)
     ledger_mapping_id     UUID PRIMARY KEY,
     category              VARCHAR(30) NOT NULL,
@@ -834,6 +874,8 @@ CREATE TABLE accounting_export_item (
 --   pay_via_rds         BOOLEAN  (§13.2)
 --   accounting_format   VARCHAR  (standaard CSV_ZIP)
 --   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
+--   four_eyes_payment_batch       BOOLEAN       (standaard TRUE; §11.2)
+--   invoice_approval_threshold    NUMERIC(12,2) (standaard 2500.00; §11.2)
 --
 -- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
 --   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
@@ -900,7 +942,7 @@ flowchart LR
 <tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td>Instelling per organisatie; standaard 100% op de aankomstdatum.</td></tr>
 <tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td>Instelling per organisatie; standaard € 1.</td></tr>
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4).</td></tr>
-<tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td>Instelling per organisatie, standaard aan. Bij één medewerker uit te zetten.</td></tr>
+<tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td><strong>Besloten:</strong> per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500).</td></tr>
 <tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td>Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis.</td></tr>
 <tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
 <tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td>Met <code>PURCHASE_UPDATE</code>, maar de betaalrun moet toch nog door een tweede persoon.</td></tr>
