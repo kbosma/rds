@@ -20,8 +20,10 @@ Samengevat:
 - Het **bankafschrift** bevestigt dat er echt betaald is.
 - Per boeking zie je in één overzicht: **verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge** (§12).
 - RDS is **geen boekhoudpakket**. Elke organisatie kiest zelf haar boekhouder en pakket. RDS geeft de gegevens
-  pakket-onafhankelijk door via een generieke export, met een vaste lijst **soorten** en per organisatie een
-  **vertaaltabel** naar de grootboekrekeningen van de boekhouder. Betalen via RDS is een keuze per organisatie (§13).
+  pakket-onafhankelijk door via een generieke export, met per bedrag een vaste **soort** (accommodatie, tour, …). Hoe
+  de boekhouder dat boekt, bepaalt hij in zijn eigen pakket (§13).
+- **Weinig instellingen.** RDS werkt met vaste, verstandige regels. Een organisatie stelt alleen in of ze **via RDS
+  betaalt** en **van welke rekening**; al het andere ligt vast (§13.5).
 
 Verwante documenten: [mollie.md](mollie.md), [database-model.md](database-model.md), [domain.md](domain.md),
 [security.md](security.md).
@@ -80,10 +82,8 @@ flowchart LR
 | **Bankafschrift (camt.053)** | Standaardbestand met de bij- en afschrijvingen op je rekening, te downloaden uit je bankomgeving. | `afschrift-juni.xml` |
 | **Afletteren** | Een afschrijving op het bankafschrift koppelen aan onze betaling: "deze € 2.150 is die betaalrun naar Villa Maslina". | |
 | **Vier-ogenprincipe** | Iemand anders dan degene die iets klaarzet moet het goedkeuren. | Anna maakt de betaalrun, Bram keurt hem goed |
-| **Grootboekrekening** | Een genummerd bakje in de boekhouding waarop de boekhouder bedragen boekt. Elke boekhouder heeft eigen nummers. | 7010 Inkoop verblijf |
 | **Soort** | De vaste indeling van RDS: wat voor geld het is. | `ACCOMMODATIE`, `TOUR`, `ALGEMEEN` |
-| **Vertaaltabel** | Per organisatie: welke grootboekcode bij welke soort hoort. | `ACCOMMODATIE` → 7010 |
-| **Relatiecode** | Het nummer waarmee het boekhoudpakket een leverancier kent. | Crediteur 20045 |
+| **Prijswijziging** | Een aanpassing van de inkoopprijs, met oud en nieuw bedrag, wie, wanneer en waarom. | "€ 1.000 → € 1.004, aangepast op factuur" |
 | **Export** | Het pakket bestanden dat RDS per periode voor de boekhouder maakt. | `export-2027-06.zip` |
 | **UBL** | Europees standaardformaat voor e-facturen, dat veel boekhoudpakketten direct inlezen. | |
 
@@ -194,24 +194,25 @@ standaard in het zakelijke verkeer. Bij bevestiging bestaat die factuur nog niet
 
 Een termijn dat wacht op factuur komt niet in de betaalrun; zonder factuur valt er niets te betalen.
 
-### 5.2 Het standaardschema van de organisatie
+### 5.2 Leveranciers zonder eigen schema
 
-Niet elke leverancier heeft een eigen schema, zeker losse leveranciers niet. Dan geldt het **standaardschema van de
-organisatie**. Elke organisatie stelt dat zelf in, met dezelfde editor als bij een leverancier.
+Niet elke leverancier heeft een eigen schema, zeker losse leveranciers niet. Dan geldt een **vaste regel**: **100%,
+30 dagen na factuurdatum**. Dat is geen instelling; wie het voor een leverancier anders wil, vult bij die leverancier
+een eigen schema in.
 
 | Regel | Uitleg |
 |---|---|
-| Een nieuwe organisatie begint met **100%, 30 dagen na factuurdatum** | In Nederland is 30 dagen na ontvangst van de factuur de wettelijke termijn als er niets is afgesproken: de veiligste aanname |
-| RDS meldt het als het standaardschema is gebruikt | "Deze leverancier heeft geen eigen betaalschema; het standaardschema is gebruikt." Zo zie je dat je het schema bij de leverancier nog kunt invullen. |
+| Zonder eigen schema: **100%, 30 dagen na factuurdatum** | In Nederland is 30 dagen na ontvangst van de factuur de wettelijke termijn als er niets is afgesproken: de veiligste aanname |
+| RDS meldt het als de vaste regel is gebruikt | "Deze leverancier heeft geen eigen betaalschema; 30 dagen na factuurdatum is gebruikt." Zo zie je dat je het schema bij de leverancier nog kunt invullen. |
 | Termijnen blijven per inkooppost aan te passen | Voor een eenmalige afspraak die afwijkt van het schema |
-| Bevestigen wordt nooit geblokkeerd door een ontbrekend schema | Er is altijd een standaardschema |
+| Bevestigen wordt nooit geblokkeerd door een ontbrekend schema | De vaste regel geldt altijd |
 
 **Voorbeeld:**
 
 | Leverancier | Eigen schema? | Termijnen bij bevestiging |
 |---|---|---|
 | Villa Maslina | Ja: 30% na bevestiging, rest 30 dagen vóór aankomst | € 300 op 15 maart, € 700 op 16 mei |
-| Nieuwe B&B, nog geen schema | Nee: standaard van de organisatie | € 450, *wacht op factuur*, verwacht rond 22 juni; wordt factuurdatum + 30 dagen |
+| Nieuwe B&B, nog geen schema | Nee: vaste regel | € 450, *wacht op factuur*, verwacht rond 22 juni; wordt factuurdatum + 30 dagen |
 | Kaartjes-webshop (direct gekocht) | Niet van toepassing | Eén termijn, meteen betaald |
 
 ### 5.3 Bij bevestiging worden het termijnen
@@ -233,7 +234,7 @@ Vaste spelregels:
 | Het laatste termijn is altijd **de rest**: inkoopprijs min de eerdere termijnen | Het totaal klopt altijd, ook bij afronding (33,33% van € 100) |
 | Ligt een vervaldatum in het verleden, dan **vervalt hij vandaag** | Late boekingen |
 | Vallen daardoor termijnen op dezelfde dag, dan worden ze **samengevoegd** | Bij een late boeking is het gewoon 100% nu |
-| Heeft de leverancier geen schema, dan geldt het **standaardschema van de organisatie**, met een melding | Zie §5.2 |
+| Heeft de leverancier geen schema, dan geldt het **vaste regel (100%, 30 dagen na factuurdatum)**, met een melding | Zie §5.2 |
 | Een termijn met anker *factuurdatum* krijgt eerst een verwachte datum en staat op **wacht op factuur** | Zie §5.1 |
 | Bij *direct gekocht* is er altijd één termijn van 100%, meteen betaald | Zie §8 |
 
@@ -244,7 +245,7 @@ flowchart TD
     B -->|"Direct gekocht"| C["Eén termijn 100%, meteen betaald, zie paragraaf 8"]
     B -->|"Op rekening"| D{"Heeft de leverancier een betaalschema?"}
     D -->|"Ja"| E["Gebruik schema leverancier"]
-    D -->|"Nee"| F["Gebruik standaardschema organisatie en meld dat"]
+    D -->|"Nee"| F["Gebruik vaste regel 30 dagen na factuurdatum en meld dat"]
     E --> G["Bereken per regel bedrag en vervaldatum"]
     F --> G
     G --> H["Laatste termijn = inkoopprijs min de rest"]
@@ -347,7 +348,7 @@ sequenceDiagram
         M->>S: Inkoopprijs aanpassen of factuur afkeuren
     end
     M->>S: Klaar voor goedkeuring
-    Note over G: Alleen bij afwijking of boven drempelbedrag een tweede persoon, anders keurt M zelf goed
+    Note over G: Alleen bij een afwijking boven de tolerantie een tweede persoon, anders keurt M zelf goed
     G->>S: Factuur goedkeuren
     S->>S: Termijnen met anker factuurdatum krijgen hun echte vervaldatum
     S->>S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
@@ -381,7 +382,9 @@ bedragen worden zo begrensd door het percentage, grote door het vaste bedrag.
 | Alleen een percentage, bijvoorbeeld 2% | Bij een villa van € 8.000 is 2% € 160: veel te ruim |
 | **Beide, de kleinste geldt** | Past bij kleine én grote bedragen |
 
-**Voorbeelden** met de standaardinstelling € 5 en 2%:
+De grens ligt vast op **€ 5 en 2%**; het is geen instelling.
+
+**Voorbeelden:**
 
 | Afgesproken | Gefactureerd | Verschil | Grens | Uitkomst |
 |---|---|---|---|---|
@@ -395,25 +398,24 @@ Spelregels:
 
 | Regel | Waarom |
 |---|---|
-| Instelling per organisatie; een nieuwe organisatie begint met **€ 5 en 2%** | Elke organisatie bepaalt zelf hoe streng ze is |
 | De grens geldt in **beide richtingen** | Een lagere factuur kan betekenen dat er iets ontbreekt of dat er nog een factuur komt |
 | De grens geldt per **inkooppost** (het totaal van de factuurregels voor die post), niet per factuur | Anders vallen een te hoge en een te lage regel tegen elkaar weg |
 | Bij een geaccepteerd verschil wordt de inkoopprijs het **gefactureerde bedrag**; het laatste open termijn schuift mee en de marge verandert mee | Je betaalt wat de leverancier vraagt, dus het afletteren met de bank klopt tot op de cent |
-| RDS legt elk geaccepteerd verschil vast: bedrag, automatisch of door wie, en wanneer | Achteraf te verantwoorden |
+| Elk geaccepteerd verschil komt in het **logboek van prijswijzigingen** van de inkooppost: oud en nieuw bedrag, automatisch of door wie, wanneer, met de reden "aangepast op factuur" | Achteraf te verantwoorden |
 | Een verschil boven de grens volgt het vier-ogenbesluit (§11.2) | Met twee of meer mensen beslist een tweede persoon |
-| Geaccepteerde verschillen worden per leverancier opgeteld (§12.2) | Een leverancier die op elke factuur € 4 te veel rekent, valt zo toch op |
+| Prijswijzigingen op factuur worden per leverancier opgeteld (§12.2) | Een leverancier die op elke factuur € 4 te veel rekent, valt zo toch op |
 
 ```mermaid
 flowchart TD
     A["Factuurregel gekoppeld aan inkooppost"] --> B["Verschil = gefactureerd min afgesproken"]
     B --> C{"Verschil binnen de kleinste van vast bedrag en percentage?"}
-    C -->|"Ja"| D["Automatisch accepteren, inkoopprijs = gefactureerd, vastleggen"]
+    C -->|"Ja"| D["Automatisch accepteren, inkoopprijs = gefactureerd, in logboek"]
     C -->|"Nee"| E{"Meer dan één goedkeurder?"}
     E -->|"Ja"| F["Tweede persoon beslist"]
     E -->|"Nee"| G["Medewerker beslist zelf"]
     F --> H{"Beslissing"}
     G --> H
-    H -->|"Accepteren"| I["Inkoopprijs = gefactureerd, vastleggen met naam"]
+    H -->|"Accepteren"| I["Inkoopprijs = gefactureerd, in logboek met naam"]
     H -->|"Afkeuren"| J["Factuur afgekeurd, terug naar leverancier"]
 ```
 
@@ -468,7 +470,7 @@ sequenceDiagram
     M->>S: Betaalrun maken tot en met 14-06
     S-->>M: Overzicht per leverancier
     M->>S: Controleren, posten eventueel weghalen
-    Note over G: Bij één persoon of vier ogen uit keurt M zelf goed
+    Note over G: Bij één persoon keurt M zelf goed
     G->>S: Goedkeuren
     S->>S: Betaalbestand pain.001 maken, termijnen op In betaalrun
     M->>S: Bestand downloaden
@@ -523,9 +525,8 @@ keuze voor vrijwel iedereen werken.
 
 **Besloten:**
 
-- RDS maakt standaard **versie 09**.
-- **Versie 03** komt er alleen als terugvaloptie per organisatie, en wordt pas gebouwd als een organisatie een bank
-  heeft die versie 09 nog niet aanneemt.
+- RDS maakt **alleen versie 09**. Er is geen keuze.
+- Neemt een bank van een organisatie versie 09 (nog) niet aan, dan lossen we dat op als het zich voordoet.
 
 Daarnaast liggen deze punten vast:
 
@@ -564,8 +565,8 @@ Spelregels:
 | Regel | Waarom |
 |---|---|
 | Een leverancier heeft het kenmerk **"betaalt niet in euro"** | RDS houdt zijn termijnen automatisch buiten de betaalrun en toont bij bevestigen dat het bedrag een schatting is |
-| De **tolerantie** (§6.5) geldt hier niet | Een koersverschil is geen fout van de leverancier |
-| RDS legt het verschil wel vast als **koersverschil**, met het bedrag | Achteraf zie je wat de koers je heeft gekost of opgeleverd (§12.3) |
+| De **tolerantie** (§6.5) geldt hier niet | Een verschil door de koers is geen fout van de leverancier |
+| De aanpassing komt in het **logboek van prijswijzigingen**, met de reden "aangepast op betaald bedrag" | Achteraf zie je waarom de inkoopprijs veranderde; wat dat boekhoudkundig betekent, bepaalt de boekhouder |
 | De factuurcontrole gaat in euro's, niet in de vreemde munt | Gevolg van deze eenvoudige aanpak; de medewerker vergelijkt het bedrag in de vreemde munt zelf met de omschrijving |
 | De verkoopkant blijft altijd in euro's | De boeker betaalt via Mollie in euro's |
 
@@ -636,6 +637,15 @@ dat deed en wanneer.
 | Annulering, voorschot al betaald | Krijgen we geld terug, dan wordt het een **tegoed**: een negatief termijn. De volgende betaalrun aan die leverancier wordt daarmee verlaagd. Of de leverancier maakt het terug over (dan afletteren als bijschrijving). |
 | Verkoopprijs voor de boeker | Verandert **nooit vanzelf** door een inkoopwijziging. Dat is altijd een bewuste keuze van een medewerker. |
 
+Elke wijziging van een inkoopprijs komt in het **logboek van prijswijzigingen** van de inkooppost: oud bedrag, nieuw
+bedrag, wie (of "automatisch"), wanneer, en de reden in gewone woorden:
+
+| Reden | Wanneer |
+|---|---|
+| Aangepast op factuur | Een factuur wijkt af en het verschil is geaccepteerd (§6.5) |
+| Aangepast op betaald bedrag | Leverancier buiten de euro: het echte eurobedrag van het afschrift (§7.6) |
+| Handmatig aangepast | Een medewerker wijzigt de prijs, bijvoorbeeld na een nieuwe afspraak met de leverancier |
+
 ---
 
 ## 11. Rechten en beveiliging
@@ -658,7 +668,8 @@ Zichtbaarheid in de frontend gaat op authorities, niet op rollen (zoals overal i
 | `ACCOUNTING_EXPORT_READ` | Exports zien en opnieuw downloaden | `PURCHASE_READ` |
 | `ACCOUNTING_EXPORT_CREATE` | Een export naar de boekhouding maken | `ACCOUNTING_EXPORT_READ` |
 
-De vertaaltabel en de instelling *betalen via RDS* vallen onder de bestaande `ORGANIZATION_SETTINGS_UPDATE`.
+De twee instellingen (*betalen via RDS* en de betaalrekeningen, §13.5) vallen onder de bestaande
+`ORGANIZATION_SETTINGS_UPDATE`.
 
 Voorstel voor de standaardrollen:
 
@@ -680,8 +691,8 @@ Verplicht vier ogen zou RDS voor haar onbruikbaar maken, en helemaal niets is vo
 | Handeling | Hoe ernstig | Twee of meer mensen met het goedkeuringsrecht | Eén persoon |
 |---|---|---|---|
 | **IBAN wijzigen** | Hoog: alle volgende betalingen gaan naar de oplichter | Altijd een tweede persoon, plus het vinkje "telefonisch gecontroleerd" (§11.3) | Het vinkje "telefonisch gecontroleerd", een **wachttijd van 24 uur** en een melding per mail (§11.3) |
-| **Betaalrun goedkeuren** | Middel: de bank is nog een laatste controle | Instelbaar, standaard **aan**: niet door degene die de run maakte | Uit. Kan de bank zelf twee handtekeningen vereisen, dan is dat de tweede controle. |
-| **Factuur goedkeuren** | Laag tot middel: de koppeling met de afspraak en de tolerantie vangen al veel af | Alleen bij een **afwijking** boven de tolerantie of **boven een drempelbedrag** (instelbaar, standaard € 2.500): niet door degene die de factuur invoerde | Uit; de controle tegen de afspraak blijft |
+| **Betaalrun goedkeuren** | Middel: de bank is nog een laatste controle | Altijd een tweede persoon: niet door degene die de run maakte | Zelf. Kan de bank zelf twee handtekeningen vereisen, dan is dat de tweede controle. |
+| **Factuur goedkeuren** | Laag tot middel: de koppeling met de afspraak en de tolerantie vangen al veel af | Alleen bij een **afwijking** boven de tolerantie (§6.5): niet door degene die de factuur invoerde | Zelf; de controle tegen de afspraak blijft |
 
 Spelregels:
 
@@ -696,12 +707,10 @@ flowchart TD
     A["Gevoelige handeling klaargezet"] --> B{"Meer dan één actieve gebruiker met het goedkeuringsrecht?"}
     B -->|"Ja"| C{"Welke handeling?"}
     C -->|"IBAN"| D["Tweede persoon keurt goed"]
-    C -->|"Betaalrun"| E{"Instelling vier ogen betaalrun aan?"}
-    E -->|"Ja"| D
-    E -->|"Nee"| G["Zelf goedkeuren"]
-    C -->|"Factuur"| F{"Afwijking of boven drempelbedrag?"}
+    C -->|"Betaalrun"| D
+    C -->|"Factuur"| F{"Afwijking boven de tolerantie?"}
     F -->|"Ja"| D
-    F -->|"Nee"| G
+    F -->|"Nee"| G["Zelf goedkeuren"]
     B -->|"Nee"| H{"IBAN?"}
     H -->|"Ja"| I["Zelf goedkeuren, 24 uur wachttijd en mailmelding"]
     H -->|"Nee"| G
@@ -775,13 +784,13 @@ flowchart TD
 
 ### 12.2 Per leverancier
 
-| Leverancier | Afgesproken (lopende boekingen) | Gefactureerd | Betaald | Nog te betalen | Waarvan te laat | Geaccepteerde afwijkingen deze periode |
+| Leverancier | Afgesproken (lopende boekingen) | Gefactureerd | Betaald | Nog te betalen | Waarvan te laat | Aangepast op factuur deze periode |
 |---|---|---|---|---|---|---|
 | Villa Maslina | € 12.400 | € 8.100 | € 7.650 | € 4.750 | € 0 | +€ 3 (2×) |
 | Plavi Tours | € 3.180 | € 1.015 | € 0 | € 3.180 | € 1.015 | +€ 36 (9×) ⚠️ |
 
-De laatste kolom telt de verschillen die binnen de tolerantie automatisch of met de hand zijn geaccepteerd (§6.5).
-Veel kleine verschillen in dezelfde richting zijn een signaal om met de leverancier te praten.
+De laatste kolom telt de prijswijzigingen met de reden "aangepast op factuur" (§6.5, §10). Veel kleine verschillen in
+dezelfde richting zijn een signaal om met de leverancier te praten.
 
 ### 12.3 Per periode (maand of kwartaal)
 
@@ -792,9 +801,8 @@ Veel kleine verschillen in dezelfde richting zijn een signaal om met de leveranc
 | Ingekocht (afgesproken) | € 61.300 |
 | Betaald aan leveranciers | € 55.700 |
 | Marge | € 22.900 (27,2%) |
-| Waarvan koersverschillen (leveranciers buiten de euro, §7.6) | −€ 51 |
 
-Dit overzicht gaat ook mee in de export naar de boekhouding (§13.6). De boekhouder heeft het nodig voor de
+Dit overzicht gaat ook mee in de export naar de boekhouding (§13.4). De boekhouder heeft het nodig voor de
 **btw-margeregeling voor reisbureaus**: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop
 kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder (§18, vraag 8).
 
@@ -834,25 +842,15 @@ moeten betalen.
 | **Bij bevestigen** van een inkooppost | Heeft de boeker minder betaald dan de leveranciers na deze bevestiging zouden krijgen, dan meldt RDS: "De boeker heeft nog geen voorschot betaald. Toch bevestigen?" |
 | **In de betaalrun** | Posten waardoor de dekking van een boeking rood wordt, zijn gemarkeerd. Je kunt ze meenemen of eruit halen. |
 
-Hoe streng de waarschuwing is, is een **instelling per organisatie**:
-
-| Instelling | Gedrag |
-|---|---|
-| Alleen waarschuwen (standaard) | Melding tonen; één klik om door te gaan |
-| Waarschuwen met reden | Doorgaan kan alleen met een korte reden, bijvoorbeeld "vaste klant, betaalt altijd". RDS bewaart de reden met naam en tijd. |
-
-Een harde blokkade is er bewust niet: de afspraak met de leverancier staat op dat moment al vast, en de medewerker kent
+Het is altijd een gewone waarschuwing: één klik om door te gaan. RDS legt vast wie doorging en wanneer. Een harde blokkade is er bewust niet: de afspraak met de leverancier staat op dat moment al vast, en de medewerker kent
 de boeker vaak beter dan het systeem.
 
 ```mermaid
 flowchart TD
     A["Medewerker bevestigt inkooppost"] --> B{"Ontvangen van boeker minder dan betaald plus deze post?"}
     B -->|"Nee"| OK["Bevestigd, termijnen gemaakt"]
-    B -->|"Ja"| C{"Instelling organisatie"}
-    C -->|"Alleen waarschuwen"| D["Melding: boeker heeft nog niet betaald"]
-    C -->|"Waarschuwen met reden"| E["Melding en verplichte reden"]
+    B -->|"Ja"| D["Melding: boeker heeft nog niet betaald"]
     D --> F{"Toch bevestigen?"}
-    E --> F
     F -->|"Ja"| OK
     F -->|"Nee"| G["Niet bevestigd: eerst voorschot boeker afwachten"]
 ```
@@ -869,11 +867,12 @@ heeft, geeft inzage in wat er binnenkomt en uitgaat, en draagt de gegevens daarn
 
 | In RDS | Overdracht (generiek) | Niet in RDS |
 |---|---|---|
-| Verkoop per boeking, ontvangsten van de boeker (Mollie) | Export per periode: overzichten plus de bijbehorende pdf's (§13.6) | Grootboek en journaalposten |
+| Verkoop per boeking, ontvangsten van de boeker (Mollie) | Export per periode: overzichten plus de bijbehorende pdf's (§13.4) | Grootboek, grootboekrekeningen en journaalposten |
 | Inkoopposten, afspraken met leveranciers, termijnen | Bankbestanden in Europese standaardformaten (pain.001, camt.053) | Btw-aangifte en jaarrekening |
 | Inkoopfacturen invoeren, aan boekingen koppelen en controleren | | Debiteuren- en crediteurenadministratie in boekhoudkundige zin |
 | Betaalrun en afletteren, als de organisatie dat wil (§13.2) | | Een koppeling die alleen voor pakket X werkt, in de kern van RDS |
 | Inzage: verkocht, ontvangen, ingekocht, betaald, marge (§12) | | De keuze van een boekhoudpakket |
+| Een vaste soort per bedrag (§13.3) | | Hoe een soort geboekt wordt (rekening, btw, margeregeling): dat bepaalt de boekhouder in zijn pakket |
 
 > **In gewone woorden:** RDS weet *waarom* geld binnenkomt of uitgaat (welke boeking, welke leverancier, welke
 > afspraak). Het boekhoudpakket weet *hoe* je dat boekt. RDS geeft het "waarom" mee, zodat de boekhouder het "hoe"
@@ -896,7 +895,8 @@ flowchart LR
     S3 -.-> PY["Pakket Y"]
 ```
 
-Per organisatie stel je in welke stekker gebruikt wordt. Zolang er geen andere is, is dat de generieke export.
+Zolang er alleen de generieke export is, valt er niets te kiezen. Pas als er een tweede stekker komt, kiest een
+organisatie welke ze gebruikt.
 
 ### 13.2 Betalen via RDS: een keuze per organisatie
 
@@ -928,55 +928,24 @@ verkoopbedrag krijgt automatisch een soort; een medewerker kan die bij een inkoo
 | `TOERISTENBELASTING` | ✔ | ✔ | Handmatig |
 | `ALGEMEEN` | ✔ | | Kosten zonder boeking, zoals administratiekosten op een verzamelfactuur |
 
-Per soort weet RDS ook of het een **reisdienst voor de reiziger** is (alles behalve `ALGEMEEN`). Dat onderscheid is
-nodig voor de btw-margeregeling. Welke soorten daar precies onder vallen, laten we bevestigen door een boekhouder
-(§18, vraag 12).
+RDS koppelt aan een soort **geen** boekhoudkundige betekenis: geen grootboekrekening, geen btw-code, geen kenmerk voor
+de margeregeling. De boekhouder ziet de soort in de export en bepaalt in zijn eigen pakket hoe hij die boekt. Veel
+pakketten kunnen dat bij het inlezen onthouden.
 
-### 13.4 De vertaaltabel per organisatie
-
-Een boekhouder boekt alles op **grootboekrekeningen**: genummerde bakjes in de boekhouding, zoals "7010 Inkoop
-verblijf". Elke boekhouder gebruikt eigen nummers. Daarom vult elke organisatie (meestal samen met haar boekhouder)
-eenmalig een vertaaltabel in: welke code hoort bij welke soort.
-
-| Soort | Organisatie A: inkoop | Organisatie A: verkoop | Organisatie B: inkoop | Organisatie B: verkoop |
-|---|---|---|---|---|
-| `ACCOMMODATIE` | 7010 | 8010 | Inkoop verblijf | Omzet reizen |
-| `TOUR` | 7020 | 8020 | Inkoop excursies | Omzet reizen |
-| `EXCURSIE` | 7020 | 8020 | Inkoop excursies | Omzet reizen |
-| `TICKET` | 7030 | 8020 | Inkoop excursies | Omzet reizen |
-| `TRANSFER` | 7040 | 8030 | Inkoop vervoer | Omzet reizen |
-| `TOERISTENBELASTING` | 7050 | 8040 | *(leeg)* | *(leeg)* |
-| `ALGEMEEN` | 4900 | — | Algemene kosten | — |
-
-Spelregels:
-
-| Regel | Waarom |
-|---|---|
-| Codes zijn **vrije tekst**; RDS controleert niet wat ze betekenen | RDS hoeft niets van boekhouden te weten |
-| Meerdere soorten mogen dezelfde code hebben | Organisatie B boekt alle omzet op één rekening |
-| Een code mag leeg zijn | De export bevat dan alleen de soort; de boekhouder kiest de rekening in zijn pakket |
-| Optioneel een **btw-code** per soort, ook vrije tekst | Sommige pakketten willen die bij de import |
-| Een wijziging geldt voor volgende exports, niet voor exports die al gemaakt zijn | Wat de boekhouder al heeft, verandert niet stilletjes |
-
-### 13.5 De relatiecode van een leverancier
-
-Boekhoudpakketten herkennen een leverancier aan hun eigen **relatienummer** (crediteurnummer). Leveranciers horen in
-RDS al bij één organisatie, dus een extra veld **code in de boekhouding** bij de leverancier is genoeg. Is het leeg,
-dan herkent het pakket de leverancier aan naam en IBAN.
-
-### 13.6 De generieke export
+### 13.4 De generieke export
 
 De boekhouder (of een medewerker) maakt per periode een export. Standaard bevat die alles wat **nog niet eerder is
 geëxporteerd**.
 
 | Onderdeel | Per regel | Bijlagen |
 |---|---|---|
-| Inkoopfacturen | Leverancier + relatiecode, factuurnummer, datums, bedrag, btw, per factuurregel de soort, de grootboekcode en het boekingsnummer | Pdf van de factuur |
-| Directe aankopen | Datum, verkoper, bedrag, betaalwijze, soort, grootboekcode, boekingsnummer | Bon |
+| Inkoopfacturen | Leverancier (naam en IBAN), factuurnummer, datums, bedrag, btw, per factuurregel de soort en het boekingsnummer | Pdf van de factuur |
+| Directe aankopen | Datum, verkoper, bedrag, betaalwijze, soort, boekingsnummer | Bon |
 | Betalingen aan leveranciers | Datum, leverancier, bedrag, IBAN, betaalkenmerk, welke facturen of termijnen | — |
-| Verkoop per boeking | Boekingsnummer, boeker, reisdatums, bedrag per soort met verkoopcode | — |
+| Verkoop per boeking | Boekingsnummer, boeker, reisdatums, bedrag per soort | — |
 | Ontvangsten van boekers | Datum, boekingsnummer, bedrag, Mollie-kenmerk | — |
-| Marge per reis | Verkoop, inkoop reisdiensten, marge (§12.3) | — |
+| Marge per reis | Verkoop, inkoop, marge (§12.3) | — |
+| Prijswijzigingen | Inkooppost, oud en nieuw bedrag, reden, wanneer (§10) | — |
 
 Formaten:
 
@@ -993,7 +962,6 @@ sequenceDiagram
 
     H->>R: Export maken voor juni
     R->>R: Alles verzamelen dat nog niet geëxporteerd is
-    R->>R: Soorten vertalen met de vertaaltabel
     R-->>H: Zip met CSV-bestanden en pdf's
     R->>R: Onderdelen markeren als geëxporteerd
     H->>P: Importeren of overnemen
@@ -1003,13 +971,36 @@ sequenceDiagram
 
 Elke export wordt bewaard. Je kunt hem opnieuw downloaden, en je ziet per factuur of betaling in welke export hij zat.
 
-### 13.7 Waarom een vaste lijst soorten en geen vrije lijst per organisatie
+### 13.5 Vaste regels en de twee instellingen
 
-| Reden | Uitleg |
+**Uitgangspunt:** RDS werkt met één verstandige vaste regel. Een instelling per organisatie komt er alleen als
+organisaties echt anders werken én het zonder instelling niet kan. Geen "instelling voor alles".
+
+**Wat een organisatie instelt (twee dingen):**
+
+| Instelling | Waarom geen vaste regel |
 |---|---|
-| Vergelijkbaar | Overzichten in RDS betekenen bij elke organisatie hetzelfde |
-| Logica kan erop leunen | Margeregeling, automatische keuze bij activiteiten: dat kan alleen met vaste soorten |
-| Toch flexibel | Via de vertaaltabel bepaalt de boekhouder zelf hoe fijn of grof hij boekt |
+| **Betalen via RDS** aan of uit (§13.2) | Een wezenlijke keuze van de organisatie en haar boekhouder |
+| **Betaalrekening(en)**: IBAN, BIC, naam (§7.5) | Een feit: zonder rekening geen betaalbestand |
+
+**Wat vastligt:**
+
+| Onderwerp | Vaste regel |
+|---|---|
+| Leverancier zonder eigen betaalschema (§5.2) | 100%, 30 dagen na factuurdatum |
+| Tolerantie bij afwijkende facturen (§6.5) | De kleinste van € 5 en 2%, in beide richtingen, per inkooppost |
+| Vier ogen (§11.2) | Automatisch. Met twee of meer goedkeurders: een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon: bij een IBAN-wijziging telefonische controle, 24 uur wachttijd en een mail. |
+| Dekkingswaarschuwing (§12.4) | Altijd een gewone waarschuwing, nooit een blokkade |
+| Betaalbestand (§7.5) | Alleen pain.001.001.09, losse afschrijvingen, eerstvolgende werkdag |
+| Export (§13.4) | CSV en pdf's in één zip |
+| Soorten (§13.3) | Vaste lijst in de code; geen boekhoudkundige betekenis in RDS |
+
+Per leverancier legt een medewerker alleen **feiten** vast: bankgegevens, eventueel een eigen betaalschema, en of hij
+in euro's betaalt.
+
+**Waarom een vaste lijst soorten en geen vrije lijst per organisatie:** overzichten in RDS betekenen dan bij elke
+organisatie hetzelfde, en RDS kan de soort automatisch kiezen bij accommodaties en activiteiten. Hoe fijn of grof de
+boekhouder boekt, bepaalt hij in zijn eigen pakket.
 
 ---
 
@@ -1037,8 +1028,7 @@ erDiagram
 
 | Tabel | Wat | Relatie |
 |---|---|---|
-| `supplier` (uitbreiding) | IBAN, BIC, tenaamstelling, `listed`, relatiecode in de boekhouding | |
-| `ledger_mapping` | Vertaaltabel: soort → grootboekcode inkoop en verkoop, btw-code | organisatie 1 — N (één per soort) |
+| `supplier` (uitbreiding) | IBAN, BIC, tenaamstelling, `listed`, betaalt niet in euro | |
 | `accounting_export` | Een gemaakte export naar de boekhouding, met het zipbestand | |
 | `accounting_export_item` | Welke factuur, betaling of boeking in welke export zat | export 1 — N |
 | `supplier_payment_rule` | Betaalschema van een leverancier | leverancier 1 — N regels |
@@ -1046,7 +1036,7 @@ erDiagram
 | `booking_cost_installment` | **Termijn** | inkooppost 1 — N |
 | `purchase_invoice` | Inkoopfactuur | leverancier 1 — N |
 | `purchase_invoice_line` | Factuurregel | factuur 1 — N; inkooppost 1 — N |
-| `purchase_price_deviation` | Geaccepteerd verschil tussen factuur en afspraak (§6.5), of een koersverschil (§7.6) | inkooppost 1 — N |
+| `booking_cost_price_change` | Logboek van prijswijzigingen van een inkooppost (§10) | inkooppost 1 — N |
 | `supplier_payment` | Eén betaling: overboeking of directe aankoop | |
 | `supplier_payment_allocation` | Welk deel van een betaling bij welk termijn hoort | betaling N — M termijn |
 | `payment_batch` | Betaalrun | betaalrun 1 — N betalingen |
@@ -1073,7 +1063,6 @@ ALTER TABLE supplier
     ADD COLUMN bic                  VARCHAR(11),
     ADD COLUMN account_holder_name  VARCHAR(140),
     ADD COLUMN listed               BOOLEAN NOT NULL DEFAULT TRUE,
-    ADD COLUMN accounting_code      VARCHAR(50),         -- relatiecode in de boekhouding (§13.5)
     ADD COLUMN non_euro             BOOLEAN NOT NULL DEFAULT FALSE;  -- betaalt niet in euro (§7.6)
 
 CREATE TABLE supplier_payment_rule (
@@ -1085,16 +1074,6 @@ CREATE TABLE supplier_payment_rule (
     offset_days   INT          NOT NULL DEFAULT 0,
     UNIQUE (supplier_id, sequence)
 );
-
-CREATE TABLE default_payment_rule (                  -- standaardschema van de organisatie (§5.2)
-    default_payment_rule_id UUID PRIMARY KEY,
-    sequence      INT          NOT NULL,
-    percentage    NUMERIC(5,2),
-    anchor        VARCHAR(20)  NOT NULL,
-    offset_days   INT          NOT NULL DEFAULT 0,
-    UNIQUE (tenant_organization, sequence)
-);
--- Bij het aanmaken van een organisatie: één regel, 100% (percentage NULL = de rest), INVOICE_DATE, +30.
 
 CREATE TABLE booking_cost (                          -- inkooppost
     booking_cost_id      UUID PRIMARY KEY,
@@ -1154,15 +1133,15 @@ CREATE TABLE purchase_invoice_line (
     amount              NUMERIC(12,2) NOT NULL
 );
 
-CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschillen (§6.5)
-    purchase_price_deviation_id UUID PRIMARY KEY,
+CREATE TABLE booking_cost_price_change (             -- logboek van prijswijzigingen (§10)
+    booking_cost_price_change_id UUID PRIMARY KEY,
     booking_cost_id      UUID NOT NULL REFERENCES booking_cost,
-    purchase_invoice_id  UUID REFERENCES purchase_invoice,     -- leeg bij een koersverschil zonder factuur
     old_price            NUMERIC(12,2) NOT NULL,
-    new_price            NUMERIC(12,2) NOT NULL,   -- verschil = new_price - old_price
-    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL | EXCHANGE_RATE (koersverschil, §7.6)
-    accepted_by          UUID,                     -- leeg bij AUTO
-    accepted_at          TIMESTAMP NOT NULL
+    new_price            NUMERIC(12,2) NOT NULL,
+    reason               VARCHAR(20)   NOT NULL,   -- INVOICE | PAID_AMOUNT | MANUAL
+    purchase_invoice_id  UUID REFERENCES purchase_invoice,   -- bij INVOICE
+    automatic            BOOLEAN NOT NULL DEFAULT FALSE      -- TRUE = binnen tolerantie, door RDS zelf
+    -- wie en wanneer: de auditvelden created_by / created_at
 );
 
 CREATE TABLE organization_bank_account (             -- betaalrekening(en) van de organisatie (§7.5)
@@ -1237,20 +1216,11 @@ CREATE TABLE supplier_bank_change (                  -- IBAN-wijzigingen (§11.3
     effective_from       TIMESTAMP                   -- bij één persoon: goedkeuring + 24 uur
 );
 
-CREATE TABLE ledger_mapping (                        -- vertaaltabel (§13.4)
-    ledger_mapping_id     UUID PRIMARY KEY,
-    category              VARCHAR(30) NOT NULL,
-    purchase_ledger_code  VARCHAR(50),               -- vrije tekst, mag leeg
-    sales_ledger_code     VARCHAR(50),
-    vat_code              VARCHAR(50),
-    UNIQUE (tenant_organization, category)
-);
-
 CREATE TABLE accounting_export (
     accounting_export_id UUID PRIMARY KEY,
     period_from    DATE NOT NULL,
     period_until   DATE NOT NULL,
-    format         VARCHAR(20) NOT NULL,             -- CSV_ZIP, later UBL of een pakketkoppeling
+    format         VARCHAR(20) NOT NULL,             -- nu altijd CSV_ZIP
     file           BYTEA
 );
 
@@ -1262,19 +1232,9 @@ CREATE TABLE accounting_export_item (
     PRIMARY KEY (accounting_export_id, item_type, item_id)
 );
 
--- Instellingen per organisatie (bestaande instellingen uitbreiden):
+-- De enige nieuwe instelling per organisatie (bestaande instellingen uitbreiden):
 --   pay_via_rds         BOOLEAN  (§13.2)
---   pain001_version     VARCHAR  (V09; V03 alleen als terugval, pas bouwen bij behoefte; §7.5)
---   accounting_format   VARCHAR  (standaard CSV_ZIP)
---   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
---   four_eyes_payment_batch       BOOLEAN       (standaard TRUE; §11.2)
---   invoice_approval_threshold    NUMERIC(12,2) (standaard 2500.00; §11.2)
---   tolerance_amount              NUMERIC(12,2) (standaard 5.00; §6.5)
---   tolerance_percentage          NUMERIC(5,2)  (standaard 2.00; §6.5)
---
--- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
---   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
---   supplier_payment.coverage_override_reason / _by / _at    (in de betaalrun)
+-- De andere instelling is de betaalrekening(en): tabel organization_bank_account.
 ```
 
 Opmerkingen:
@@ -1290,8 +1250,8 @@ Opmerkingen:
 - De soorten (`category`) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid:
   een boekingsregel is `ACCOMMODATIE`, een activiteit krijgt de soort van haar type.
 - In de backend is de overdracht een interface (bijvoorbeeld `AccountingExporter`) met als eerste uitvoering de
-  CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket, gekozen via de instelling
-  `accounting_format`.
+  CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket; pas dan komt er een keuze per
+  organisatie.
 
 ---
 
@@ -1317,8 +1277,6 @@ Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde 
 | `GET /api/suppliers/{id}/balance` | `SUPPLIER_PAYMENT_READ` | Overzicht per leverancier (§12.2) |
 | `GET /api/reports/purchase?from=&until=` | `PURCHASE_READ` | Periodeoverzicht en CSV-export (§12.3) |
 | `PUT /api/suppliers/{id}/bank` | `SUPPLIER_BANK_UPDATE` | IBAN wijzigen (wacht op goedkeuring) |
-| `GET /api/ledger-mappings` | `ORGANIZATION_SETTINGS_READ` | Vertaaltabel lezen |
-| `PUT /api/ledger-mappings/{category}` | `ORGANIZATION_SETTINGS_UPDATE` | Codes voor een soort vastleggen |
 | `GET /api/accounting-exports` | `ACCOUNTING_EXPORT_READ` | Gemaakte exports |
 | `POST /api/accounting-exports` | `ACCOUNTING_EXPORT_CREATE` | Export maken voor een periode |
 | `GET /api/accounting-exports/{id}/file` | `ACCOUNTING_EXPORT_READ` | Zip opnieuw downloaden |
@@ -1336,8 +1294,7 @@ Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde 
 | **Nog te koppelen** | Bankregels zonder bekend betaalkenmerk |
 | **Rapportage inkoop** | Per leverancier en per periode |
 | **Export boekhouding** | Export maken voor een periode, eerdere exports downloaden, "gewijzigd na export" zien |
-| **Instellingen → Boekhouding** | Betalen via RDS aan of uit, de vertaaltabel, het exportformaat |
-| **Instellingen → Inkoop** | Betaalrekening(en) van de organisatie, versie betaalbestand, standaard betaalschema, drempelbedrag facturen, vier ogen bij de betaalrun, strengheid van de dekkingswaarschuwing |
+| **Instellingen → Inkoop en betalen** | De twee instellingen: betalen via RDS aan of uit, en de betaalrekening(en) |
 
 ---
 
@@ -1349,7 +1306,7 @@ Elke fase is op zichzelf bruikbaar.
 |---|---|---|
 | **1. Inkoop vastleggen** | Inkoopposten (drie inkoopwijzen, losse leveranciers, soort), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking | Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden |
 | **2. Facturen en betaalrun** | Inkoopfacturen en verzamelfacturen koppelen, goedkeuren, instelling *betalen via RDS*, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring | Je betaalt leveranciers in één keer per week, gecontroleerd |
-| **3. Afletteren en boekhouding** | camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, vertaaltabel, relatiecode, generieke export (CSV + pdf's) | Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip |
+| **3. Afletteren en boekhouding** | camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, generieke export (CSV + pdf's) | Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip |
 | **4. Optioneel** | UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen | Minder downloaden en uploaden |
 
 ```mermaid
@@ -1361,20 +1318,23 @@ flowchart LR
 
 ## 18. Nog te beslissen
 
+Bij elk besluit geldt het uitgangspunt uit §13.5: een vaste regel, tenzij organisaties echt anders werken en het
+zonder instelling niet kan.
+
 | # | Vraag | Voorstel |
 |---|---|---|
-| 1 | Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken. | **Besloten:** standaard pain.001.001.09; versie 03 alleen als terugval per organisatie, pas bouwen bij behoefte. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5). |
+| 1 | Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken. | **Besloten:** alleen pain.001.001.09, geen keuze. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5). |
 | 2 | Welk boekhoudpakket? | **Besloten:** RDS kiest geen pakket; generieke export (§13). |
-| 3 | Alleen euro? | **Besloten:** RDS kent alleen euro's; de bank rekent om. Leveranciers buiten de euro krijgen een kenmerk, blijven buiten de betaalrun en worden met het echte eurobedrag van het afschrift op betaald gezet; het verschil wordt een koersverschil (§7.6). |
-| 4 | Standaardschema als een leverancier geen schema heeft? | **Besloten:** standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker *factuurdatum* met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2). |
-| 5 | Tolerantie bij verschil tussen factuur en afspraak? | **Besloten:** de kleinste van een vast bedrag en een percentage, in beide richtingen, per inkooppost. Instelling per organisatie, standaard € 5 en 2%. Geaccepteerde verschillen worden vastgelegd en per leverancier opgeteld (§6.5). |
-| 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4). |
-| 7 | Vier ogen verplicht? | **Besloten:** per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500). |
+| 3 | Alleen euro? | **Besloten:** RDS kent alleen euro's; de bank rekent om. Leveranciers buiten de euro krijgen een kenmerk, blijven buiten de betaalrun en worden met het echte eurobedrag van het afschrift op betaald gezet; de aanpassing komt in het logboek van prijswijzigingen (§7.6, §10). |
+| 4 | Betaalschema als een leverancier geen eigen schema heeft? | **Besloten:** vaste regel, geen instelling: 100%, 30 dagen na factuurdatum. Nieuw anker *factuurdatum* met "wacht op factuur". RDS meldt wanneer de vaste regel is gebruikt (§5.1, §5.2). |
+| 5 | Tolerantie bij verschil tussen factuur en afspraak? | **Besloten:** vast de kleinste van € 5 en 2%, in beide richtingen, per inkooppost; geen instelling. Aanpassingen komen in het logboek van prijswijzigingen en worden per leverancier opgeteld (§6.5). |
+| 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een gewone waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade, geen instelling (§12.4). |
+| 7 | Vier ogen verplicht? | **Besloten:** automatisch per handeling, geen instelling (§11.2). Met twee of meer goedkeurders een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon bij IBAN telefonische controle, 24 uur wachttijd en een mail. |
 | 8 | Btw per factuurregel vastleggen? | Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis. |
 | 9 | Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen? | Per stuk (aantal kaartjes per boeking). |
 | 10 | Mag een medewerker met `PURCHASE_UPDATE` een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht? | Met `PURCHASE_UPDATE`, maar de betaalrun moet toch nog door een tweede persoon. |
 | 11 | Staat *betalen via RDS* standaard aan of uit voor een nieuwe organisatie? | Uit. Een organisatie zet het bewust aan, samen met haar bankgegevens. |
-| 12 | Welke soorten zijn een reisdienst voor de margeregeling, en is de lijst soorten compleet? | Voorleggen aan een boekhouder voordat fase 3 begint. |
+| 12 | Is de lijst soorten compleet? | Voorleggen aan een boekhouder voordat fase 3 begint. Of een soort onder de margeregeling valt, bepaalt de boekhouder zelf; RDS legt dat niet vast (§13.3). |
 | 13 | Welke kolommen staan precies in de CSV-export? | Uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. |
 
 ---
