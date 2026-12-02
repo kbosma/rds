@@ -419,6 +419,26 @@ stateDiagram-v2
 <tr><th scope="row">Betaald</th><td>Gevonden op het bankafschrift</td></tr>
 <tr><th scope="row">Mislukt</th><td>De bank heeft hem geweigerd of teruggestort (bijvoorbeeld een fout IBAN). De termijnen gaan terug naar <em>vrijgegeven</em>.</td></tr>
 </tbody></table></div>
+<h3 id="h-7-5-het-betaalbestand">7.5 Het betaalbestand</h3>
+<p>Het betaalbestand (pain.001) is een Europese standaard, maar er bestaan meerdere versies. De bank moet de versie begrijpen die RDS maakt, anders weigert ze het bestand. Omdat RDS voor veel organisaties bij veel banken werkt, moet de keuze voor vrijwel iedereen werken.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Versie</th><th>Wat het is</th><th>Stand</th></tr></thead><tbody>
+<tr><th scope="row"><strong>pain.001.001.03</strong></th><td>De oude versie, uit 2009</td><td>Wordt nog door veel banken aangenomen, maar is aan het uitfaseren</td></tr>
+<tr><th scope="row"><strong>pain.001.001.09</strong></th><td>De nieuwe versie, uit 2019; de Europese betaalorganisatie (EPC) is ernaartoe overgestapt</td><td>Wordt door de grote Europese banken ondersteund; de richting voor de komende jaren</td></tr>
+</tbody></table></div>
+<p><strong>Besloten:</strong></p>
+<ul><li>RDS maakt standaard <strong>versie 09</strong>.</li><li><strong>Versie 03</strong> komt er alleen als terugvaloptie per organisatie, en wordt pas gebouwd als een organisatie een bank heeft die versie 09 nog niet aanneemt.</li></ul>
+<p>Daarnaast liggen deze punten vast:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Punt</th><th>Wat er speelt</th><th>Besluit</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Losse afschrijvingen</strong></th><td>De bank kan een hele betaalrun als één bedrag afschrijven. Dan kan RDS de overboekingen niet afzonderlijk afletteren.</td><td>Altijd <strong>losse afschrijvingen</strong> (in het bestand: <code>BtchBookg = false</code>), zodat elke overboeking met haar betaalkenmerk op het afschrift staat</td></tr>
+<tr><th scope="row"><strong>Bijzondere tekens</strong></th><td>Het Europese betaalverkeer accepteert alleen een beperkte tekenset. "Kuća Maslina" of "Đurđević" kan een bank laten weigeren.</td><td>RDS zet tekens in het betaalbestand automatisch om: č/ć → c, š → s, ž → z, đ → d, enzovoort. In RDS zelf blijft de naam ongewijzigd. De controle van naam en IBAN bij de bank (§11.3) kan daardoor iets minder zeker zijn.</td></tr>
+<tr><th scope="row"><strong>Adres van de leverancier</strong></th><td>Binnen Europa is een adres meestal niet verplicht. Wie het meestuurt, moet het (deels) gestructureerd aanleveren: straat, postcode en plaats in aparte velden.</td><td>Alleen meesturen als het gestructureerd in <code>supplier_address</code> staat; anders weglaten</td></tr>
+<tr><th scope="row"><strong>Rekening van de organisatie</strong></th><td>Het bestand vermeldt van welke rekening wordt betaald</td><td>De organisatie legt haar betaalrekening(en) vast: IBAN, BIC en naam. Per betaalrun kies je er één.</td></tr>
+<tr><th scope="row"><strong>Uitvoeringsdatum</strong></th><td>De datum waarop de bank moet betalen</td><td>Standaard de eerstvolgende werkdag; een latere datum kan</td></tr>
+<tr><th scope="row"><strong>Directe overboeking</strong> (binnen 10 seconden)</th><td>Europese banken moeten dat sinds 2025 aanbieden tegen dezelfde prijs</td><td>Voorlopig niet: een betaalrun hoeft niet binnen seconden aan te komen. Later eventueel als optie.</td></tr>
+<tr><th scope="row"><strong>Testen</strong></th><td>Banken hebben elk kleine eigen eisen bovenop de standaard</td><td>Vóór de livegang het bestand laten testen bij de banken van de eerste organisaties, via hun testomgeving of validatie</td></tr>
+</tbody></table></div>
 <h2 id="h-8-direct-gekocht">8. Direct gekocht</h2>
 <p>Bij een directe aankoop is het geld al weg. Je legt achteraf vast wat je hebt betaald.</p>
 <figure class="diagram"><pre class="mermaid">
@@ -770,6 +790,7 @@ erDiagram
 <tr><th scope="row"><code>supplier_payment</code></th><td>Eén betaling: overboeking of directe aankoop</td><td></td></tr>
 <tr><th scope="row"><code>supplier_payment_allocation</code></th><td>Welk deel van een betaling bij welk termijn hoort</td><td>betaling N — M termijn</td></tr>
 <tr><th scope="row"><code>payment_batch</code></th><td>Betaalrun</td><td>betaalrun 1 — N betalingen</td></tr>
+<tr><th scope="row"><code>organization_bank_account</code></th><td>Betaalrekening(en) van de organisatie (§7.5)</td><td>rekening 1 — N betaalruns</td></tr>
 <tr><th scope="row"><code>bank_transaction</code></th><td>Regel uit een geüpload bankafschrift</td><td>0..1 betaling</td></tr>
 <tr><th scope="row"><code>supplier_bank_change</code></th><td>Logboek en goedkeuring van IBAN-wijzigingen</td><td>leverancier 1 — N</td></tr>
 </tbody></table></div>
@@ -878,10 +899,20 @@ CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschille
     accepted_at          TIMESTAMP NOT NULL
 );
 
+CREATE TABLE organization_bank_account (             -- betaalrekening(en) van de organisatie (§7.5)
+    organization_bank_account_id UUID PRIMARY KEY,
+    iban            VARCHAR(34)  NOT NULL,
+    bic             VARCHAR(11),
+    account_holder  VARCHAR(140) NOT NULL,
+    is_default      BOOLEAN      NOT NULL DEFAULT FALSE,
+    UNIQUE (tenant_organization, iban)
+);
+
 CREATE TABLE payment_batch (                         -- betaalrun
     payment_batch_id UUID PRIMARY KEY,
     pay_until_date   DATE NOT NULL,
-    execution_date   DATE NOT NULL,
+    execution_date   DATE NOT NULL,                  -- standaard eerstvolgende werkdag
+    organization_bank_account_id UUID NOT NULL REFERENCES organization_bank_account,
     status           VARCHAR(20) NOT NULL,           -- DRAFT | APPROVED | FILE_CREATED | COMPLETED | CANCELLED
     approved_at      TIMESTAMP,
     approved_by      UUID,
@@ -967,6 +998,7 @@ CREATE TABLE accounting_export_item (
 
 -- Instellingen per organisatie (bestaande instellingen uitbreiden):
 --   pay_via_rds         BOOLEAN  (§13.2)
+--   pain001_version     VARCHAR  (V09; V03 alleen als terugval, pas bouwen bij behoefte; §7.5)
 --   accounting_format   VARCHAR  (standaard CSV_ZIP)
 --   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
 --   four_eyes_payment_batch       BOOLEAN       (standaard TRUE; §11.2)
@@ -1016,7 +1048,7 @@ CREATE TABLE accounting_export_item (
 <tr><th scope="row"><strong>Rapportage inkoop</strong></th><td>Per leverancier en per periode</td></tr>
 <tr><th scope="row"><strong>Export boekhouding</strong></th><td>Export maken voor een periode, eerdere exports downloaden, "gewijzigd na export" zien</td></tr>
 <tr><th scope="row"><strong>Instellingen → Boekhouding</strong></th><td>Betalen via RDS aan of uit, de vertaaltabel, het exportformaat</td></tr>
-<tr><th scope="row"><strong>Instellingen → Inkoop</strong></th><td>Standaard betaalschema, drempelbedrag facturen, vier ogen bij de betaalrun, strengheid van de dekkingswaarschuwing</td></tr>
+<tr><th scope="row"><strong>Instellingen → Inkoop</strong></th><td>Betaalrekening(en) van de organisatie, versie betaalbestand, standaard betaalschema, drempelbedrag facturen, vier ogen bij de betaalrun, strengheid van de dekkingswaarschuwing</td></tr>
 </tbody></table></div>
 <h2 id="h-17-fasering">17. Fasering</h2>
 <p>Elke fase is op zichzelf bruikbaar.</p>
@@ -1034,7 +1066,7 @@ flowchart LR
 <h2 id="h-18-nog-te-beslissen">18. Nog te beslissen</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>#</th><th>Vraag</th><th>Voorstel</th></tr></thead><tbody>
-<tr><th scope="row">1</th><td>Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken.</td><td>De versie die Europese banken nu aannemen (pain.001.001.09), met gestructureerd adres uit <code>supplier_address</code>. Eén versie voor alle organisaties.</td></tr>
+<tr><th scope="row">1</th><td>Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken.</td><td><strong>Besloten:</strong> standaard pain.001.001.09; versie 03 alleen als terugval per organisatie, pas bouwen bij behoefte. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5).</td></tr>
 <tr><th scope="row">2</th><td>Welk boekhoudpakket?</td><td><strong>Besloten:</strong> RDS kiest geen pakket; generieke export (§13).</td></tr>
 <tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA.</td></tr>
 <tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td><strong>Besloten:</strong> standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker <em>factuurdatum</em> met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2).</td></tr>
