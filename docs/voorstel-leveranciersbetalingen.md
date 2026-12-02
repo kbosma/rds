@@ -1,0 +1,853 @@
+# Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
+
+Status: **voorstel, nog niet gebouwd** (02-12-2026). Nog te beslissen punten staan in §17.
+
+Samengevat:
+
+- Het reisdossier weet nu wat de **boeker** betaalt (verkoopprijs, Mollie). Dit voorstel voegt de andere kant toe:
+  wat **wij aan leveranciers** betalen, en of dat al gebeurd is.
+- Alles wat we inkopen wordt een **inkooppost**: een overnachting bij een villa, een boottocht, museumkaartjes, de
+  toeristenbelasting. Het maakt niet uit of het een accommodatie of een activiteit is.
+- Er zijn **drie manieren van inkopen**: *op rekening* (leverancier stuurt een factuur), *direct gekocht* (zelf
+  betaald met bijvoorbeeld de creditcard, er komt geen factuur) en *geen inkoop* (het kost ons niets).
+- Bij *op rekening* betalen we volgens het **betaalschema** van de leverancier in **termijnen** (voorschot en restant).
+- Facturen, ook **verzamelfacturen** met regels voor veel boekingen, worden regel voor regel aan inkoopposten
+  gekoppeld en gecontroleerd tegen wat we hebben afgesproken.
+- Eén keer per week (of wanneer je wilt) maak je een **betaalrun**: alles wat betaald moet worden, opgeteld tot
+  **één overboeking per leverancier**. Het systeem maakt daar een bestand van dat je in je bankomgeving uploadt; daar
+  teken je zoals je gewend bent. Het reisdossier kan zelf nooit geld overmaken.
+- Het **bankafschrift** bevestigt dat er echt betaald is.
+- Per boeking zie je in één overzicht: **verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge** (§12).
+
+Verwante documenten: [mollie.md](mollie.md), [database-model.md](database-model.md), [domain.md](domain.md),
+[security.md](security.md).
+
+---
+
+## 1. Het hele plaatje
+
+Er lopen twee geldstromen door een boeking. De linkerkant bestaat al, de rechterkant is nieuw.
+
+```mermaid
+flowchart LR
+    B["Boeker"] -->|"betaalt totaalbedrag via Mollie"| W["Onze organisatie"]
+    W -->|"betaalt per inkooppost"| L1["Villa / hotel"]
+    W -->|"betaalt per inkooppost"| L2["Touraanbieder"]
+    W -->|"koopt zelf, creditcard"| L3["Kaartjes-webshop"]
+
+    subgraph bestaat["Bestaat al"]
+        B
+    end
+    subgraph nieuw["Nieuw in dit voorstel"]
+        L1
+        L2
+        L3
+    end
+```
+
+| | Verkoopkant (bestaat) | Inkoopkant (nieuw) |
+|---|---|---|
+| Met wie | De boeker | Leveranciers |
+| Bedrag | Verkoopprijs per regel en activiteit; de boeker ziet alleen het totaal | Inkoopprijs per inkooppost |
+| Op welk niveau "betaald" | De boeking als geheel | Per inkooppost; de boeking is klaar als alle posten klaar zijn |
+| Hoe betaald | Boeker via Mollie | Overboeking via betaalrun, of direct (creditcard, pin, contant) |
+| Bewijs | Mollie-status (webhook) | Bankafschrift, of de bon bij een directe aankoop |
+| Wie ziet het | Medewerker en boeker | **Alleen medewerkers** met het juiste recht |
+
+---
+
+## 2. Woordenlijst (zonder boekhoudtaal)
+
+| Woord | Betekenis | Voorbeeld |
+|---|---|---|
+| **Verkoopprijs** | Wat de boeker ons betaalt. Bestaat al: `price` op de boekingsregel, `total_price` op de boekingsactiviteit. | Villa € 1.400 |
+| **Inkoopprijs** | Wat wij de leverancier betalen. | Villa € 1.000 |
+| **Marge** | Verkoopprijs min inkoopprijs: wat wij eraan overhouden. | € 400 |
+| **Inkooppost** | Eén ding dat we inkopen voor een boeking, met een inkoopprijs. | "Villa Maslina, 15–22 juni" |
+| **Inkoopwijze** | Hoe we iets inkopen: op rekening, direct gekocht of geen inkoop. | Op rekening |
+| **Betaalschema** | De afspraak met een leverancier over *wanneer* we betalen. | 30% na bevestiging, rest 30 dagen vóór aankomst |
+| **Termijn** | Eén concreet bedrag met een vervaldatum, gemaakt uit het betaalschema. | € 300 uiterlijk 15 maart |
+| **Inkoopfactuur** | Een factuur die wíj ontvangen van een leverancier. | Factuur 2027-118 van Villa Maslina |
+| **Verzamelfactuur** | Eén factuur met regels voor meerdere boekingen. | Maandfactuur juni van Plavi Tours |
+| **Creditnota** | Een "min-factuur": de leverancier geeft geld terug of verrekent het. | Annulering boottocht −€ 240 |
+| **Vrijgeven** | Een termijn goedkeuren voor betaling. | "Ja, dit voorschot mag mee in de betaalrun" |
+| **Betaalrun** | Eén keer alles betalen wat vervalt, gebundeld per leverancier. | Betaalrun van maandag 14 juni |
+| **Betaalbestand (pain.001)** | Standaardbestand met overboekingen dat elke Europese bank begrijpt. Je uploadt het in je bankomgeving. | `betaalrun-2027-06-14.xml` |
+| **Bankafschrift (camt.053)** | Standaardbestand met de bij- en afschrijvingen op je rekening, te downloaden uit je bankomgeving. | `afschrift-juni.xml` |
+| **Afletteren** | Een afschrijving op het bankafschrift koppelen aan onze betaling: "deze € 2.150 is die betaalrun naar Villa Maslina". | |
+| **Vier-ogenprincipe** | Iemand anders dan degene die iets klaarzet moet het goedkeuren. | Anna maakt de betaalrun, Bram keurt hem goed |
+
+---
+
+## 3. Drie manieren van inkopen
+
+Elke inkooppost heeft een inkoopwijze. Die bepaalt wat er daarna gebeurt.
+
+| Inkoopwijze | Wanneer | Factuur? | Wanneer betalen we | Hoe | Voorbeeld |
+|---|---|---|---|---|---|
+| **Op rekening** | Er is een afspraak met de leverancier | Ja | Later, volgens het betaalschema, via de betaalrun | Overboeking | Villa, hotel, lokale touraanbieder |
+| **Direct gekocht** | We kopen het zelf en betalen meteen | Nee, hooguit een bon of orderbevestiging | Meteen bij aankoop | Creditcard, iDEAL, pin, contant, of voorgeschoten door een medewerker | Museumkaartjes online, parkeerkaart ter plaatse |
+| **Geen inkoop** | Het kost ons niets | Nee | Niet | Niet | Gratis wandeling, of iets dat de gast zelf ter plaatse betaalt |
+
+```mermaid
+flowchart TD
+    S["Nieuw onderdeel in de boeking"] --> Q1{"Kost het ons geld?"}
+    Q1 -->|"Nee"| G["Geen inkoop: klaar"]
+    Q1 -->|"Ja"| Q2{"Stuurt de leverancier een factuur?"}
+    Q2 -->|"Ja"| R["Op rekening: termijnen volgens betaalschema, factuur, betaalrun"]
+    Q2 -->|"Nee, we betalen meteen"| D["Direct gekocht: bedrag + bon vastleggen, meteen betaald"]
+```
+
+> **In gewone woorden:** bij *op rekening* plan je een betaling en controleer je later de factuur. Bij *direct
+> gekocht* is het geld al weg en leg je alleen vast wát je hebt betaald, met de bon erbij.
+
+---
+
+## 4. De inkooppost
+
+### 4.1 Wat het is
+
+Een inkooppost is één ding dat we inkopen. Hij hangt aan een boeking en eventueel aan een boekingsregel
+(accommodatie) of een boekingsactiviteit.
+
+| Hangt aan | Wanneer | Voorbeeld |
+|---|---|---|
+| Een **boekingsregel** | Inkoop voor een accommodatie | Villa Maslina 15–22 juni |
+| Een **boekingsactiviteit** | Inkoop voor een activiteit | Boottocht 17 juni |
+| Alleen de **boeking** | Kosten voor de hele boeking | Groepstransfer van het vliegveld |
+| **Niets** (algemene kosten) | Een regel op een verzamelfactuur die bij geen boeking hoort | Administratiekosten € 15 op de maandfactuur |
+
+Eén regel of activiteit mag **meerdere** inkoopposten hebben: bijvoorbeeld de villa zelf bij de verhuurder én de
+toeristenbelasting die we apart betalen. De verkoopprijs blijft één bedrag op de regel.
+
+### 4.2 Waarom een aparte tabel en geen extra kolommen op de boekingsregel
+
+| Reden | Uitleg |
+|---|---|
+| Eén aanpak voor alles | Accommodaties, activiteiten, transfers en algemene kosten werken hetzelfde. "Is alles betaald?" is één vraag. |
+| Meerdere posten per onderdeel | Kamer plus toeristenbelasting, of kaartjes van twee verkopers. |
+| **Beveiliging** | Inkoopprijzen staan niet in de tabellen waar het boekerportaal uit leest. Ze kunnen dus ook niet per ongeluk bij de boeker terechtkomen. |
+| Verkoopkant blijft ongewijzigd | `price`, `total_price` en de berekende `totalSum` van de boeking blijven zoals ze zijn. |
+
+### 4.3 Wat je per inkooppost vastlegt
+
+| Veld | Uitleg | Verplicht |
+|---|---|---|
+| Omschrijving | Wat het is | Ja |
+| Inkoopwijze | Op rekening / direct gekocht / geen inkoop | Ja |
+| Leverancier | Wie we betalen. Mag een *losse* leverancier zijn (zie §4.4). | Ja bij op rekening; optioneel bij direct gekocht |
+| Inkoopprijs | Wat we betalen | Ja (bij geen inkoop: € 0) |
+| Prijsstatus | **Geschat** (uit prijslijst of offerte) of **Bevestigd** (de leverancier heeft het bevestigd) | Ja |
+| Referentie leverancier | Het reserveringsnummer bij de leverancier. Staat later op de factuur en is de sleutel om te matchen. | Nee, maar sterk aangeraden |
+| Bevestigd op / door | Wanneer en door wie de bevestiging is vastgelegd | Bij bevestigen |
+
+### 4.4 Losse leveranciers
+
+Voor een webshop of kassa waar je één keer iets koopt, wil je geen volwaardige leverancier in de lijst. Hier
+volgen we hetzelfde patroon als bij losse accommodaties en activiteiten (V30): een leverancier met `listed = false`,
+alleen aangemaakt vanuit een inkooppost, met het label "los". Je kunt hem later alsnog in de lijst opnemen. Zo zie je
+toch hoeveel je in totaal bij die partij hebt uitgegeven.
+
+---
+
+## 5. Betaalschema en termijnen
+
+### 5.1 Het betaalschema hoort bij de leverancier
+
+Elke leverancier heeft eigen voorwaarden. Die leg je één keer vast bij de leverancier, als een lijstje regels.
+
+| Leverancier | Regel 1 | Regel 2 |
+|---|---|---|
+| Villa Maslina | 30% — 14 dagen na bevestiging | Rest — 30 dagen vóór aankomst |
+| Hotel Aurora | 50% — bij bevestiging | Rest — 60 dagen vóór aankomst |
+| Plavi Tours | 100% — einde van de maand van de activiteit | |
+
+Elke regel bestaat uit:
+
+| Onderdeel | Mogelijke waarden |
+|---|---|
+| Hoeveel | Een percentage, of "de rest" (alleen de laatste regel) |
+| Vanaf welke datum (anker) | Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst |
+| Hoeveel dagen ervoor of erna | Bijvoorbeeld +14 of −30 |
+
+Voor een activiteit zijn aankomst en vertrek allebei de activiteitsdatum. Voor een inkooppost op de hele boeking is
+het de eerste dag van de reis.
+
+### 5.2 Bij bevestiging worden het termijnen
+
+Zodra je een inkooppost op *bevestigd* zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte
+vervaldatums.
+
+**Voorbeeld:** villa € 1.000, bevestigd op 1 maart, aankomst 15 juni.
+
+| Termijn | Soort | Bedrag | Vervalt | Status |
+|---|---|---|---|---|
+| 1 | Voorschot | € 300 | 15 maart | Open |
+| 2 | Restant | € 700 | 16 mei | Open |
+
+Vaste spelregels:
+
+| Regel | Waarom |
+|---|---|
+| Het laatste termijn is altijd **de rest**: inkoopprijs min de eerdere termijnen | Het totaal klopt altijd, ook bij afronding (33,33% van € 100) |
+| Ligt een vervaldatum in het verleden, dan **vervalt hij vandaag** | Late boekingen |
+| Vallen daardoor termijnen op dezelfde dag, dan worden ze **samengevoegd** | Bij een late boeking is het gewoon 100% nu |
+| Heeft de leverancier geen schema, dan geldt het **standaardschema van de organisatie** | Zie §17, vraag 4 |
+| Bij *direct gekocht* is er altijd één termijn van 100%, meteen betaald | Zie §8 |
+
+```mermaid
+flowchart TD
+    A["Inkooppost op bevestigd gezet"] --> B{"Inkoopwijze?"}
+    B -->|"Geen inkoop"| Z["Geen termijnen: afgehandeld"]
+    B -->|"Direct gekocht"| C["Eén termijn 100%, meteen betaald, zie paragraaf 8"]
+    B -->|"Op rekening"| D{"Heeft de leverancier een betaalschema?"}
+    D -->|"Ja"| E["Gebruik schema leverancier"]
+    D -->|"Nee"| F["Gebruik standaardschema organisatie"]
+    E --> G["Bereken per regel bedrag en vervaldatum"]
+    F --> G
+    G --> H["Laatste termijn = inkoopprijs min de rest"]
+    H --> I{"Vervaldatum in het verleden?"}
+    I -->|"Ja"| J["Vervaldatum = vandaag, gelijke dagen samenvoegen"]
+    I -->|"Nee"| K["Termijnen opslaan, status Open"]
+    J --> K
+```
+
+### 5.3 Een termijn is een verwachting
+
+> **In gewone woorden:** een termijn zegt "dit moeten we op die datum aan die leverancier betalen". Het is nog
+> geen betaling. Pas als het bankafschrift laat zien dat het geld weg is, is het termijn **betaald**.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: bevestigd
+    Open --> Vrijgegeven: factuur goedgekeurd of handmatig vrijgegeven
+    Vrijgegeven --> InBetaalrun: opgenomen in betaalrun
+    InBetaalrun --> Betaald: bankafschrift bevestigt
+    InBetaalrun --> Vrijgegeven: betaling mislukt of run geannuleerd
+    Open --> Vervallen: annulering
+    Vrijgegeven --> Vervallen: annulering
+    Betaald --> [*]
+    Vervallen --> [*]
+```
+
+| Status | Betekenis |
+|---|---|
+| Open | Gepland, nog niet goedgekeurd om te betalen |
+| Vrijgegeven | Mag betaald worden zodra hij vervalt |
+| In betaalrun | Zit in een betaalrun die naar de bank is |
+| Betaald | Het bankafschrift (of de bon) bevestigt het |
+| Vervallen | Hoeft niet meer betaald te worden (bijvoorbeeld door annulering) |
+
+Een termijn kan ook **deels betaald** zijn, bijvoorbeeld als een leverancier om twee kleinere betalingen vraagt. Het
+scherm toont dan "€ 150 van € 300 betaald".
+
+---
+
+## 6. Inkoopfacturen en verzamelfacturen
+
+### 6.1 De factuur is de controle
+
+De factuur bepaalt niet wát we moeten betalen; dat staat al in de termijnen. De factuur is de **controle**: vraagt de
+leverancier wat we hebben afgesproken?
+
+| Wat je vastlegt | Uitleg |
+|---|---|
+| Leverancier | Van wie de factuur komt |
+| Factuurnummer | Uniek per leverancier: dezelfde factuur twee keer invoeren kan niet |
+| Factuurdatum, vervaldatum | Zoals op de factuur |
+| Totaalbedrag, btw-bedrag | Zoals op de factuur |
+| Het pdf-bestand | De factuur zelf, als bewijs |
+| Factuurregels | Per regel: omschrijving, bedrag en de **inkooppost** waar hij bij hoort |
+
+Een creditnota is een factuur met een negatief bedrag.
+
+### 6.2 Een verzamelfactuur koppelen
+
+Een verzamelfactuur heeft regels voor veel boekingen. Je koppelt elke regel aan een inkooppost. Het systeem helpt
+door te zoeken op de **referentie van de leverancier**, daarna op naam van de gast en datum.
+
+**Voorbeeld:** maandfactuur juni van Plavi Tours, € 1.015.
+
+| Factuurregel | Bedrag | Gekoppeld aan | Afgesproken | Verschil |
+|---|---|---|---|---|
+| Boottocht Jansen 17-06, ref. PT-4410 | € 240 | Boeking 2027-041, boottocht | € 240 | — |
+| Boottocht De Vries 19-06, ref. PT-4432 | € 480 | Boeking 2027-047, boottocht | € 480 | — |
+| Jeeptour Bakker 24-06, ref. PT-4470 | € 280 | Boeking 2027-052, jeeptour | € 260 | **+€ 20** |
+| Administratiekosten | € 15 | Algemene kosten (geen boeking) | — | — |
+| **Totaal** | **€ 1.015** | | | |
+
+Een verschil (zoals de +€ 20) moet een medewerker beoordelen voordat de factuur goedgekeurd kan worden:
+
+| Keuze | Wat er gebeurt |
+|---|---|
+| Inkoopprijs aanpassen | De inkoopprijs wordt € 280; het open restant-termijn groeit mee. De marge daalt. |
+| Factuur afkeuren | De factuur gaat terug naar de leverancier; er wordt niets vrijgegeven. |
+
+Verschillen binnen een **tolerantie** (bijvoorbeeld tot € 1, instelbaar, zie §17) worden automatisch geaccepteerd.
+
+### 6.3 Van factuur tot vrijgave
+
+```mermaid
+sequenceDiagram
+    actor M as Medewerker
+    participant S as Reisdossier
+    actor G as Tweede medewerker
+
+    M->>S: Factuur invoeren, pdf uploaden
+    S->>S: Controle: factuurnummer niet eerder ingevoerd bij deze leverancier
+    M->>S: Regels koppelen aan inkoopposten
+    S-->>M: Voorstellen op referentie, naam en datum
+    S->>S: Per regel vergelijken met afgesproken bedrag
+    alt Verschil boven tolerantie
+        S-->>M: Afwijking tonen
+        M->>S: Inkoopprijs aanpassen of factuur afkeuren
+    end
+    M->>S: Klaar voor goedkeuring
+    G->>S: Factuur goedkeuren
+    S->>S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
+    S-->>G: Termijnen staan klaar voor de betaalrun
+```
+
+> **Hoe vrijgeven werkt:** keurt iemand de factuur goed, dan geeft het systeem per gekoppelde inkooppost de oudste
+> open termijnen vrij, tot het bedrag op de factuur. Een voorschotfactuur van € 300 geeft dus het voorschot vrij, de
+> eindfactuur van € 700 het restant.
+
+### 6.4 Voorschot zonder factuur
+
+In de reisbranche sturen leveranciers vaak geen factuur voor het voorschot; ze verwachten het geld na de bevestiging.
+Een medewerker kan een termijn dan **handmatig vrijgeven**. De eindfactuur toont later het volledige bedrag met
+"reeds ontvangen voorschot" eraf. Die regel koppel je aan dezelfde inkooppost, zodat het totaal per inkooppost weer
+klopt.
+
+---
+
+## 7. De betaalrun
+
+### 7.1 Wat het is
+
+Je betaalt niet elke termijn apart. Eén keer per week, of wanneer je wilt, verzamel je alles wat moet worden betaald.
+
+```mermaid
+flowchart TD
+    A["Medewerker start betaalrun, kiest 'betalen tot en met' datum"] --> B["Systeem zoekt termijnen: vrijgegeven en vervallen tot die datum"]
+    B --> C["Per leverancier optellen, creditnota's verrekenen"]
+    C --> D{"Saldo per leverancier positief?"}
+    D -->|"Nee"| E["Leverancier overslaan, tegoed blijft staan"]
+    D -->|"Ja"| F["Eén overboeking per leverancier"]
+    F --> G["Medewerker controleert, haalt eventueel posten eruit"]
+    G --> H["Tweede medewerker keurt goed"]
+    H --> I["Systeem maakt betaalbestand pain.001"]
+    I --> J["Upload in bankomgeving en teken bij de bank"]
+```
+
+### 7.2 Voorbeeld van één overboeking
+
+```
+Villa Maslina — overboeking € 2.150 — IBAN HR12 3456 7890 1234 5678 9
+  ├─ Boeking 2027-041, voorschot   € 300    ref. VM-118
+  ├─ Boeking 2027-047, restant     € 1.400  ref. VM-123
+  └─ Boeking 2027-052, voorschot   € 450    ref. VM-131
+Omschrijving: "RDS betaalrun 14-06 ref VM-118 VM-123 VM-131"
+```
+
+De omschrijving van een overboeking mag maximaal 140 tekens zijn. Passen niet alle referenties erin, dan maakt het
+systeem een **betaalspecificatie** (pdf of mail) die je naar de leverancier stuurt.
+
+### 7.3 Van betaalrun tot bankafschrift
+
+```mermaid
+sequenceDiagram
+    actor M as Medewerker
+    actor G as Tweede medewerker
+    participant S as Reisdossier
+    participant B as Bank
+
+    M->>S: Betaalrun maken tot en met 14-06
+    S-->>M: Overzicht per leverancier
+    M->>S: Controleren, posten eventueel weghalen
+    G->>S: Goedkeuren
+    S->>S: Betaalbestand pain.001 maken, termijnen op In betaalrun
+    M->>S: Bestand downloaden
+    M->>B: Bestand uploaden in bankomgeving
+    M->>B: Ondertekenen met bankpas of app
+    B->>B: Overboekingen uitvoeren
+    Note over B: Een of meer dagen later
+    M->>B: Bankafschrift camt.053 downloaden
+    M->>S: Bankafschrift uploaden
+    S->>S: Afschrijvingen koppelen via betaalkenmerk
+    S-->>M: Betaald: 5 van 5 overboekingen
+```
+
+Elke overboeking krijgt een uniek **betaalkenmerk** (in het bestand heet dat *EndToEndId*). De bank zet dat kenmerk
+terug in het afschrift. Daardoor kan het systeem de afschrijving foutloos aan de juiste overboeking koppelen.
+
+> **Waarom niet direct vanuit het reisdossier betalen?** Met een bestand blijft het ondertekenen bij de bank. Zelfs
+> als iemand in het reisdossier inbreekt, kan hij geen geld overmaken. Een koppeling met de bank (fase 4, §16) kan
+> later, maar ook dan teken je in de bank-app.
+
+### 7.4 Statussen van een betaalrun en een overboeking
+
+```mermaid
+stateDiagram-v2
+    [*] --> Concept
+    Concept --> Goedgekeurd: tweede medewerker keurt goed
+    Concept --> Geannuleerd
+    Goedgekeurd --> BestandGemaakt: pain.001 gemaakt
+    BestandGemaakt --> Afgerond: alle overboekingen op afschrift gevonden
+    BestandGemaakt --> Geannuleerd: niet bij de bank ingediend
+    Afgerond --> [*]
+    Geannuleerd --> [*]
+```
+
+| Status overboeking | Betekenis |
+|---|---|
+| Klaargezet | Zit in een betaalrun |
+| Verstuurd | Het bestand is gemaakt en (vermoedelijk) bij de bank ingediend |
+| Betaald | Gevonden op het bankafschrift |
+| Mislukt | De bank heeft hem geweigerd of teruggestort (bijvoorbeeld een fout IBAN). De termijnen gaan terug naar *vrijgegeven*. |
+
+---
+
+## 8. Direct gekocht
+
+Bij een directe aankoop is het geld al weg. Je legt achteraf vast wat je hebt betaald.
+
+```mermaid
+sequenceDiagram
+    actor M as Medewerker
+    participant W as Webshop museum
+    participant S as Reisdossier
+
+    M->>W: 4 kaartjes kopen, betalen met zakelijke creditcard
+    W-->>M: Orderbevestiging en e-tickets
+    M->>S: Inkooppost: direct gekocht, € 60, creditcard
+    M->>S: Bon of orderbevestiging uploaden
+    S->>S: Eén termijn van € 60, meteen betaald
+    Note over S: Komt niet in de betaalrun
+    Note over M,S: Later: creditcardoverzicht afletteren, fase 3
+```
+
+| Betaalwijze | Bewijs | Later afletteren met |
+|---|---|---|
+| Creditcard | Bon / orderbevestiging | Creditcardoverzicht |
+| iDEAL / pin | Bon / orderbevestiging | Bankafschrift |
+| Contant (kas) | Bon | Kasboek (buiten scope) |
+| Voorgeschoten door medewerker | Bon | Declaratie aan de medewerker (buiten scope, §18) |
+
+**Kaartjes in bulk.** Koop je 40 kaartjes in één keer en verdeel je ze over 12 boekingen, dan maak je één betaling
+die over 12 inkoopposten wordt verdeeld. Elke boeking krijgt zo zijn eigen deel van de kosten.
+
+---
+
+## 9. Afletteren met het bankafschrift
+
+> **In gewone woorden:** afletteren is het vinkje zetten. "Deze afschrijving van € 2.150 op 15 juni is onze
+> overboeking aan Villa Maslina." Pas daarna geldt een termijn als betaald.
+
+| Wat het systeem vindt op het afschrift | Wat er gebeurt |
+|---|---|
+| Afschrijving met een bekend betaalkenmerk | Automatisch gekoppeld, overboeking op *betaald* |
+| Terugboeking met een bekend betaalkenmerk | Overboeking op *mislukt*, termijnen terug naar *vrijgegeven*, melding aan de medewerker |
+| Afschrijving zonder bekend kenmerk | Staat in de lijst "nog te koppelen"; een medewerker koppelt hem of markeert hem als "hoort niet bij het reisdossier" |
+| Bijschrijving (geld binnen) | Genegeerd: ontvangsten van boekers lopen via Mollie |
+
+Tot fase 3 (§16) kan een medewerker een overboeking ook handmatig op *betaald* zetten. Het systeem legt dan vast wie
+dat deed en wanneer.
+
+---
+
+## 10. Wijzigingen en annuleringen
+
+| Situatie | Wat er gebeurt met de inkoop |
+|---|---|
+| Inkoopprijs omhoog of omlaag na bevestiging | Alleen **open** termijnen veranderen; het verschil komt in het laatste open termijn. Betaalde termijnen blijven zoals ze zijn. |
+| Prijswijziging terwijl alles al betaald is | Er komt een extra termijn (bijbetalen) of een tegoed (terugkrijgen). |
+| Datums van de reis schuiven | Vervaldatums van open termijnen worden opnieuw berekend. |
+| Annulering, niets betaald | Open termijnen *vervallen*. Rekent de leverancier annuleringskosten, dan komt er een termijn "annuleringskosten". |
+| Annulering, voorschot al betaald | Krijgen we geld terug, dan wordt het een **tegoed**: een negatief termijn. De volgende betaalrun aan die leverancier wordt daarmee verlaagd. Of de leverancier maakt het terug over (dan afletteren als bijschrijving). |
+| Verkoopprijs voor de boeker | Verandert **nooit vanzelf** door een inkoopwijziging. Dat is altijd een bewuste keuze van een medewerker. |
+
+---
+
+## 11. Rechten en beveiliging
+
+### 11.1 Nieuwe authorities
+
+Zichtbaarheid in de frontend gaat op authorities, niet op rollen (zoals overal in het reisdossier).
+
+| Authority | Mag | Vereist ook |
+|---|---|---|
+| `PURCHASE_READ` | Inkoopposten, inkoopprijzen en marge zien | `BOOKING_READ` |
+| `PURCHASE_CREATE` / `PURCHASE_UPDATE` / `PURCHASE_DELETE` | Inkoopposten en termijnen beheren, directe aankopen vastleggen, termijn handmatig vrijgeven | `PURCHASE_READ` |
+| `PURCHASE_INVOICE_READ` | Inkoopfacturen zien | `PURCHASE_READ` |
+| `PURCHASE_INVOICE_CREATE` / `PURCHASE_INVOICE_UPDATE` | Facturen invoeren en koppelen | `PURCHASE_INVOICE_READ` |
+| `PURCHASE_INVOICE_APPROVE` | Facturen goedkeuren | `PURCHASE_INVOICE_READ` |
+| `SUPPLIER_PAYMENT_READ` | Betaalruns en overboekingen zien | `PURCHASE_READ` |
+| `SUPPLIER_PAYMENT_CREATE` | Betaalrun maken, bankafschrift uploaden | `SUPPLIER_PAYMENT_READ` |
+| `SUPPLIER_PAYMENT_APPROVE` | Betaalrun goedkeuren | `SUPPLIER_PAYMENT_READ` |
+| `SUPPLIER_BANK_UPDATE` | Bankgegevens van een leverancier wijzigen | `SUPPLIER_UPDATE` |
+
+Voorstel voor de standaardrollen:
+
+| Rol | Krijgt |
+|---|---|
+| ADMIN | Alles (platform) |
+| MANAGER | Alles hierboven binnen de eigen organisatie |
+| EMPLOYEE | Lezen, inkoopposten en facturen vastleggen; **niet** goedkeuren en geen bankgegevens wijzigen |
+
+### 11.2 Vier ogen
+
+| Handeling | Regel |
+|---|---|
+| Factuur goedkeuren | Niet door degene die de factuur heeft ingevoerd |
+| Betaalrun goedkeuren | Niet door degene die de run heeft gemaakt |
+| IBAN van een leverancier wijzigen | De wijziging geldt pas na goedkeuring door een tweede persoon |
+
+Een kleine organisatie heeft soms maar één medewerker. Daarom wordt vier ogen een **instelling per organisatie**
+(standaard aan). Staat het uit, dan registreert het systeem wel wie wat deed. Zie §17, vraag 7.
+
+### 11.3 Factuurfraude: het IBAN
+
+De bekendste fraude is een "nieuwe" factuur met een ander rekeningnummer. Daarom:
+
+- Een IBAN wordt **nooit** van een factuur overgenomen; alleen via het leveranciersscherm.
+- Een IBAN-wijziging wordt gelogd (oud, nieuw, wie, wanneer) en moet worden goedgekeurd.
+- De betaalrun toont een waarschuwing bij een leverancier waarvan het IBAN in de laatste 30 dagen is gewijzigd.
+- Elke overboeking bewaart het IBAN en de tenaamstelling **zoals ze op dat moment waren** (snapshot).
+- Banken controleren sinds oktober 2025 of naam en IBAN bij elkaar passen. Leg daarom de **exacte tenaamstelling**
+  vast, niet de handelsnaam.
+
+### 11.4 Niets naar de boeker
+
+Inkoopposten, inkoopprijzen, marge, facturen en betalingen aan leveranciers komen **nooit** in de API van het
+boekerportaal. Ze staan in eigen tabellen en DTO's, en elke endpoint vereist een `PURCHASE_*`- of
+`SUPPLIER_PAYMENT_*`-authority. Tenant-filtering geldt zoals overal.
+
+---
+
+## 12. Klopt het? Het controle-overzicht
+
+Dit is het overzicht waarmee je achteraf kunt verantwoorden dat bedragen kloppen, zonder boekhouder te zijn.
+
+### 12.1 Per boeking
+
+**Voorbeeld:** boeking 2027-041, familie Jansen.
+
+| Onderdeel | Verkoop | Inkoopwijze | Inkoop afgesproken | Gefactureerd | Betaald aan leverancier | Marge |
+|---|---|---|---|---|---|---|
+| Villa Maslina 15–22 juni | € 1.400 | Op rekening | € 1.000 | € 1.000 | € 1.000 | € 400 |
+| Boottocht 17 juni | € 320 | Op rekening | € 240 | € 240 | € 0 (vervalt 30-06) | € 80 |
+| Museumbezoek 18 juni | € 80 | Direct gekocht | € 60 | n.v.t. (bon) | € 60 | € 20 |
+| Wandeling op eigen gelegenheid | € 0 | Geen inkoop | € 0 | n.v.t. | n.v.t. | € 0 |
+| **Totaal** | **€ 1.800** | | **€ 1.300** | | **€ 1.060** | **€ 500 (27,8%)** |
+
+Daaronder drie stoplichten:
+
+| Controle | Vraag | Hier |
+|---|---|---|
+| Boeker | Heeft de boeker alles betaald? (Mollie: betaald ten opzichte van totaal) | 🟢 € 1.800 van € 1.800 |
+| Facturen | Is er voor elke post op rekening een factuur, en klopt die met de afspraak? | 🟢 2 van 2, geen verschillen |
+| Leveranciers | Is alles betaald wat betaald moet worden? | 🟠 € 240 open, nog niet vervallen |
+
+```mermaid
+flowchart TD
+    A["Per inkooppost van de boeking"] --> B{"Inkoopwijze?"}
+    B -->|"Geen inkoop"| OK["Afgehandeld"]
+    B -->|"Direct gekocht"| C{"Bon aanwezig?"}
+    C -->|"Ja"| OK
+    C -->|"Nee"| W["Oranje: bon ontbreekt"]
+    B -->|"Op rekening"| D{"Alle termijnen betaald?"}
+    D -->|"Ja"| E{"Gefactureerd = afgesproken?"}
+    E -->|"Ja"| OK
+    E -->|"Nee"| R["Rood: verschil factuur"]
+    D -->|"Nee"| F{"Termijn over de vervaldatum?"}
+    F -->|"Ja"| R2["Rood: te laat"]
+    F -->|"Nee"| W2["Oranje: nog open, op tijd"]
+```
+
+### 12.2 Per leverancier
+
+| Leverancier | Afgesproken (lopende boekingen) | Gefactureerd | Betaald | Nog te betalen | Waarvan te laat |
+|---|---|---|---|---|---|
+| Villa Maslina | € 12.400 | € 8.100 | € 7.650 | € 4.750 | € 0 |
+| Plavi Tours | € 3.180 | € 1.015 | € 0 | € 3.180 | € 1.015 |
+
+### 12.3 Per periode (maand of kwartaal)
+
+| | Juni 2027 |
+|---|---|
+| Verkocht (boekingen met vertrek in juni) | € 84.200 |
+| Ontvangen van boekers (Mollie) | € 81.900 |
+| Ingekocht (afgesproken) | € 61.300 |
+| Betaald aan leveranciers | € 55.700 |
+| Marge | € 22.900 (27,2%) |
+
+Dit overzicht kun je als CSV exporteren voor je accountant. Hij heeft het nodig voor de **btw-margeregeling voor
+reisbureaus**: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien.
+Hoe de berekening precies moet, stem je af met je accountant (§17, vraag 8).
+
+---
+
+## 13. Datamodel
+
+### 13.1 Overzicht
+
+```mermaid
+erDiagram
+    SUPPLIER ||--o{ SUPPLIER_PAYMENT_RULE : "betaalschema"
+    SUPPLIER ||--o{ BOOKING_COST : "levert"
+    BOOKING ||--o{ BOOKING_COST : "heeft"
+    BOOKING_LINE |o--o{ BOOKING_COST : "voor"
+    BOOKING_ACTIVITY |o--o{ BOOKING_COST : "voor"
+    BOOKING_COST ||--o{ BOOKING_COST_INSTALLMENT : "termijnen"
+    SUPPLIER ||--o{ PURCHASE_INVOICE : "stuurt"
+    PURCHASE_INVOICE ||--o{ PURCHASE_INVOICE_LINE : "regels"
+    BOOKING_COST ||--o{ PURCHASE_INVOICE_LINE : "gefactureerd op"
+    SUPPLIER_PAYMENT ||--o{ SUPPLIER_PAYMENT_ALLOCATION : "verdeeld over"
+    BOOKING_COST_INSTALLMENT ||--o{ SUPPLIER_PAYMENT_ALLOCATION : "betaald door"
+    PAYMENT_BATCH |o--o{ SUPPLIER_PAYMENT : "bevat"
+    BANK_TRANSACTION |o--o| SUPPLIER_PAYMENT : "bevestigt"
+```
+
+| Tabel | Wat | Relatie |
+|---|---|---|
+| `supplier` (uitbreiding) | IBAN, BIC, tenaamstelling, `listed` | |
+| `supplier_payment_rule` | Betaalschema van een leverancier | leverancier 1 — N regels |
+| `booking_cost` | **Inkooppost** | boeking 1 — N; regel of activiteit 1 — N (optioneel) |
+| `booking_cost_installment` | **Termijn** | inkooppost 1 — N |
+| `purchase_invoice` | Inkoopfactuur | leverancier 1 — N |
+| `purchase_invoice_line` | Factuurregel | factuur 1 — N; inkooppost 1 — N |
+| `supplier_payment` | Eén betaling: overboeking of directe aankoop | |
+| `supplier_payment_allocation` | Welk deel van een betaling bij welk termijn hoort | betaling N — M termijn |
+| `payment_batch` | Betaalrun | betaalrun 1 — N betalingen |
+| `bank_transaction` | Regel uit een geüpload bankafschrift | 0..1 betaling |
+| `supplier_bank_change` | Logboek en goedkeuring van IBAN-wijzigingen | leverancier 1 — N |
+
+Waarom betaling N — M termijn?
+
+| Situatie | Betalingen | Termijnen |
+|---|---|---|
+| Betaalrun: één overboeking voor drie boekingen | 1 | 3 |
+| Leverancier wil een termijn in twee keer | 2 | 1 |
+| 40 kaartjes in één keer, verdeeld over 12 boekingen | 1 | 12 |
+
+### 13.2 Schets van de migratie (V3)
+
+Alle tabellen krijgen `tenant_organization` en de auditvelden (`created_at`, `created_by`, `modified_at`,
+`modified_by`), zoals elke tenant-entity. Die zijn hieronder weggelaten.
+
+```sql
+ALTER TABLE supplier
+    ADD COLUMN iban                 VARCHAR(34),
+    ADD COLUMN bic                  VARCHAR(11),
+    ADD COLUMN account_holder_name  VARCHAR(140),
+    ADD COLUMN listed               BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE supplier_payment_rule (
+    supplier_payment_rule_id UUID PRIMARY KEY,
+    supplier_id   UUID         NOT NULL REFERENCES supplier ON DELETE CASCADE,
+    sequence      INT          NOT NULL,
+    percentage    NUMERIC(5,2),                      -- NULL = de rest (alleen laatste regel)
+    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH
+    offset_days   INT          NOT NULL DEFAULT 0,
+    UNIQUE (supplier_id, sequence)
+);
+
+CREATE TABLE booking_cost (                          -- inkooppost
+    booking_cost_id      UUID PRIMARY KEY,
+    booking_id           UUID REFERENCES booking,    -- NULL = algemene kosten
+    booking_line_id      UUID REFERENCES booking_line,
+    booking_activity_id  UUID REFERENCES booking_activity,
+    supplier_id          UUID REFERENCES supplier,
+    description          VARCHAR(255) NOT NULL,
+    purchase_method      VARCHAR(20)  NOT NULL,      -- ON_ACCOUNT | DIRECT | NONE
+    purchase_price       NUMERIC(12,2) NOT NULL,
+    price_status         VARCHAR(20)  NOT NULL,      -- ESTIMATED | CONFIRMED
+    supplier_reference   VARCHAR(100),
+    confirmed_at         TIMESTAMP,
+    confirmed_by         UUID,
+    CHECK (booking_line_id IS NULL OR booking_activity_id IS NULL),
+    CHECK ((booking_line_id IS NULL AND booking_activity_id IS NULL) OR booking_id IS NOT NULL),
+    CHECK (purchase_method <> 'ON_ACCOUNT' OR supplier_id IS NOT NULL)
+);
+
+CREATE TABLE booking_cost_installment (              -- termijn
+    booking_cost_installment_id UUID PRIMARY KEY,
+    booking_cost_id  UUID NOT NULL REFERENCES booking_cost ON DELETE CASCADE,
+    sequence         INT  NOT NULL,
+    kind             VARCHAR(20)   NOT NULL,         -- DEPOSIT | BALANCE | FULL | CANCELLATION_FEE | CREDIT
+    amount           NUMERIC(12,2) NOT NULL,         -- negatief bij CREDIT (tegoed)
+    due_date         DATE NOT NULL,
+    released_at      TIMESTAMP,                      -- vrijgegeven
+    released_by      UUID,
+    cancelled        BOOLEAN NOT NULL DEFAULT FALSE  -- vervallen
+    -- betaald / deels betaald volgt uit de allocaties, wordt niet opgeslagen
+);
+
+CREATE TABLE purchase_invoice (
+    purchase_invoice_id UUID PRIMARY KEY,
+    supplier_id      UUID NOT NULL REFERENCES supplier,
+    invoice_number   VARCHAR(50)   NOT NULL,
+    invoice_date     DATE          NOT NULL,
+    due_date         DATE,
+    total_amount     NUMERIC(12,2) NOT NULL,         -- negatief = creditnota
+    vat_amount       NUMERIC(12,2),
+    status           VARCHAR(20)   NOT NULL,         -- RECEIVED | READY | APPROVED | REJECTED
+    file             BYTEA,
+    file_name        VARCHAR(255),
+    approved_at      TIMESTAMP,
+    approved_by      UUID,
+    UNIQUE (tenant_organization, supplier_id, invoice_number)
+);
+
+CREATE TABLE purchase_invoice_line (
+    purchase_invoice_line_id UUID PRIMARY KEY,
+    purchase_invoice_id UUID NOT NULL REFERENCES purchase_invoice ON DELETE CASCADE,
+    booking_cost_id     UUID REFERENCES booking_cost,     -- NULL = nog niet gekoppeld
+    description         VARCHAR(255)  NOT NULL,
+    amount              NUMERIC(12,2) NOT NULL
+);
+
+CREATE TABLE payment_batch (                         -- betaalrun
+    payment_batch_id UUID PRIMARY KEY,
+    pay_until_date   DATE NOT NULL,
+    execution_date   DATE NOT NULL,
+    status           VARCHAR(20) NOT NULL,           -- DRAFT | APPROVED | FILE_CREATED | COMPLETED | CANCELLED
+    approved_at      TIMESTAMP,
+    approved_by      UUID,
+    pain001_file     BYTEA
+);
+
+CREATE TABLE supplier_payment (
+    supplier_payment_id UUID PRIMARY KEY,
+    supplier_id         UUID REFERENCES supplier,
+    payment_batch_id    UUID REFERENCES payment_batch,   -- NULL bij directe aankoop
+    payment_method      VARCHAR(20)   NOT NULL,          -- TRANSFER | CREDIT_CARD | IDEAL | PIN | CASH | ADVANCED
+    amount              NUMERIC(12,2) NOT NULL,
+    payment_date        DATE,
+    status              VARCHAR(20)   NOT NULL,          -- PREPARED | SENT | PAID | FAILED
+    end_to_end_id       VARCHAR(35) UNIQUE,              -- betaalkenmerk in pain.001 en camt.053
+    iban_snapshot       VARCHAR(34),
+    account_holder_snapshot VARCHAR(140),
+    remittance_info     VARCHAR(140),                    -- omschrijving overboeking
+    receipt_file        BYTEA,                           -- bon bij directe aankoop
+    receipt_file_name   VARCHAR(255)
+);
+
+CREATE TABLE supplier_payment_allocation (
+    supplier_payment_id         UUID NOT NULL REFERENCES supplier_payment ON DELETE CASCADE,
+    booking_cost_installment_id UUID NOT NULL REFERENCES booking_cost_installment,
+    amount                      NUMERIC(12,2) NOT NULL,
+    PRIMARY KEY (supplier_payment_id, booking_cost_installment_id)
+);
+
+CREATE TABLE bank_transaction (
+    bank_transaction_id UUID PRIMARY KEY,
+    booking_date        DATE NOT NULL,
+    amount              NUMERIC(12,2) NOT NULL,      -- negatief = afschrijving
+    counterparty_iban   VARCHAR(34),
+    counterparty_name   VARCHAR(140),
+    description         VARCHAR(500),
+    end_to_end_id       VARCHAR(35),
+    bank_reference      VARCHAR(100) NOT NULL,       -- uniek kenmerk van de bank: voorkomt dubbel importeren
+    supplier_payment_id UUID REFERENCES supplier_payment,
+    ignored             BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (tenant_organization, bank_reference)
+);
+```
+
+Opmerkingen:
+
+- Facturen en bonnen staan **niet** in de bestaande tabel `document`: die vereist een `booking_id`, en een
+  verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.
+- Bedragen zijn `NUMERIC(12,2)` in euro's. Vreemde valuta zit er niet in (§17, vraag 3).
+- *Betaald* wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status `PAID`. Zo kan het nooit
+  uit de pas lopen.
+- `booking_cost.booking_id` mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit
+  §6.2). Die tellen niet mee in de marge van een boeking.
+
+---
+
+## 14. API (schets)
+
+Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde authority en zijn tenant-gefilterd.
+
+| Methode en pad | Authority | Doel |
+|---|---|---|
+| `GET /api/booking-costs?bookingId=` | `PURCHASE_READ` | Inkoopposten van een boeking |
+| `POST /api/booking-costs` | `PURCHASE_CREATE` | Inkooppost aanmaken (ook direct gekocht, met bon) |
+| `PUT /api/booking-costs/{id}` | `PURCHASE_UPDATE` | Wijzigen, inkoopprijs aanpassen |
+| `PUT /api/booking-costs/{id}/confirm` | `PURCHASE_UPDATE` | Bevestigen: maakt de termijnen |
+| `PUT /api/booking-cost-installments/{id}/release` | `PURCHASE_UPDATE` | Termijn handmatig vrijgeven |
+| `GET /api/bookings/{id}/purchase-summary` | `PURCHASE_READ` | Controle-overzicht per boeking (§12.1) |
+| `GET/POST/PUT /api/purchase-invoices` | `PURCHASE_INVOICE_*` | Inkoopfacturen |
+| `PUT /api/purchase-invoices/{id}/approve` | `PURCHASE_INVOICE_APPROVE` | Goedkeuren en termijnen vrijgeven |
+| `GET /api/purchase-invoices/{id}/match-suggestions` | `PURCHASE_INVOICE_UPDATE` | Voorstellen voor koppelen |
+| `POST /api/payment-batches` | `SUPPLIER_PAYMENT_CREATE` | Betaalrun maken |
+| `PUT /api/payment-batches/{id}/approve` | `SUPPLIER_PAYMENT_APPROVE` | Goedkeuren |
+| `GET /api/payment-batches/{id}/pain001` | `SUPPLIER_PAYMENT_CREATE` | Betaalbestand downloaden |
+| `POST /api/bank-statements` | `SUPPLIER_PAYMENT_CREATE` | camt.053 uploaden en afletteren |
+| `GET /api/suppliers/{id}/balance` | `SUPPLIER_PAYMENT_READ` | Overzicht per leverancier (§12.2) |
+| `GET /api/reports/purchase?from=&until=` | `PURCHASE_READ` | Periodeoverzicht en CSV-export (§12.3) |
+| `PUT /api/suppliers/{id}/bank` | `SUPPLIER_BANK_UPDATE` | IBAN wijzigen (wacht op goedkeuring) |
+
+---
+
+## 15. Schermen (medewerkersapp)
+
+| Scherm | Wat je er doet |
+|---|---|
+| Boeking → tab **Inkoop** | Inkoopposten per regel en activiteit, termijnen, de drie stoplichten en de marge |
+| **Leverancier** (uitbreiding) | Bankgegevens, betaalschema, openstaand saldo |
+| **Inkoopfacturen** | Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen |
+| **Betaalruns** | Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden |
+| **Nog te koppelen** | Bankregels zonder bekend betaalkenmerk |
+| **Rapportage inkoop** | Per leverancier en per periode, met CSV-export |
+
+---
+
+## 16. Fasering
+
+Elke fase is op zichzelf bruikbaar.
+
+| Fase | Inhoud | Wat je er dan aan hebt |
+|---|---|---|
+| **1. Inkoop vastleggen** | Inkoopposten (drie inkoopwijzen, losse leveranciers), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking | Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden |
+| **2. Facturen en betaalrun** | Inkoopfacturen en verzamelfacturen koppelen, goedkeuren, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring | Je betaalt leveranciers in één keer per week, gecontroleerd |
+| **3. Afletteren** | camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, CSV voor de accountant | Je hoeft niets meer handmatig af te vinken en kunt alles verantwoorden |
+| **4. Optioneel** | Bankkoppeling via een API (bijvoorbeeld Ponto of bunq), export naar een boekhoudpakket, declaraties voor voorgeschoten bedragen | Minder downloaden en uploaden |
+
+```mermaid
+flowchart LR
+    F1["Fase 1: inkoop vastleggen"] --> F2["Fase 2: facturen en betaalrun"] --> F3["Fase 3: afletteren en rapportage"] --> F4["Fase 4: bank-API, boekhoudpakket"]
+```
+
+---
+
+## 17. Nog te beslissen
+
+| # | Vraag | Voorstel |
+|---|---|---|
+| 1 | Welke bank(en) gebruikt de organisatie? | Bepaalt de pain.001-versie die we maken. Voorstel: de versie die NL-banken nu aannemen (pain.001.001.09), met gestructureerd adres uit `supplier_address`. |
+| 2 | Welk boekhoudpakket gebruikt de accountant? | Fase 3: CSV. Een directe koppeling pas als daar behoefte aan is. |
+| 3 | Alleen euro? | Ja. Kroatië gebruikt de euro sinds 2023. |
+| 4 | Standaardschema als een leverancier geen schema heeft? | Instelling per organisatie; standaard 100% op de aankomstdatum. |
+| 5 | Tolerantie bij verschil tussen factuur en afspraak? | Instelling per organisatie; standaard € 1. |
+| 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | Ja, maar de betaalrun toont dan een waarschuwing per post. Geen harde blokkade. |
+| 7 | Vier ogen verplicht? | Instelling per organisatie, standaard aan. Bij één medewerker uit te zetten. |
+| 8 | Btw per factuurregel vastleggen? | Alleen het btw-totaal per factuur; de precieze margeberekening afstemmen met de accountant. |
+| 9 | Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen? | Per stuk (aantal kaartjes per boeking). |
+| 10 | Mag een medewerker met `PURCHASE_UPDATE` een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht? | Met `PURCHASE_UPDATE`, maar de betaalrun moet toch nog door een tweede persoon. |
+
+---
+
+## 18. Buiten scope
+
+| Onderwerp | Waarom niet nu |
+|---|---|
+| Volledige boekhouding (grootboek, journaalposten, btw-aangifte) | Dat doet het boekhoudpakket van de accountant |
+| Facturen automatisch lezen (OCR) | Eerst handmatig; later eventueel via het boekhoudpakket |
+| Declaraties van medewerkers | Kleine, aparte stroom; fase 4 |
+| Kasboek | Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten |
+| Uitbetalen via Mollie | Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet |
+| Verkoopfacturen aan boekers | Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is |

@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1d2b36; --muted: #5b6b77; --line: #b9c6cf; --head-bg: #0e8f8a; --head-text: #ffffff;
+    --row-alt: #eef5f5; --row-first: #f6f9fa; --code-bg: #eef2f4; --accent: #0e8f8a; --callout: #fff7e0; --callout-line: #e0a100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12181d; --text: #e3e9ed; --muted: #9fb0bb; --line: #3a4a55; --head-bg: #0b6f6b; --head-text: #ffffff;
+      --row-alt: #1f2b33; --row-first: #182129; --code-bg: #24313a; --accent: #4cc3bd; --callout: #2a2414; --callout-line: #e0a100;
+    }
+  }
+  body { background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    max-width: 1100px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 2rem; margin: .2em 0 .4em; }
+  h2 { font-size: 1.45rem; margin: 2.2em 0 .6em; padding-bottom: .25em; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 1.15rem; margin: 1.8em 0 .5em; }
+  a { color: var(--accent); }
+  code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; font-size: .88em; }
+  .tablewrap { overflow-x: auto; margin: 1em 0 1.4em; }
+  table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+  th, td { border: 1px solid var(--line); padding: .55em .75em; text-align: left; vertical-align: top; }
+  thead th { background: var(--head-bg); color: var(--head-text); font-weight: 700; border-color: var(--head-bg);
+    position: sticky; top: 0; }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  tbody th[scope="row"] { font-weight: 600; background: var(--row-first); white-space: nowrap; }
+  tbody tr:nth-child(even) th[scope="row"] { background: var(--row-alt); }
+  tbody tr:hover td, tbody tr:hover th { background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+  .callout { background: var(--callout); border-left: 5px solid var(--callout-line); padding: .8em 1em; border-radius: 4px; margin: 1em 0; }
+  .toc { border: 1px solid var(--line); border-radius: 8px; padding: .8em 1.2em; margin: 1.2em 0 0; }
+  .toc ul { margin: .4em 0 0; padding-left: 0; list-style: none; columns: 2; }
+  figure.diagram { margin: 1.2em 0; padding: 1em; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: #fff; }
+  figure.diagram pre.mermaid { margin: 0; text-align: center; }
+  pre.sketch { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1em; overflow-x: auto; font-size: .85rem; line-height: 1.45; }
+  li { margin: .15em 0; }
+  img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  @media (max-width: 700px) { .toc ul { columns: 1; } tbody th[scope="row"] { white-space: normal; } }
+  @media print { thead th { position: static; } body { max-width: none; } }
+</style>
+</head>
+<body>
+<h1>Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers</h1>
+<p>Status: <strong>voorstel, nog niet gebouwd</strong> (02-12-2026). Nog te beslissen punten staan in §17.</p>
+<p>Samengevat:</p>
+<ul><li>Het reisdossier weet nu wat de <strong>boeker</strong> betaalt (verkoopprijs, Mollie). Dit voorstel voegt de andere kant toe: wat <strong>wij aan leveranciers</strong> betalen, en of dat al gebeurd is.</li><li>Alles wat we inkopen wordt een <strong>inkooppost</strong>: een overnachting bij een villa, een boottocht, museumkaartjes, de toeristenbelasting. Het maakt niet uit of het een accommodatie of een activiteit is.</li><li>Er zijn <strong>drie manieren van inkopen</strong>: <em>op rekening</em> (leverancier stuurt een factuur), <em>direct gekocht</em> (zelf betaald met bijvoorbeeld de creditcard, er komt geen factuur) en <em>geen inkoop</em> (het kost ons niets).</li><li>Bij <em>op rekening</em> betalen we volgens het <strong>betaalschema</strong> van de leverancier in <strong>termijnen</strong> (voorschot en restant).</li><li>Facturen, ook <strong>verzamelfacturen</strong> met regels voor veel boekingen, worden regel voor regel aan inkoopposten gekoppeld en gecontroleerd tegen wat we hebben afgesproken.</li><li>Eén keer per week (of wanneer je wilt) maak je een <strong>betaalrun</strong>: alles wat betaald moet worden, opgeteld tot <strong>één overboeking per leverancier</strong>. Het systeem maakt daar een bestand van dat je in je bankomgeving uploadt; daar teken je zoals je gewend bent. Het reisdossier kan zelf nooit geld overmaken.</li><li>Het <strong>bankafschrift</strong> bevestigt dat er echt betaald is.</li><li>Per boeking zie je in één overzicht: <strong>verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge</strong> (§12).</li></ul>
+<p>Verwante documenten: <a href="mollie.html">mollie.md</a>, <a href="database-model.html">database-model.md</a>, <a href="domain.html">domain.md</a>, <a href="security.html">security.md</a>.</p>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-1-het-hele-plaatje">1. Het hele plaatje</a></li><li><a href="#h-2-woordenlijst-zonder-boekhoudtaal">2. Woordenlijst (zonder boekhoudtaal)</a></li><li><a href="#h-3-drie-manieren-van-inkopen">3. Drie manieren van inkopen</a></li><li><a href="#h-4-de-inkooppost">4. De inkooppost</a></li><li><a href="#h-5-betaalschema-en-termijnen">5. Betaalschema en termijnen</a></li><li><a href="#h-6-inkoopfacturen-en-verzamelfacturen">6. Inkoopfacturen en verzamelfacturen</a></li><li><a href="#h-7-de-betaalrun">7. De betaalrun</a></li><li><a href="#h-8-direct-gekocht">8. Direct gekocht</a></li><li><a href="#h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</a></li><li><a href="#h-10-wijzigingen-en-annuleringen">10. Wijzigingen en annuleringen</a></li><li><a href="#h-11-rechten-en-beveiliging">11. Rechten en beveiliging</a></li><li><a href="#h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</a></li><li><a href="#h-13-datamodel">13. Datamodel</a></li><li><a href="#h-14-api-schets">14. API (schets)</a></li><li><a href="#h-15-schermen-medewerkersapp">15. Schermen (medewerkersapp)</a></li><li><a href="#h-16-fasering">16. Fasering</a></li><li><a href="#h-17-nog-te-beslissen">17. Nog te beslissen</a></li><li><a href="#h-18-buiten-scope">18. Buiten scope</a></li></ul></nav>
+<h2 id="h-1-het-hele-plaatje">1. Het hele plaatje</h2>
+<p>Er lopen twee geldstromen door een boeking. De linkerkant bestaat al, de rechterkant is nieuw.</p>
+<figure class="diagram"><pre class="mermaid">
+flowchart LR
+    B[&quot;Boeker&quot;] --&gt;|&quot;betaalt totaalbedrag via Mollie&quot;| W[&quot;Onze organisatie&quot;]
+    W --&gt;|&quot;betaalt per inkooppost&quot;| L1[&quot;Villa / hotel&quot;]
+    W --&gt;|&quot;betaalt per inkooppost&quot;| L2[&quot;Touraanbieder&quot;]
+    W --&gt;|&quot;koopt zelf, creditcard&quot;| L3[&quot;Kaartjes-webshop&quot;]
+
+    subgraph bestaat[&quot;Bestaat al&quot;]
+        B
+    end
+    subgraph nieuw[&quot;Nieuw in dit voorstel&quot;]
+        L1
+        L2
+        L3
+    end
+</pre></figure>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Verkoopkant (bestaat)</th><th>Inkoopkant (nieuw)</th></tr></thead><tbody>
+<tr><th scope="row">Met wie</th><td>De boeker</td><td>Leveranciers</td></tr>
+<tr><th scope="row">Bedrag</th><td>Verkoopprijs per regel en activiteit; de boeker ziet alleen het totaal</td><td>Inkoopprijs per inkooppost</td></tr>
+<tr><th scope="row">Op welk niveau "betaald"</th><td>De boeking als geheel</td><td>Per inkooppost; de boeking is klaar als alle posten klaar zijn</td></tr>
+<tr><th scope="row">Hoe betaald</th><td>Boeker via Mollie</td><td>Overboeking via betaalrun, of direct (creditcard, pin, contant)</td></tr>
+<tr><th scope="row">Bewijs</th><td>Mollie-status (webhook)</td><td>Bankafschrift, of de bon bij een directe aankoop</td></tr>
+<tr><th scope="row">Wie ziet het</th><td>Medewerker en boeker</td><td><strong>Alleen medewerkers</strong> met het juiste recht</td></tr>
+</tbody></table></div>
+<h2 id="h-2-woordenlijst-zonder-boekhoudtaal">2. Woordenlijst (zonder boekhoudtaal)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Woord</th><th>Betekenis</th><th>Voorbeeld</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Verkoopprijs</strong></th><td>Wat de boeker ons betaalt. Bestaat al: <code>price</code> op de boekingsregel, <code>total_price</code> op de boekingsactiviteit.</td><td>Villa € 1.400</td></tr>
+<tr><th scope="row"><strong>Inkoopprijs</strong></th><td>Wat wij de leverancier betalen.</td><td>Villa € 1.000</td></tr>
+<tr><th scope="row"><strong>Marge</strong></th><td>Verkoopprijs min inkoopprijs: wat wij eraan overhouden.</td><td>€ 400</td></tr>
+<tr><th scope="row"><strong>Inkooppost</strong></th><td>Eén ding dat we inkopen voor een boeking, met een inkoopprijs.</td><td>"Villa Maslina, 15–22 juni"</td></tr>
+<tr><th scope="row"><strong>Inkoopwijze</strong></th><td>Hoe we iets inkopen: op rekening, direct gekocht of geen inkoop.</td><td>Op rekening</td></tr>
+<tr><th scope="row"><strong>Betaalschema</strong></th><td>De afspraak met een leverancier over <em>wanneer</em> we betalen.</td><td>30% na bevestiging, rest 30 dagen vóór aankomst</td></tr>
+<tr><th scope="row"><strong>Termijn</strong></th><td>Eén concreet bedrag met een vervaldatum, gemaakt uit het betaalschema.</td><td>€ 300 uiterlijk 15 maart</td></tr>
+<tr><th scope="row"><strong>Inkoopfactuur</strong></th><td>Een factuur die wíj ontvangen van een leverancier.</td><td>Factuur 2027-118 van Villa Maslina</td></tr>
+<tr><th scope="row"><strong>Verzamelfactuur</strong></th><td>Eén factuur met regels voor meerdere boekingen.</td><td>Maandfactuur juni van Plavi Tours</td></tr>
+<tr><th scope="row"><strong>Creditnota</strong></th><td>Een "min-factuur": de leverancier geeft geld terug of verrekent het.</td><td>Annulering boottocht −€ 240</td></tr>
+<tr><th scope="row"><strong>Vrijgeven</strong></th><td>Een termijn goedkeuren voor betaling.</td><td>"Ja, dit voorschot mag mee in de betaalrun"</td></tr>
+<tr><th scope="row"><strong>Betaalrun</strong></th><td>Eén keer alles betalen wat vervalt, gebundeld per leverancier.</td><td>Betaalrun van maandag 14 juni</td></tr>
+<tr><th scope="row"><strong>Betaalbestand (pain.001)</strong></th><td>Standaardbestand met overboekingen dat elke Europese bank begrijpt. Je uploadt het in je bankomgeving.</td><td><code>betaalrun-2027-06-14.xml</code></td></tr>
+<tr><th scope="row"><strong>Bankafschrift (camt.053)</strong></th><td>Standaardbestand met de bij- en afschrijvingen op je rekening, te downloaden uit je bankomgeving.</td><td><code>afschrift-juni.xml</code></td></tr>
+<tr><th scope="row"><strong>Afletteren</strong></th><td>Een afschrijving op het bankafschrift koppelen aan onze betaling: "deze € 2.150 is die betaalrun naar Villa Maslina".</td><td></td></tr>
+<tr><th scope="row"><strong>Vier-ogenprincipe</strong></th><td>Iemand anders dan degene die iets klaarzet moet het goedkeuren.</td><td>Anna maakt de betaalrun, Bram keurt hem goed</td></tr>
+</tbody></table></div>
+<h2 id="h-3-drie-manieren-van-inkopen">3. Drie manieren van inkopen</h2>
+<p>Elke inkooppost heeft een inkoopwijze. Die bepaalt wat er daarna gebeurt.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Inkoopwijze</th><th>Wanneer</th><th>Factuur?</th><th>Wanneer betalen we</th><th>Hoe</th><th>Voorbeeld</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Op rekening</strong></th><td>Er is een afspraak met de leverancier</td><td>Ja</td><td>Later, volgens het betaalschema, via de betaalrun</td><td>Overboeking</td><td>Villa, hotel, lokale touraanbieder</td></tr>
+<tr><th scope="row"><strong>Direct gekocht</strong></th><td>We kopen het zelf en betalen meteen</td><td>Nee, hooguit een bon of orderbevestiging</td><td>Meteen bij aankoop</td><td>Creditcard, iDEAL, pin, contant, of voorgeschoten door een medewerker</td><td>Museumkaartjes online, parkeerkaart ter plaatse</td></tr>
+<tr><th scope="row"><strong>Geen inkoop</strong></th><td>Het kost ons niets</td><td>Nee</td><td>Niet</td><td>Niet</td><td>Gratis wandeling, of iets dat de gast zelf ter plaatse betaalt</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    S[&quot;Nieuw onderdeel in de boeking&quot;] --&gt; Q1{&quot;Kost het ons geld?&quot;}
+    Q1 --&gt;|&quot;Nee&quot;| G[&quot;Geen inkoop: klaar&quot;]
+    Q1 --&gt;|&quot;Ja&quot;| Q2{&quot;Stuurt de leverancier een factuur?&quot;}
+    Q2 --&gt;|&quot;Ja&quot;| R[&quot;Op rekening: termijnen volgens betaalschema, factuur, betaalrun&quot;]
+    Q2 --&gt;|&quot;Nee, we betalen meteen&quot;| D[&quot;Direct gekocht: bedrag + bon vastleggen, meteen betaald&quot;]
+</pre></figure>
+<div class="callout"><strong>In gewone woorden:</strong> bij <em>op rekening</em> plan je een betaling en controleer je later de factuur. Bij *direct<br>gekocht* is het geld al weg en leg je alleen vast wát je hebt betaald, met de bon erbij.</div>
+<h2 id="h-4-de-inkooppost">4. De inkooppost</h2>
+<h3 id="h-4-1-wat-het-is">4.1 Wat het is</h3>
+<p>Een inkooppost is één ding dat we inkopen. Hij hangt aan een boeking en eventueel aan een boekingsregel (accommodatie) of een boekingsactiviteit.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Hangt aan</th><th>Wanneer</th><th>Voorbeeld</th></tr></thead><tbody>
+<tr><th scope="row">Een <strong>boekingsregel</strong></th><td>Inkoop voor een accommodatie</td><td>Villa Maslina 15–22 juni</td></tr>
+<tr><th scope="row">Een <strong>boekingsactiviteit</strong></th><td>Inkoop voor een activiteit</td><td>Boottocht 17 juni</td></tr>
+<tr><th scope="row">Alleen de <strong>boeking</strong></th><td>Kosten voor de hele boeking</td><td>Groepstransfer van het vliegveld</td></tr>
+<tr><th scope="row"><strong>Niets</strong> (algemene kosten)</th><td>Een regel op een verzamelfactuur die bij geen boeking hoort</td><td>Administratiekosten € 15 op de maandfactuur</td></tr>
+</tbody></table></div>
+<p>Eén regel of activiteit mag <strong>meerdere</strong> inkoopposten hebben: bijvoorbeeld de villa zelf bij de verhuurder én de toeristenbelasting die we apart betalen. De verkoopprijs blijft één bedrag op de regel.</p>
+<h3 id="h-4-2-waarom-een-aparte-tabel-en-geen-extra-kolommen-op-de-boekingsregel">4.2 Waarom een aparte tabel en geen extra kolommen op de boekingsregel</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Reden</th><th>Uitleg</th></tr></thead><tbody>
+<tr><th scope="row">Eén aanpak voor alles</th><td>Accommodaties, activiteiten, transfers en algemene kosten werken hetzelfde. "Is alles betaald?" is één vraag.</td></tr>
+<tr><th scope="row">Meerdere posten per onderdeel</th><td>Kamer plus toeristenbelasting, of kaartjes van twee verkopers.</td></tr>
+<tr><th scope="row"><strong>Beveiliging</strong></th><td>Inkoopprijzen staan niet in de tabellen waar het boekerportaal uit leest. Ze kunnen dus ook niet per ongeluk bij de boeker terechtkomen.</td></tr>
+<tr><th scope="row">Verkoopkant blijft ongewijzigd</th><td><code>price</code>, <code>total_price</code> en de berekende <code>totalSum</code> van de boeking blijven zoals ze zijn.</td></tr>
+</tbody></table></div>
+<h3 id="h-4-3-wat-je-per-inkooppost-vastlegt">4.3 Wat je per inkooppost vastlegt</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Veld</th><th>Uitleg</th><th>Verplicht</th></tr></thead><tbody>
+<tr><th scope="row">Omschrijving</th><td>Wat het is</td><td>Ja</td></tr>
+<tr><th scope="row">Inkoopwijze</th><td>Op rekening / direct gekocht / geen inkoop</td><td>Ja</td></tr>
+<tr><th scope="row">Leverancier</th><td>Wie we betalen. Mag een <em>losse</em> leverancier zijn (zie §4.4).</td><td>Ja bij op rekening; optioneel bij direct gekocht</td></tr>
+<tr><th scope="row">Inkoopprijs</th><td>Wat we betalen</td><td>Ja (bij geen inkoop: € 0)</td></tr>
+<tr><th scope="row">Prijsstatus</th><td><strong>Geschat</strong> (uit prijslijst of offerte) of <strong>Bevestigd</strong> (de leverancier heeft het bevestigd)</td><td>Ja</td></tr>
+<tr><th scope="row">Referentie leverancier</th><td>Het reserveringsnummer bij de leverancier. Staat later op de factuur en is de sleutel om te matchen.</td><td>Nee, maar sterk aangeraden</td></tr>
+<tr><th scope="row">Bevestigd op / door</th><td>Wanneer en door wie de bevestiging is vastgelegd</td><td>Bij bevestigen</td></tr>
+</tbody></table></div>
+<h3 id="h-4-4-losse-leveranciers">4.4 Losse leveranciers</h3>
+<p>Voor een webshop of kassa waar je één keer iets koopt, wil je geen volwaardige leverancier in de lijst. Hier volgen we hetzelfde patroon als bij losse accommodaties en activiteiten (V30): een leverancier met <code>listed = false</code>, alleen aangemaakt vanuit een inkooppost, met het label "los". Je kunt hem later alsnog in de lijst opnemen. Zo zie je toch hoeveel je in totaal bij die partij hebt uitgegeven.</p>
+<h2 id="h-5-betaalschema-en-termijnen">5. Betaalschema en termijnen</h2>
+<h3 id="h-5-1-het-betaalschema-hoort-bij-de-leverancier">5.1 Het betaalschema hoort bij de leverancier</h3>
+<p>Elke leverancier heeft eigen voorwaarden. Die leg je één keer vast bij de leverancier, als een lijstje regels.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Leverancier</th><th>Regel 1</th><th>Regel 2</th></tr></thead><tbody>
+<tr><th scope="row">Villa Maslina</th><td>30% — 14 dagen na bevestiging</td><td>Rest — 30 dagen vóór aankomst</td></tr>
+<tr><th scope="row">Hotel Aurora</th><td>50% — bij bevestiging</td><td>Rest — 60 dagen vóór aankomst</td></tr>
+<tr><th scope="row">Plavi Tours</th><td>100% — einde van de maand van de activiteit</td><td></td></tr>
+</tbody></table></div>
+<p>Elke regel bestaat uit:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Onderdeel</th><th>Mogelijke waarden</th></tr></thead><tbody>
+<tr><th scope="row">Hoeveel</th><td>Een percentage, of "de rest" (alleen de laatste regel)</td></tr>
+<tr><th scope="row">Vanaf welke datum (anker)</th><td>Bevestigingsdatum · aankomstdatum · vertrekdatum · einde van de maand van aankomst</td></tr>
+<tr><th scope="row">Hoeveel dagen ervoor of erna</th><td>Bijvoorbeeld +14 of −30</td></tr>
+</tbody></table></div>
+<p>Voor een activiteit zijn aankomst en vertrek allebei de activiteitsdatum. Voor een inkooppost op de hele boeking is het de eerste dag van de reis.</p>
+<h3 id="h-5-2-bij-bevestiging-worden-het-termijnen">5.2 Bij bevestiging worden het termijnen</h3>
+<p>Zodra je een inkooppost op <em>bevestigd</em> zet, maakt het systeem uit het schema de termijnen: echte bedragen met echte vervaldatums.</p>
+<p><strong>Voorbeeld:</strong> villa € 1.000, bevestigd op 1 maart, aankomst 15 juni.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Termijn</th><th>Soort</th><th>Bedrag</th><th>Vervalt</th><th>Status</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>Voorschot</td><td>€ 300</td><td>15 maart</td><td>Open</td></tr>
+<tr><th scope="row">2</th><td>Restant</td><td>€ 700</td><td>16 mei</td><td>Open</td></tr>
+</tbody></table></div>
+<p>Vaste spelregels:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel</th><th>Waarom</th></tr></thead><tbody>
+<tr><th scope="row">Het laatste termijn is altijd <strong>de rest</strong>: inkoopprijs min de eerdere termijnen</th><td>Het totaal klopt altijd, ook bij afronding (33,33% van € 100)</td></tr>
+<tr><th scope="row">Ligt een vervaldatum in het verleden, dan <strong>vervalt hij vandaag</strong></th><td>Late boekingen</td></tr>
+<tr><th scope="row">Vallen daardoor termijnen op dezelfde dag, dan worden ze <strong>samengevoegd</strong></th><td>Bij een late boeking is het gewoon 100% nu</td></tr>
+<tr><th scope="row">Heeft de leverancier geen schema, dan geldt het <strong>standaardschema van de organisatie</strong></th><td>Zie §17, vraag 4</td></tr>
+<tr><th scope="row">Bij <em>direct gekocht</em> is er altijd één termijn van 100%, meteen betaald</th><td>Zie §8</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Inkooppost op bevestigd gezet&quot;] --&gt; B{&quot;Inkoopwijze?&quot;}
+    B --&gt;|&quot;Geen inkoop&quot;| Z[&quot;Geen termijnen: afgehandeld&quot;]
+    B --&gt;|&quot;Direct gekocht&quot;| C[&quot;Eén termijn 100%, meteen betaald, zie paragraaf 8&quot;]
+    B --&gt;|&quot;Op rekening&quot;| D{&quot;Heeft de leverancier een betaalschema?&quot;}
+    D --&gt;|&quot;Ja&quot;| E[&quot;Gebruik schema leverancier&quot;]
+    D --&gt;|&quot;Nee&quot;| F[&quot;Gebruik standaardschema organisatie&quot;]
+    E --&gt; G[&quot;Bereken per regel bedrag en vervaldatum&quot;]
+    F --&gt; G
+    G --&gt; H[&quot;Laatste termijn = inkoopprijs min de rest&quot;]
+    H --&gt; I{&quot;Vervaldatum in het verleden?&quot;}
+    I --&gt;|&quot;Ja&quot;| J[&quot;Vervaldatum = vandaag, gelijke dagen samenvoegen&quot;]
+    I --&gt;|&quot;Nee&quot;| K[&quot;Termijnen opslaan, status Open&quot;]
+    J --&gt; K
+</pre></figure>
+<h3 id="h-5-3-een-termijn-is-een-verwachting">5.3 Een termijn is een verwachting</h3>
+<div class="callout"><strong>In gewone woorden:</strong> een termijn zegt "dit moeten we op die datum aan die leverancier betalen". Het is nog<br>geen betaling. Pas als het bankafschrift laat zien dat het geld weg is, is het termijn <strong>betaald</strong>.</div>
+<figure class="diagram"><pre class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Open: bevestigd
+    Open --&gt; Vrijgegeven: factuur goedgekeurd of handmatig vrijgegeven
+    Vrijgegeven --&gt; InBetaalrun: opgenomen in betaalrun
+    InBetaalrun --&gt; Betaald: bankafschrift bevestigt
+    InBetaalrun --&gt; Vrijgegeven: betaling mislukt of run geannuleerd
+    Open --&gt; Vervallen: annulering
+    Vrijgegeven --&gt; Vervallen: annulering
+    Betaald --&gt; [*]
+    Vervallen --&gt; [*]
+</pre></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Status</th><th>Betekenis</th></tr></thead><tbody>
+<tr><th scope="row">Open</th><td>Gepland, nog niet goedgekeurd om te betalen</td></tr>
+<tr><th scope="row">Vrijgegeven</th><td>Mag betaald worden zodra hij vervalt</td></tr>
+<tr><th scope="row">In betaalrun</th><td>Zit in een betaalrun die naar de bank is</td></tr>
+<tr><th scope="row">Betaald</th><td>Het bankafschrift (of de bon) bevestigt het</td></tr>
+<tr><th scope="row">Vervallen</th><td>Hoeft niet meer betaald te worden (bijvoorbeeld door annulering)</td></tr>
+</tbody></table></div>
+<p>Een termijn kan ook <strong>deels betaald</strong> zijn, bijvoorbeeld als een leverancier om twee kleinere betalingen vraagt. Het scherm toont dan "€ 150 van € 300 betaald".</p>
+<h2 id="h-6-inkoopfacturen-en-verzamelfacturen">6. Inkoopfacturen en verzamelfacturen</h2>
+<h3 id="h-6-1-de-factuur-is-de-controle">6.1 De factuur is de controle</h3>
+<p>De factuur bepaalt niet wát we moeten betalen; dat staat al in de termijnen. De factuur is de <strong>controle</strong>: vraagt de leverancier wat we hebben afgesproken?</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Wat je vastlegt</th><th>Uitleg</th></tr></thead><tbody>
+<tr><th scope="row">Leverancier</th><td>Van wie de factuur komt</td></tr>
+<tr><th scope="row">Factuurnummer</th><td>Uniek per leverancier: dezelfde factuur twee keer invoeren kan niet</td></tr>
+<tr><th scope="row">Factuurdatum, vervaldatum</th><td>Zoals op de factuur</td></tr>
+<tr><th scope="row">Totaalbedrag, btw-bedrag</th><td>Zoals op de factuur</td></tr>
+<tr><th scope="row">Het pdf-bestand</th><td>De factuur zelf, als bewijs</td></tr>
+<tr><th scope="row">Factuurregels</th><td>Per regel: omschrijving, bedrag en de <strong>inkooppost</strong> waar hij bij hoort</td></tr>
+</tbody></table></div>
+<p>Een creditnota is een factuur met een negatief bedrag.</p>
+<h3 id="h-6-2-een-verzamelfactuur-koppelen">6.2 Een verzamelfactuur koppelen</h3>
+<p>Een verzamelfactuur heeft regels voor veel boekingen. Je koppelt elke regel aan een inkooppost. Het systeem helpt door te zoeken op de <strong>referentie van de leverancier</strong>, daarna op naam van de gast en datum.</p>
+<p><strong>Voorbeeld:</strong> maandfactuur juni van Plavi Tours, € 1.015.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Factuurregel</th><th>Bedrag</th><th>Gekoppeld aan</th><th>Afgesproken</th><th>Verschil</th></tr></thead><tbody>
+<tr><th scope="row">Boottocht Jansen 17-06, ref. PT-4410</th><td>€ 240</td><td>Boeking 2027-041, boottocht</td><td>€ 240</td><td>—</td></tr>
+<tr><th scope="row">Boottocht De Vries 19-06, ref. PT-4432</th><td>€ 480</td><td>Boeking 2027-047, boottocht</td><td>€ 480</td><td>—</td></tr>
+<tr><th scope="row">Jeeptour Bakker 24-06, ref. PT-4470</th><td>€ 280</td><td>Boeking 2027-052, jeeptour</td><td>€ 260</td><td><strong>+€ 20</strong></td></tr>
+<tr><th scope="row">Administratiekosten</th><td>€ 15</td><td>Algemene kosten (geen boeking)</td><td>—</td><td>—</td></tr>
+<tr><th scope="row"><strong>Totaal</strong></th><td><strong>€ 1.015</strong></td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>Een verschil (zoals de +€ 20) moet een medewerker beoordelen voordat de factuur goedgekeurd kan worden:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Keuze</th><th>Wat er gebeurt</th></tr></thead><tbody>
+<tr><th scope="row">Inkoopprijs aanpassen</th><td>De inkoopprijs wordt € 280; het open restant-termijn groeit mee. De marge daalt.</td></tr>
+<tr><th scope="row">Factuur afkeuren</th><td>De factuur gaat terug naar de leverancier; er wordt niets vrijgegeven.</td></tr>
+</tbody></table></div>
+<p>Verschillen binnen een <strong>tolerantie</strong> (bijvoorbeeld tot € 1, instelbaar, zie §17) worden automatisch geaccepteerd.</p>
+<h3 id="h-6-3-van-factuur-tot-vrijgave">6.3 Van factuur tot vrijgave</h3>
+<figure class="diagram"><pre class="mermaid">
+sequenceDiagram
+    actor M as Medewerker
+    participant S as Reisdossier
+    actor G as Tweede medewerker
+
+    M-&gt;&gt;S: Factuur invoeren, pdf uploaden
+    S-&gt;&gt;S: Controle: factuurnummer niet eerder ingevoerd bij deze leverancier
+    M-&gt;&gt;S: Regels koppelen aan inkoopposten
+    S--&gt;&gt;M: Voorstellen op referentie, naam en datum
+    S-&gt;&gt;S: Per regel vergelijken met afgesproken bedrag
+    alt Verschil boven tolerantie
+        S--&gt;&gt;M: Afwijking tonen
+        M-&gt;&gt;S: Inkoopprijs aanpassen of factuur afkeuren
+    end
+    M-&gt;&gt;S: Klaar voor goedkeuring
+    G-&gt;&gt;S: Factuur goedkeuren
+    S-&gt;&gt;S: Open termijnen van de gekoppelde inkoopposten vrijgeven tot het gefactureerde bedrag
+    S--&gt;&gt;G: Termijnen staan klaar voor de betaalrun
+</pre></figure>
+<div class="callout"><strong>Hoe vrijgeven werkt:</strong> keurt iemand de factuur goed, dan geeft het systeem per gekoppelde inkooppost de oudste<br>open termijnen vrij, tot het bedrag op de factuur. Een voorschotfactuur van € 300 geeft dus het voorschot vrij, de<br>eindfactuur van € 700 het restant.</div>
+<h3 id="h-6-4-voorschot-zonder-factuur">6.4 Voorschot zonder factuur</h3>
+<p>In de reisbranche sturen leveranciers vaak geen factuur voor het voorschot; ze verwachten het geld na de bevestiging. Een medewerker kan een termijn dan <strong>handmatig vrijgeven</strong>. De eindfactuur toont later het volledige bedrag met "reeds ontvangen voorschot" eraf. Die regel koppel je aan dezelfde inkooppost, zodat het totaal per inkooppost weer klopt.</p>
+<h2 id="h-7-de-betaalrun">7. De betaalrun</h2>
+<h3 id="h-7-1-wat-het-is">7.1 Wat het is</h3>
+<p>Je betaalt niet elke termijn apart. Eén keer per week, of wanneer je wilt, verzamel je alles wat moet worden betaald.</p>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Medewerker start betaalrun, kiest &#x27;betalen tot en met&#x27; datum&quot;] --&gt; B[&quot;Systeem zoekt termijnen: vrijgegeven en vervallen tot die datum&quot;]
+    B --&gt; C[&quot;Per leverancier optellen, creditnota&#x27;s verrekenen&quot;]
+    C --&gt; D{&quot;Saldo per leverancier positief?&quot;}
+    D --&gt;|&quot;Nee&quot;| E[&quot;Leverancier overslaan, tegoed blijft staan&quot;]
+    D --&gt;|&quot;Ja&quot;| F[&quot;Eén overboeking per leverancier&quot;]
+    F --&gt; G[&quot;Medewerker controleert, haalt eventueel posten eruit&quot;]
+    G --&gt; H[&quot;Tweede medewerker keurt goed&quot;]
+    H --&gt; I[&quot;Systeem maakt betaalbestand pain.001&quot;]
+    I --&gt; J[&quot;Upload in bankomgeving en teken bij de bank&quot;]
+</pre></figure>
+<h3 id="h-7-2-voorbeeld-van-n-overboeking">7.2 Voorbeeld van één overboeking</h3>
+<pre class="sketch">Villa Maslina — overboeking € 2.150 — IBAN HR12 3456 7890 1234 5678 9
+  ├─ Boeking 2027-041, voorschot   € 300    ref. VM-118
+  ├─ Boeking 2027-047, restant     € 1.400  ref. VM-123
+  └─ Boeking 2027-052, voorschot   € 450    ref. VM-131
+Omschrijving: &quot;RDS betaalrun 14-06 ref VM-118 VM-123 VM-131&quot;</pre>
+<p>De omschrijving van een overboeking mag maximaal 140 tekens zijn. Passen niet alle referenties erin, dan maakt het systeem een <strong>betaalspecificatie</strong> (pdf of mail) die je naar de leverancier stuurt.</p>
+<h3 id="h-7-3-van-betaalrun-tot-bankafschrift">7.3 Van betaalrun tot bankafschrift</h3>
+<figure class="diagram"><pre class="mermaid">
+sequenceDiagram
+    actor M as Medewerker
+    actor G as Tweede medewerker
+    participant S as Reisdossier
+    participant B as Bank
+
+    M-&gt;&gt;S: Betaalrun maken tot en met 14-06
+    S--&gt;&gt;M: Overzicht per leverancier
+    M-&gt;&gt;S: Controleren, posten eventueel weghalen
+    G-&gt;&gt;S: Goedkeuren
+    S-&gt;&gt;S: Betaalbestand pain.001 maken, termijnen op In betaalrun
+    M-&gt;&gt;S: Bestand downloaden
+    M-&gt;&gt;B: Bestand uploaden in bankomgeving
+    M-&gt;&gt;B: Ondertekenen met bankpas of app
+    B-&gt;&gt;B: Overboekingen uitvoeren
+    Note over B: Een of meer dagen later
+    M-&gt;&gt;B: Bankafschrift camt.053 downloaden
+    M-&gt;&gt;S: Bankafschrift uploaden
+    S-&gt;&gt;S: Afschrijvingen koppelen via betaalkenmerk
+    S--&gt;&gt;M: Betaald: 5 van 5 overboekingen
+</pre></figure>
+<p>Elke overboeking krijgt een uniek <strong>betaalkenmerk</strong> (in het bestand heet dat <em>EndToEndId</em>). De bank zet dat kenmerk terug in het afschrift. Daardoor kan het systeem de afschrijving foutloos aan de juiste overboeking koppelen.</p>
+<div class="callout"><strong>Waarom niet direct vanuit het reisdossier betalen?</strong> Met een bestand blijft het ondertekenen bij de bank. Zelfs<br>als iemand in het reisdossier inbreekt, kan hij geen geld overmaken. Een koppeling met de bank (fase 4, §16) kan<br>later, maar ook dan teken je in de bank-app.</div>
+<h3 id="h-7-4-statussen-van-een-betaalrun-en-een-overboeking">7.4 Statussen van een betaalrun en een overboeking</h3>
+<figure class="diagram"><pre class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Concept
+    Concept --&gt; Goedgekeurd: tweede medewerker keurt goed
+    Concept --&gt; Geannuleerd
+    Goedgekeurd --&gt; BestandGemaakt: pain.001 gemaakt
+    BestandGemaakt --&gt; Afgerond: alle overboekingen op afschrift gevonden
+    BestandGemaakt --&gt; Geannuleerd: niet bij de bank ingediend
+    Afgerond --&gt; [*]
+    Geannuleerd --&gt; [*]
+</pre></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Status overboeking</th><th>Betekenis</th></tr></thead><tbody>
+<tr><th scope="row">Klaargezet</th><td>Zit in een betaalrun</td></tr>
+<tr><th scope="row">Verstuurd</th><td>Het bestand is gemaakt en (vermoedelijk) bij de bank ingediend</td></tr>
+<tr><th scope="row">Betaald</th><td>Gevonden op het bankafschrift</td></tr>
+<tr><th scope="row">Mislukt</th><td>De bank heeft hem geweigerd of teruggestort (bijvoorbeeld een fout IBAN). De termijnen gaan terug naar <em>vrijgegeven</em>.</td></tr>
+</tbody></table></div>
+<h2 id="h-8-direct-gekocht">8. Direct gekocht</h2>
+<p>Bij een directe aankoop is het geld al weg. Je legt achteraf vast wat je hebt betaald.</p>
+<figure class="diagram"><pre class="mermaid">
+sequenceDiagram
+    actor M as Medewerker
+    participant W as Webshop museum
+    participant S as Reisdossier
+
+    M-&gt;&gt;W: 4 kaartjes kopen, betalen met zakelijke creditcard
+    W--&gt;&gt;M: Orderbevestiging en e-tickets
+    M-&gt;&gt;S: Inkooppost: direct gekocht, € 60, creditcard
+    M-&gt;&gt;S: Bon of orderbevestiging uploaden
+    S-&gt;&gt;S: Eén termijn van € 60, meteen betaald
+    Note over S: Komt niet in de betaalrun
+    Note over M,S: Later: creditcardoverzicht afletteren, fase 3
+</pre></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Betaalwijze</th><th>Bewijs</th><th>Later afletteren met</th></tr></thead><tbody>
+<tr><th scope="row">Creditcard</th><td>Bon / orderbevestiging</td><td>Creditcardoverzicht</td></tr>
+<tr><th scope="row">iDEAL / pin</th><td>Bon / orderbevestiging</td><td>Bankafschrift</td></tr>
+<tr><th scope="row">Contant (kas)</th><td>Bon</td><td>Kasboek (buiten scope)</td></tr>
+<tr><th scope="row">Voorgeschoten door medewerker</th><td>Bon</td><td>Declaratie aan de medewerker (buiten scope, §18)</td></tr>
+</tbody></table></div>
+<p><strong>Kaartjes in bulk.</strong> Koop je 40 kaartjes in één keer en verdeel je ze over 12 boekingen, dan maak je één betaling die over 12 inkoopposten wordt verdeeld. Elke boeking krijgt zo zijn eigen deel van de kosten.</p>
+<h2 id="h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</h2>
+<div class="callout"><strong>In gewone woorden:</strong> afletteren is het vinkje zetten. "Deze afschrijving van € 2.150 op 15 juni is onze<br>overboeking aan Villa Maslina." Pas daarna geldt een termijn als betaald.</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Wat het systeem vindt op het afschrift</th><th>Wat er gebeurt</th></tr></thead><tbody>
+<tr><th scope="row">Afschrijving met een bekend betaalkenmerk</th><td>Automatisch gekoppeld, overboeking op <em>betaald</em></td></tr>
+<tr><th scope="row">Terugboeking met een bekend betaalkenmerk</th><td>Overboeking op <em>mislukt</em>, termijnen terug naar <em>vrijgegeven</em>, melding aan de medewerker</td></tr>
+<tr><th scope="row">Afschrijving zonder bekend kenmerk</th><td>Staat in de lijst "nog te koppelen"; een medewerker koppelt hem of markeert hem als "hoort niet bij het reisdossier"</td></tr>
+<tr><th scope="row">Bijschrijving (geld binnen)</th><td>Genegeerd: ontvangsten van boekers lopen via Mollie</td></tr>
+</tbody></table></div>
+<p>Tot fase 3 (§16) kan een medewerker een overboeking ook handmatig op <em>betaald</em> zetten. Het systeem legt dan vast wie dat deed en wanneer.</p>
+<h2 id="h-10-wijzigingen-en-annuleringen">10. Wijzigingen en annuleringen</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Situatie</th><th>Wat er gebeurt met de inkoop</th></tr></thead><tbody>
+<tr><th scope="row">Inkoopprijs omhoog of omlaag na bevestiging</th><td>Alleen <strong>open</strong> termijnen veranderen; het verschil komt in het laatste open termijn. Betaalde termijnen blijven zoals ze zijn.</td></tr>
+<tr><th scope="row">Prijswijziging terwijl alles al betaald is</th><td>Er komt een extra termijn (bijbetalen) of een tegoed (terugkrijgen).</td></tr>
+<tr><th scope="row">Datums van de reis schuiven</th><td>Vervaldatums van open termijnen worden opnieuw berekend.</td></tr>
+<tr><th scope="row">Annulering, niets betaald</th><td>Open termijnen <em>vervallen</em>. Rekent de leverancier annuleringskosten, dan komt er een termijn "annuleringskosten".</td></tr>
+<tr><th scope="row">Annulering, voorschot al betaald</th><td>Krijgen we geld terug, dan wordt het een <strong>tegoed</strong>: een negatief termijn. De volgende betaalrun aan die leverancier wordt daarmee verlaagd. Of de leverancier maakt het terug over (dan afletteren als bijschrijving).</td></tr>
+<tr><th scope="row">Verkoopprijs voor de boeker</th><td>Verandert <strong>nooit vanzelf</strong> door een inkoopwijziging. Dat is altijd een bewuste keuze van een medewerker.</td></tr>
+</tbody></table></div>
+<h2 id="h-11-rechten-en-beveiliging">11. Rechten en beveiliging</h2>
+<h3 id="h-11-1-nieuwe-authorities">11.1 Nieuwe authorities</h3>
+<p>Zichtbaarheid in de frontend gaat op authorities, niet op rollen (zoals overal in het reisdossier).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Authority</th><th>Mag</th><th>Vereist ook</th></tr></thead><tbody>
+<tr><th scope="row"><code>PURCHASE_READ</code></th><td>Inkoopposten, inkoopprijzen en marge zien</td><td><code>BOOKING_READ</code></td></tr>
+<tr><th scope="row"><code>PURCHASE_CREATE</code> / <code>PURCHASE_UPDATE</code> / <code>PURCHASE_DELETE</code></th><td>Inkoopposten en termijnen beheren, directe aankopen vastleggen, termijn handmatig vrijgeven</td><td><code>PURCHASE_READ</code></td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_READ</code></th><td>Inkoopfacturen zien</td><td><code>PURCHASE_READ</code></td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_CREATE</code> / <code>PURCHASE_INVOICE_UPDATE</code></th><td>Facturen invoeren en koppelen</td><td><code>PURCHASE_INVOICE_READ</code></td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_APPROVE</code></th><td>Facturen goedkeuren</td><td><code>PURCHASE_INVOICE_READ</code></td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_READ</code></th><td>Betaalruns en overboekingen zien</td><td><code>PURCHASE_READ</code></td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_CREATE</code></th><td>Betaalrun maken, bankafschrift uploaden</td><td><code>SUPPLIER_PAYMENT_READ</code></td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_APPROVE</code></th><td>Betaalrun goedkeuren</td><td><code>SUPPLIER_PAYMENT_READ</code></td></tr>
+<tr><th scope="row"><code>SUPPLIER_BANK_UPDATE</code></th><td>Bankgegevens van een leverancier wijzigen</td><td><code>SUPPLIER_UPDATE</code></td></tr>
+</tbody></table></div>
+<p>Voorstel voor de standaardrollen:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Rol</th><th>Krijgt</th></tr></thead><tbody>
+<tr><th scope="row">ADMIN</th><td>Alles (platform)</td></tr>
+<tr><th scope="row">MANAGER</th><td>Alles hierboven binnen de eigen organisatie</td></tr>
+<tr><th scope="row">EMPLOYEE</th><td>Lezen, inkoopposten en facturen vastleggen; <strong>niet</strong> goedkeuren en geen bankgegevens wijzigen</td></tr>
+</tbody></table></div>
+<h3 id="h-11-2-vier-ogen">11.2 Vier ogen</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Handeling</th><th>Regel</th></tr></thead><tbody>
+<tr><th scope="row">Factuur goedkeuren</th><td>Niet door degene die de factuur heeft ingevoerd</td></tr>
+<tr><th scope="row">Betaalrun goedkeuren</th><td>Niet door degene die de run heeft gemaakt</td></tr>
+<tr><th scope="row">IBAN van een leverancier wijzigen</th><td>De wijziging geldt pas na goedkeuring door een tweede persoon</td></tr>
+</tbody></table></div>
+<p>Een kleine organisatie heeft soms maar één medewerker. Daarom wordt vier ogen een <strong>instelling per organisatie</strong> (standaard aan). Staat het uit, dan registreert het systeem wel wie wat deed. Zie §17, vraag 7.</p>
+<h3 id="h-11-3-factuurfraude-het-iban">11.3 Factuurfraude: het IBAN</h3>
+<p>De bekendste fraude is een "nieuwe" factuur met een ander rekeningnummer. Daarom:</p>
+<ul><li>Een IBAN wordt <strong>nooit</strong> van een factuur overgenomen; alleen via het leveranciersscherm.</li><li>Een IBAN-wijziging wordt gelogd (oud, nieuw, wie, wanneer) en moet worden goedgekeurd.</li><li>De betaalrun toont een waarschuwing bij een leverancier waarvan het IBAN in de laatste 30 dagen is gewijzigd.</li><li>Elke overboeking bewaart het IBAN en de tenaamstelling <strong>zoals ze op dat moment waren</strong> (snapshot).</li><li>Banken controleren sinds oktober 2025 of naam en IBAN bij elkaar passen. Leg daarom de <strong>exacte tenaamstelling</strong> vast, niet de handelsnaam.</li></ul>
+<h3 id="h-11-4-niets-naar-de-boeker">11.4 Niets naar de boeker</h3>
+<p>Inkoopposten, inkoopprijzen, marge, facturen en betalingen aan leveranciers komen <strong>nooit</strong> in de API van het boekerportaal. Ze staan in eigen tabellen en DTO's, en elke endpoint vereist een <code>PURCHASE_*</code>- of <code>SUPPLIER_PAYMENT_*</code>-authority. Tenant-filtering geldt zoals overal.</p>
+<h2 id="h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</h2>
+<p>Dit is het overzicht waarmee je achteraf kunt verantwoorden dat bedragen kloppen, zonder boekhouder te zijn.</p>
+<h3 id="h-12-1-per-boeking">12.1 Per boeking</h3>
+<p><strong>Voorbeeld:</strong> boeking 2027-041, familie Jansen.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Onderdeel</th><th>Verkoop</th><th>Inkoopwijze</th><th>Inkoop afgesproken</th><th>Gefactureerd</th><th>Betaald aan leverancier</th><th>Marge</th></tr></thead><tbody>
+<tr><th scope="row">Villa Maslina 15–22 juni</th><td>€ 1.400</td><td>Op rekening</td><td>€ 1.000</td><td>€ 1.000</td><td>€ 1.000</td><td>€ 400</td></tr>
+<tr><th scope="row">Boottocht 17 juni</th><td>€ 320</td><td>Op rekening</td><td>€ 240</td><td>€ 240</td><td>€ 0 (vervalt 30-06)</td><td>€ 80</td></tr>
+<tr><th scope="row">Museumbezoek 18 juni</th><td>€ 80</td><td>Direct gekocht</td><td>€ 60</td><td>n.v.t. (bon)</td><td>€ 60</td><td>€ 20</td></tr>
+<tr><th scope="row">Wandeling op eigen gelegenheid</th><td>€ 0</td><td>Geen inkoop</td><td>€ 0</td><td>n.v.t.</td><td>n.v.t.</td><td>€ 0</td></tr>
+<tr><th scope="row"><strong>Totaal</strong></th><td><strong>€ 1.800</strong></td><td></td><td><strong>€ 1.300</strong></td><td></td><td><strong>€ 1.060</strong></td><td><strong>€ 500 (27,8%)</strong></td></tr>
+</tbody></table></div>
+<p>Daaronder drie stoplichten:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Controle</th><th>Vraag</th><th>Hier</th></tr></thead><tbody>
+<tr><th scope="row">Boeker</th><td>Heeft de boeker alles betaald? (Mollie: betaald ten opzichte van totaal)</td><td>🟢 € 1.800 van € 1.800</td></tr>
+<tr><th scope="row">Facturen</th><td>Is er voor elke post op rekening een factuur, en klopt die met de afspraak?</td><td>🟢 2 van 2, geen verschillen</td></tr>
+<tr><th scope="row">Leveranciers</th><td>Is alles betaald wat betaald moet worden?</td><td>🟠 € 240 open, nog niet vervallen</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Per inkooppost van de boeking&quot;] --&gt; B{&quot;Inkoopwijze?&quot;}
+    B --&gt;|&quot;Geen inkoop&quot;| OK[&quot;Afgehandeld&quot;]
+    B --&gt;|&quot;Direct gekocht&quot;| C{&quot;Bon aanwezig?&quot;}
+    C --&gt;|&quot;Ja&quot;| OK
+    C --&gt;|&quot;Nee&quot;| W[&quot;Oranje: bon ontbreekt&quot;]
+    B --&gt;|&quot;Op rekening&quot;| D{&quot;Alle termijnen betaald?&quot;}
+    D --&gt;|&quot;Ja&quot;| E{&quot;Gefactureerd = afgesproken?&quot;}
+    E --&gt;|&quot;Ja&quot;| OK
+    E --&gt;|&quot;Nee&quot;| R[&quot;Rood: verschil factuur&quot;]
+    D --&gt;|&quot;Nee&quot;| F{&quot;Termijn over de vervaldatum?&quot;}
+    F --&gt;|&quot;Ja&quot;| R2[&quot;Rood: te laat&quot;]
+    F --&gt;|&quot;Nee&quot;| W2[&quot;Oranje: nog open, op tijd&quot;]
+</pre></figure>
+<h3 id="h-12-2-per-leverancier">12.2 Per leverancier</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Leverancier</th><th>Afgesproken (lopende boekingen)</th><th>Gefactureerd</th><th>Betaald</th><th>Nog te betalen</th><th>Waarvan te laat</th></tr></thead><tbody>
+<tr><th scope="row">Villa Maslina</th><td>€ 12.400</td><td>€ 8.100</td><td>€ 7.650</td><td>€ 4.750</td><td>€ 0</td></tr>
+<tr><th scope="row">Plavi Tours</th><td>€ 3.180</td><td>€ 1.015</td><td>€ 0</td><td>€ 3.180</td><td>€ 1.015</td></tr>
+</tbody></table></div>
+<h3 id="h-12-3-per-periode-maand-of-kwartaal">12.3 Per periode (maand of kwartaal)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Juni 2027</th></tr></thead><tbody>
+<tr><th scope="row">Verkocht (boekingen met vertrek in juni)</th><td>€ 84.200</td></tr>
+<tr><th scope="row">Ontvangen van boekers (Mollie)</th><td>€ 81.900</td></tr>
+<tr><th scope="row">Ingekocht (afgesproken)</th><td>€ 61.300</td></tr>
+<tr><th scope="row">Betaald aan leveranciers</th><td>€ 55.700</td></tr>
+<tr><th scope="row">Marge</th><td>€ 22.900 (27,2%)</td></tr>
+</tbody></table></div>
+<p>Dit overzicht kun je als CSV exporteren voor je accountant. Hij heeft het nodig voor de <strong>btw-margeregeling voor reisbureaus</strong>: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien. Hoe de berekening precies moet, stem je af met je accountant (§17, vraag 8).</p>
+<h2 id="h-13-datamodel">13. Datamodel</h2>
+<h3 id="h-13-1-overzicht">13.1 Overzicht</h3>
+<figure class="diagram"><pre class="mermaid">
+erDiagram
+    SUPPLIER ||--o{ SUPPLIER_PAYMENT_RULE : &quot;betaalschema&quot;
+    SUPPLIER ||--o{ BOOKING_COST : &quot;levert&quot;
+    BOOKING ||--o{ BOOKING_COST : &quot;heeft&quot;
+    BOOKING_LINE |o--o{ BOOKING_COST : &quot;voor&quot;
+    BOOKING_ACTIVITY |o--o{ BOOKING_COST : &quot;voor&quot;
+    BOOKING_COST ||--o{ BOOKING_COST_INSTALLMENT : &quot;termijnen&quot;
+    SUPPLIER ||--o{ PURCHASE_INVOICE : &quot;stuurt&quot;
+    PURCHASE_INVOICE ||--o{ PURCHASE_INVOICE_LINE : &quot;regels&quot;
+    BOOKING_COST ||--o{ PURCHASE_INVOICE_LINE : &quot;gefactureerd op&quot;
+    SUPPLIER_PAYMENT ||--o{ SUPPLIER_PAYMENT_ALLOCATION : &quot;verdeeld over&quot;
+    BOOKING_COST_INSTALLMENT ||--o{ SUPPLIER_PAYMENT_ALLOCATION : &quot;betaald door&quot;
+    PAYMENT_BATCH |o--o{ SUPPLIER_PAYMENT : &quot;bevat&quot;
+    BANK_TRANSACTION |o--o| SUPPLIER_PAYMENT : &quot;bevestigt&quot;
+</pre></figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Tabel</th><th>Wat</th><th>Relatie</th></tr></thead><tbody>
+<tr><th scope="row"><code>supplier</code> (uitbreiding)</th><td>IBAN, BIC, tenaamstelling, <code>listed</code></td><td></td></tr>
+<tr><th scope="row"><code>supplier_payment_rule</code></th><td>Betaalschema van een leverancier</td><td>leverancier 1 — N regels</td></tr>
+<tr><th scope="row"><code>booking_cost</code></th><td><strong>Inkooppost</strong></td><td>boeking 1 — N; regel of activiteit 1 — N (optioneel)</td></tr>
+<tr><th scope="row"><code>booking_cost_installment</code></th><td><strong>Termijn</strong></td><td>inkooppost 1 — N</td></tr>
+<tr><th scope="row"><code>purchase_invoice</code></th><td>Inkoopfactuur</td><td>leverancier 1 — N</td></tr>
+<tr><th scope="row"><code>purchase_invoice_line</code></th><td>Factuurregel</td><td>factuur 1 — N; inkooppost 1 — N</td></tr>
+<tr><th scope="row"><code>supplier_payment</code></th><td>Eén betaling: overboeking of directe aankoop</td><td></td></tr>
+<tr><th scope="row"><code>supplier_payment_allocation</code></th><td>Welk deel van een betaling bij welk termijn hoort</td><td>betaling N — M termijn</td></tr>
+<tr><th scope="row"><code>payment_batch</code></th><td>Betaalrun</td><td>betaalrun 1 — N betalingen</td></tr>
+<tr><th scope="row"><code>bank_transaction</code></th><td>Regel uit een geüpload bankafschrift</td><td>0..1 betaling</td></tr>
+<tr><th scope="row"><code>supplier_bank_change</code></th><td>Logboek en goedkeuring van IBAN-wijzigingen</td><td>leverancier 1 — N</td></tr>
+</tbody></table></div>
+<p>Waarom betaling N — M termijn?</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Situatie</th><th>Betalingen</th><th>Termijnen</th></tr></thead><tbody>
+<tr><th scope="row">Betaalrun: één overboeking voor drie boekingen</th><td>1</td><td>3</td></tr>
+<tr><th scope="row">Leverancier wil een termijn in twee keer</th><td>2</td><td>1</td></tr>
+<tr><th scope="row">40 kaartjes in één keer, verdeeld over 12 boekingen</th><td>1</td><td>12</td></tr>
+</tbody></table></div>
+<h3 id="h-13-2-schets-van-de-migratie-v3">13.2 Schets van de migratie (V3)</h3>
+<p>Alle tabellen krijgen <code>tenant_organization</code> en de auditvelden (<code>created_at</code>, <code>created_by</code>, <code>modified_at</code>, <code>modified_by</code>), zoals elke tenant-entity. Die zijn hieronder weggelaten.</p>
+<pre class="sketch">ALTER TABLE supplier
+    ADD COLUMN iban                 VARCHAR(34),
+    ADD COLUMN bic                  VARCHAR(11),
+    ADD COLUMN account_holder_name  VARCHAR(140),
+    ADD COLUMN listed               BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE supplier_payment_rule (
+    supplier_payment_rule_id UUID PRIMARY KEY,
+    supplier_id   UUID         NOT NULL REFERENCES supplier ON DELETE CASCADE,
+    sequence      INT          NOT NULL,
+    percentage    NUMERIC(5,2),                      -- NULL = de rest (alleen laatste regel)
+    anchor        VARCHAR(20)  NOT NULL,             -- CONFIRMATION | ARRIVAL | DEPARTURE | END_OF_MONTH
+    offset_days   INT          NOT NULL DEFAULT 0,
+    UNIQUE (supplier_id, sequence)
+);
+
+CREATE TABLE booking_cost (                          -- inkooppost
+    booking_cost_id      UUID PRIMARY KEY,
+    booking_id           UUID REFERENCES booking,    -- NULL = algemene kosten
+    booking_line_id      UUID REFERENCES booking_line,
+    booking_activity_id  UUID REFERENCES booking_activity,
+    supplier_id          UUID REFERENCES supplier,
+    description          VARCHAR(255) NOT NULL,
+    purchase_method      VARCHAR(20)  NOT NULL,      -- ON_ACCOUNT | DIRECT | NONE
+    purchase_price       NUMERIC(12,2) NOT NULL,
+    price_status         VARCHAR(20)  NOT NULL,      -- ESTIMATED | CONFIRMED
+    supplier_reference   VARCHAR(100),
+    confirmed_at         TIMESTAMP,
+    confirmed_by         UUID,
+    CHECK (booking_line_id IS NULL OR booking_activity_id IS NULL),
+    CHECK ((booking_line_id IS NULL AND booking_activity_id IS NULL) OR booking_id IS NOT NULL),
+    CHECK (purchase_method &lt;&gt; &#x27;ON_ACCOUNT&#x27; OR supplier_id IS NOT NULL)
+);
+
+CREATE TABLE booking_cost_installment (              -- termijn
+    booking_cost_installment_id UUID PRIMARY KEY,
+    booking_cost_id  UUID NOT NULL REFERENCES booking_cost ON DELETE CASCADE,
+    sequence         INT  NOT NULL,
+    kind             VARCHAR(20)   NOT NULL,         -- DEPOSIT | BALANCE | FULL | CANCELLATION_FEE | CREDIT
+    amount           NUMERIC(12,2) NOT NULL,         -- negatief bij CREDIT (tegoed)
+    due_date         DATE NOT NULL,
+    released_at      TIMESTAMP,                      -- vrijgegeven
+    released_by      UUID,
+    cancelled        BOOLEAN NOT NULL DEFAULT FALSE  -- vervallen
+    -- betaald / deels betaald volgt uit de allocaties, wordt niet opgeslagen
+);
+
+CREATE TABLE purchase_invoice (
+    purchase_invoice_id UUID PRIMARY KEY,
+    supplier_id      UUID NOT NULL REFERENCES supplier,
+    invoice_number   VARCHAR(50)   NOT NULL,
+    invoice_date     DATE          NOT NULL,
+    due_date         DATE,
+    total_amount     NUMERIC(12,2) NOT NULL,         -- negatief = creditnota
+    vat_amount       NUMERIC(12,2),
+    status           VARCHAR(20)   NOT NULL,         -- RECEIVED | READY | APPROVED | REJECTED
+    file             BYTEA,
+    file_name        VARCHAR(255),
+    approved_at      TIMESTAMP,
+    approved_by      UUID,
+    UNIQUE (tenant_organization, supplier_id, invoice_number)
+);
+
+CREATE TABLE purchase_invoice_line (
+    purchase_invoice_line_id UUID PRIMARY KEY,
+    purchase_invoice_id UUID NOT NULL REFERENCES purchase_invoice ON DELETE CASCADE,
+    booking_cost_id     UUID REFERENCES booking_cost,     -- NULL = nog niet gekoppeld
+    description         VARCHAR(255)  NOT NULL,
+    amount              NUMERIC(12,2) NOT NULL
+);
+
+CREATE TABLE payment_batch (                         -- betaalrun
+    payment_batch_id UUID PRIMARY KEY,
+    pay_until_date   DATE NOT NULL,
+    execution_date   DATE NOT NULL,
+    status           VARCHAR(20) NOT NULL,           -- DRAFT | APPROVED | FILE_CREATED | COMPLETED | CANCELLED
+    approved_at      TIMESTAMP,
+    approved_by      UUID,
+    pain001_file     BYTEA
+);
+
+CREATE TABLE supplier_payment (
+    supplier_payment_id UUID PRIMARY KEY,
+    supplier_id         UUID REFERENCES supplier,
+    payment_batch_id    UUID REFERENCES payment_batch,   -- NULL bij directe aankoop
+    payment_method      VARCHAR(20)   NOT NULL,          -- TRANSFER | CREDIT_CARD | IDEAL | PIN | CASH | ADVANCED
+    amount              NUMERIC(12,2) NOT NULL,
+    payment_date        DATE,
+    status              VARCHAR(20)   NOT NULL,          -- PREPARED | SENT | PAID | FAILED
+    end_to_end_id       VARCHAR(35) UNIQUE,              -- betaalkenmerk in pain.001 en camt.053
+    iban_snapshot       VARCHAR(34),
+    account_holder_snapshot VARCHAR(140),
+    remittance_info     VARCHAR(140),                    -- omschrijving overboeking
+    receipt_file        BYTEA,                           -- bon bij directe aankoop
+    receipt_file_name   VARCHAR(255)
+);
+
+CREATE TABLE supplier_payment_allocation (
+    supplier_payment_id         UUID NOT NULL REFERENCES supplier_payment ON DELETE CASCADE,
+    booking_cost_installment_id UUID NOT NULL REFERENCES booking_cost_installment,
+    amount                      NUMERIC(12,2) NOT NULL,
+    PRIMARY KEY (supplier_payment_id, booking_cost_installment_id)
+);
+
+CREATE TABLE bank_transaction (
+    bank_transaction_id UUID PRIMARY KEY,
+    booking_date        DATE NOT NULL,
+    amount              NUMERIC(12,2) NOT NULL,      -- negatief = afschrijving
+    counterparty_iban   VARCHAR(34),
+    counterparty_name   VARCHAR(140),
+    description         VARCHAR(500),
+    end_to_end_id       VARCHAR(35),
+    bank_reference      VARCHAR(100) NOT NULL,       -- uniek kenmerk van de bank: voorkomt dubbel importeren
+    supplier_payment_id UUID REFERENCES supplier_payment,
+    ignored             BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (tenant_organization, bank_reference)
+);</pre>
+<p>Opmerkingen:</p>
+<ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Vreemde valuta zit er niet in (§17, vraag 3).</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li></ul>
+<h2 id="h-14-api-schets">14. API (schets)</h2>
+<p>Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde authority en zijn tenant-gefilterd.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Methode en pad</th><th>Authority</th><th>Doel</th></tr></thead><tbody>
+<tr><th scope="row"><code>GET /api/booking-costs?bookingId=</code></th><td><code>PURCHASE_READ</code></td><td>Inkoopposten van een boeking</td></tr>
+<tr><th scope="row"><code>POST /api/booking-costs</code></th><td><code>PURCHASE_CREATE</code></td><td>Inkooppost aanmaken (ook direct gekocht, met bon)</td></tr>
+<tr><th scope="row"><code>PUT /api/booking-costs/{id}</code></th><td><code>PURCHASE_UPDATE</code></td><td>Wijzigen, inkoopprijs aanpassen</td></tr>
+<tr><th scope="row"><code>PUT /api/booking-costs/{id}/confirm</code></th><td><code>PURCHASE_UPDATE</code></td><td>Bevestigen: maakt de termijnen</td></tr>
+<tr><th scope="row"><code>PUT /api/booking-cost-installments/{id}/release</code></th><td><code>PURCHASE_UPDATE</code></td><td>Termijn handmatig vrijgeven</td></tr>
+<tr><th scope="row"><code>GET /api/bookings/{id}/purchase-summary</code></th><td><code>PURCHASE_READ</code></td><td>Controle-overzicht per boeking (§12.1)</td></tr>
+<tr><th scope="row"><code>GET/POST/PUT /api/purchase-invoices</code></th><td><code>PURCHASE_INVOICE_*</code></td><td>Inkoopfacturen</td></tr>
+<tr><th scope="row"><code>PUT /api/purchase-invoices/{id}/approve</code></th><td><code>PURCHASE_INVOICE_APPROVE</code></td><td>Goedkeuren en termijnen vrijgeven</td></tr>
+<tr><th scope="row"><code>GET /api/purchase-invoices/{id}/match-suggestions</code></th><td><code>PURCHASE_INVOICE_UPDATE</code></td><td>Voorstellen voor koppelen</td></tr>
+<tr><th scope="row"><code>POST /api/payment-batches</code></th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Betaalrun maken</td></tr>
+<tr><th scope="row"><code>PUT /api/payment-batches/{id}/approve</code></th><td><code>SUPPLIER_PAYMENT_APPROVE</code></td><td>Goedkeuren</td></tr>
+<tr><th scope="row"><code>GET /api/payment-batches/{id}/pain001</code></th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Betaalbestand downloaden</td></tr>
+<tr><th scope="row"><code>POST /api/bank-statements</code></th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>camt.053 uploaden en afletteren</td></tr>
+<tr><th scope="row"><code>GET /api/suppliers/{id}/balance</code></th><td><code>SUPPLIER_PAYMENT_READ</code></td><td>Overzicht per leverancier (§12.2)</td></tr>
+<tr><th scope="row"><code>GET /api/reports/purchase?from=&amp;until=</code></th><td><code>PURCHASE_READ</code></td><td>Periodeoverzicht en CSV-export (§12.3)</td></tr>
+<tr><th scope="row"><code>PUT /api/suppliers/{id}/bank</code></th><td><code>SUPPLIER_BANK_UPDATE</code></td><td>IBAN wijzigen (wacht op goedkeuring)</td></tr>
+</tbody></table></div>
+<h2 id="h-15-schermen-medewerkersapp">15. Schermen (medewerkersapp)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Scherm</th><th>Wat je er doet</th></tr></thead><tbody>
+<tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de drie stoplichten en de marge</td></tr>
+<tr><th scope="row"><strong>Leverancier</strong> (uitbreiding)</th><td>Bankgegevens, betaalschema, openstaand saldo</td></tr>
+<tr><th scope="row"><strong>Inkoopfacturen</strong></th><td>Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen</td></tr>
+<tr><th scope="row"><strong>Betaalruns</strong></th><td>Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden</td></tr>
+<tr><th scope="row"><strong>Nog te koppelen</strong></th><td>Bankregels zonder bekend betaalkenmerk</td></tr>
+<tr><th scope="row"><strong>Rapportage inkoop</strong></th><td>Per leverancier en per periode, met CSV-export</td></tr>
+</tbody></table></div>
+<h2 id="h-16-fasering">16. Fasering</h2>
+<p>Elke fase is op zichzelf bruikbaar.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Fase</th><th>Inhoud</th><th>Wat je er dan aan hebt</th></tr></thead><tbody>
+<tr><th scope="row"><strong>1. Inkoop vastleggen</strong></th><td>Inkoopposten (drie inkoopwijzen, losse leveranciers), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking</td><td>Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden</td></tr>
+<tr><th scope="row"><strong>2. Facturen en betaalrun</strong></th><td>Inkoopfacturen en verzamelfacturen koppelen, goedkeuren, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring</td><td>Je betaalt leveranciers in één keer per week, gecontroleerd</td></tr>
+<tr><th scope="row"><strong>3. Afletteren</strong></th><td>camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, CSV voor de accountant</td><td>Je hoeft niets meer handmatig af te vinken en kunt alles verantwoorden</td></tr>
+<tr><th scope="row"><strong>4. Optioneel</strong></th><td>Bankkoppeling via een API (bijvoorbeeld Ponto of bunq), export naar een boekhoudpakket, declaraties voor voorgeschoten bedragen</td><td>Minder downloaden en uploaden</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart LR
+    F1[&quot;Fase 1: inkoop vastleggen&quot;] --&gt; F2[&quot;Fase 2: facturen en betaalrun&quot;] --&gt; F3[&quot;Fase 3: afletteren en rapportage&quot;] --&gt; F4[&quot;Fase 4: bank-API, boekhoudpakket&quot;]
+</pre></figure>
+<h2 id="h-17-nog-te-beslissen">17. Nog te beslissen</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Vraag</th><th>Voorstel</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>Welke bank(en) gebruikt de organisatie?</td><td>Bepaalt de pain.001-versie die we maken. Voorstel: de versie die NL-banken nu aannemen (pain.001.001.09), met gestructureerd adres uit <code>supplier_address</code>.</td></tr>
+<tr><th scope="row">2</th><td>Welk boekhoudpakket gebruikt de accountant?</td><td>Fase 3: CSV. Een directe koppeling pas als daar behoefte aan is.</td></tr>
+<tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja. Kroatië gebruikt de euro sinds 2023.</td></tr>
+<tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td>Instelling per organisatie; standaard 100% op de aankomstdatum.</td></tr>
+<tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td>Instelling per organisatie; standaard € 1.</td></tr>
+<tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td>Ja, maar de betaalrun toont dan een waarschuwing per post. Geen harde blokkade.</td></tr>
+<tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td>Instelling per organisatie, standaard aan. Bij één medewerker uit te zetten.</td></tr>
+<tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td>Alleen het btw-totaal per factuur; de precieze margeberekening afstemmen met de accountant.</td></tr>
+<tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
+<tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td>Met <code>PURCHASE_UPDATE</code>, maar de betaalrun moet toch nog door een tweede persoon.</td></tr>
+</tbody></table></div>
+<h2 id="h-18-buiten-scope">18. Buiten scope</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Onderwerp</th><th>Waarom niet nu</th></tr></thead><tbody>
+<tr><th scope="row">Volledige boekhouding (grootboek, journaalposten, btw-aangifte)</th><td>Dat doet het boekhoudpakket van de accountant</td></tr>
+<tr><th scope="row">Facturen automatisch lezen (OCR)</th><td>Eerst handmatig; later eventueel via het boekhoudpakket</td></tr>
+<tr><th scope="row">Declaraties van medewerkers</th><td>Kleine, aparte stroom; fase 4</td></tr>
+<tr><th scope="row">Kasboek</th><td>Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten</td></tr>
+<tr><th scope="row">Uitbetalen via Mollie</th><td>Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet</td></tr>
+<tr><th scope="row">Verkoopfacturen aan boekers</th><td>Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is</td></tr>
+</tbody></table></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
+</body>
+</html>
