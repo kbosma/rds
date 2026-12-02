@@ -327,7 +327,7 @@ Een verschil (zoals de +€ 20) moet een medewerker beoordelen voordat de factuu
 | Inkoopprijs aanpassen | De inkoopprijs wordt € 280; het open restant-termijn groeit mee. De marge daalt. |
 | Factuur afkeuren | De factuur gaat terug naar de leverancier; er wordt niets vrijgegeven. |
 
-Verschillen binnen een **tolerantie** (bijvoorbeeld tot € 1, instelbaar, zie §18) worden automatisch geaccepteerd.
+Verschillen binnen de **tolerantie** worden automatisch geaccepteerd (§6.5).
 
 ### 6.3 Van factuur tot vrijgave
 
@@ -364,6 +364,58 @@ In de reisbranche sturen leveranciers vaak geen factuur voor het voorschot; ze v
 Een medewerker kan een termijn dan **handmatig vrijgeven**. De eindfactuur toont later het volledige bedrag met
 "reeds ontvangen voorschot" eraf. Die regel koppel je aan dezelfde inkooppost, zodat het totaal per inkooppost weer
 klopt.
+
+### 6.5 De tolerantie: welk verschil accepteert RDS zelf?
+
+Een leverancier factureert bijna nooit precies wat in RDS staat: afronding, een paar euro toeristenbelasting die
+anders is berekend, een bankkostje. Bij elk verschil van een paar cent zelf beslissen maakt het controleren een
+kwelling; een verschil van € 20 wil je wél zien. De tolerantie is de grens: **tot hier accepteert RDS het verschil
+zelf, daarboven beslist een mens.**
+
+**Besloten:** de grens is **de kleinste van een vast bedrag en een percentage** van het afgesproken bedrag. Kleine
+bedragen worden zo begrensd door het percentage, grote door het vaste bedrag.
+
+| Soort grens | Probleem |
+|---|---|
+| Alleen een vast bedrag, bijvoorbeeld € 5 | Bij een kaartje van € 12 is € 5 bijna de helft: veel te ruim |
+| Alleen een percentage, bijvoorbeeld 2% | Bij een villa van € 8.000 is 2% € 160: veel te ruim |
+| **Beide, de kleinste geldt** | Past bij kleine én grote bedragen |
+
+**Voorbeelden** met de standaardinstelling € 5 en 2%:
+
+| Afgesproken | Gefactureerd | Verschil | Grens | Uitkomst |
+|---|---|---|---|---|
+| € 240 | € 241 | € 1 | € 4,80 | ✅ Automatisch geaccepteerd |
+| € 1.000 | € 1.004 | € 4 | € 5 | ✅ Automatisch geaccepteerd |
+| € 1.000 | € 1.012 | € 12 | € 5 | ⚠️ Een mens beslist |
+| € 60 | € 62 | € 2 | € 1,20 | ⚠️ Een mens beslist |
+| € 1.000 | € 940 | −€ 60 | € 5 | ⚠️ Een mens beslist: is er een nacht weggevallen? |
+
+Spelregels:
+
+| Regel | Waarom |
+|---|---|
+| Instelling per organisatie; een nieuwe organisatie begint met **€ 5 en 2%** | Elke organisatie bepaalt zelf hoe streng ze is |
+| De grens geldt in **beide richtingen** | Een lagere factuur kan betekenen dat er iets ontbreekt of dat er nog een factuur komt |
+| De grens geldt per **inkooppost** (het totaal van de factuurregels voor die post), niet per factuur | Anders vallen een te hoge en een te lage regel tegen elkaar weg |
+| Bij een geaccepteerd verschil wordt de inkoopprijs het **gefactureerde bedrag**; het laatste open termijn schuift mee en de marge verandert mee | Je betaalt wat de leverancier vraagt, dus het afletteren met de bank klopt tot op de cent |
+| RDS legt elk geaccepteerd verschil vast: bedrag, automatisch of door wie, en wanneer | Achteraf te verantwoorden |
+| Een verschil boven de grens volgt het vier-ogenbesluit (§11.2) | Met twee of meer mensen beslist een tweede persoon |
+| Geaccepteerde verschillen worden per leverancier opgeteld (§12.2) | Een leverancier die op elke factuur € 4 te veel rekent, valt zo toch op |
+
+```mermaid
+flowchart TD
+    A["Factuurregel gekoppeld aan inkooppost"] --> B["Verschil = gefactureerd min afgesproken"]
+    B --> C{"Verschil binnen de kleinste van vast bedrag en percentage?"}
+    C -->|"Ja"| D["Automatisch accepteren, inkoopprijs = gefactureerd, vastleggen"]
+    C -->|"Nee"| E{"Meer dan één goedkeurder?"}
+    E -->|"Ja"| F["Tweede persoon beslist"]
+    E -->|"Nee"| G["Medewerker beslist zelf"]
+    F --> H{"Beslissing"}
+    G --> H
+    H -->|"Accepteren"| I["Inkoopprijs = gefactureerd, vastleggen met naam"]
+    H -->|"Afkeuren"| J["Factuur afgekeurd, terug naar leverancier"]
+```
 
 ---
 
@@ -661,10 +713,13 @@ flowchart TD
 
 ### 12.2 Per leverancier
 
-| Leverancier | Afgesproken (lopende boekingen) | Gefactureerd | Betaald | Nog te betalen | Waarvan te laat |
-|---|---|---|---|---|---|
-| Villa Maslina | € 12.400 | € 8.100 | € 7.650 | € 4.750 | € 0 |
-| Plavi Tours | € 3.180 | € 1.015 | € 0 | € 3.180 | € 1.015 |
+| Leverancier | Afgesproken (lopende boekingen) | Gefactureerd | Betaald | Nog te betalen | Waarvan te laat | Geaccepteerde afwijkingen deze periode |
+|---|---|---|---|---|---|---|
+| Villa Maslina | € 12.400 | € 8.100 | € 7.650 | € 4.750 | € 0 | +€ 3 (2×) |
+| Plavi Tours | € 3.180 | € 1.015 | € 0 | € 3.180 | € 1.015 | +€ 36 (9×) ⚠️ |
+
+De laatste kolom telt de verschillen die binnen de tolerantie automatisch of met de hand zijn geaccepteerd (§6.5).
+Veel kleine verschillen in dezelfde richting zijn een signaal om met de leverancier te praten.
 
 ### 12.3 Per periode (maand of kwartaal)
 
@@ -928,6 +983,7 @@ erDiagram
 | `booking_cost_installment` | **Termijn** | inkooppost 1 — N |
 | `purchase_invoice` | Inkoopfactuur | leverancier 1 — N |
 | `purchase_invoice_line` | Factuurregel | factuur 1 — N; inkooppost 1 — N |
+| `purchase_price_deviation` | Geaccepteerd verschil tussen factuur en afspraak (§6.5) | inkooppost 1 — N |
 | `supplier_payment` | Eén betaling: overboeking of directe aankoop | |
 | `supplier_payment_allocation` | Welk deel van een betaling bij welk termijn hoort | betaling N — M termijn |
 | `payment_batch` | Betaalrun | betaalrun 1 — N betalingen |
@@ -1033,6 +1089,17 @@ CREATE TABLE purchase_invoice_line (
     amount              NUMERIC(12,2) NOT NULL
 );
 
+CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschillen (§6.5)
+    purchase_price_deviation_id UUID PRIMARY KEY,
+    booking_cost_id      UUID NOT NULL REFERENCES booking_cost,
+    purchase_invoice_id  UUID NOT NULL REFERENCES purchase_invoice,
+    old_price            NUMERIC(12,2) NOT NULL,
+    new_price            NUMERIC(12,2) NOT NULL,   -- verschil = new_price - old_price
+    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL
+    accepted_by          UUID,                     -- leeg bij AUTO
+    accepted_at          TIMESTAMP NOT NULL
+);
+
 CREATE TABLE payment_batch (                         -- betaalrun
     payment_batch_id UUID PRIMARY KEY,
     pay_until_date   DATE NOT NULL,
@@ -1126,6 +1193,8 @@ CREATE TABLE accounting_export_item (
 --   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
 --   four_eyes_payment_batch       BOOLEAN       (standaard TRUE; §11.2)
 --   invoice_approval_threshold    NUMERIC(12,2) (standaard 2500.00; §11.2)
+--   tolerance_amount              NUMERIC(12,2) (standaard 5.00; §6.5)
+--   tolerance_percentage          NUMERIC(5,2)  (standaard 2.00; §6.5)
 --
 -- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
 --   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
@@ -1221,7 +1290,7 @@ flowchart LR
 | 2 | Welk boekhoudpakket? | **Besloten:** RDS kiest geen pakket; generieke export (§13). |
 | 3 | Alleen euro? | Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA. |
 | 4 | Standaardschema als een leverancier geen schema heeft? | **Besloten:** standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker *factuurdatum* met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2). |
-| 5 | Tolerantie bij verschil tussen factuur en afspraak? | Instelling per organisatie; standaard € 1. |
+| 5 | Tolerantie bij verschil tussen factuur en afspraak? | **Besloten:** de kleinste van een vast bedrag en een percentage, in beide richtingen, per inkooppost. Instelling per organisatie, standaard € 5 en 2%. Geaccepteerde verschillen worden vastgelegd en per leverancier opgeteld (§6.5). |
 | 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4). |
 | 7 | Vier ogen verplicht? | **Besloten:** per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500). |
 | 8 | Btw per factuurregel vastleggen? | Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis. |

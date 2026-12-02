@@ -282,7 +282,7 @@ stateDiagram-v2
 <tr><th scope="row">Inkoopprijs aanpassen</th><td>De inkoopprijs wordt € 280; het open restant-termijn groeit mee. De marge daalt.</td></tr>
 <tr><th scope="row">Factuur afkeuren</th><td>De factuur gaat terug naar de leverancier; er wordt niets vrijgegeven.</td></tr>
 </tbody></table></div>
-<p>Verschillen binnen een <strong>tolerantie</strong> (bijvoorbeeld tot € 1, instelbaar, zie §18) worden automatisch geaccepteerd.</p>
+<p>Verschillen binnen de <strong>tolerantie</strong> worden automatisch geaccepteerd (§6.5).</p>
 <h3 id="h-6-3-van-factuur-tot-vrijgave">6.3 Van factuur tot vrijgave</h3>
 <figure class="diagram"><pre class="mermaid">
 sequenceDiagram
@@ -309,6 +309,48 @@ sequenceDiagram
 <div class="callout"><strong>Hoe vrijgeven werkt:</strong> keurt iemand de factuur goed, dan geeft het systeem per gekoppelde inkooppost de oudste<br>open termijnen vrij, tot het bedrag op de factuur. Een voorschotfactuur van € 300 geeft dus het voorschot vrij, de<br>eindfactuur van € 700 het restant.</div>
 <h3 id="h-6-4-voorschot-zonder-factuur">6.4 Voorschot zonder factuur</h3>
 <p>In de reisbranche sturen leveranciers vaak geen factuur voor het voorschot; ze verwachten het geld na de bevestiging. Een medewerker kan een termijn dan <strong>handmatig vrijgeven</strong>. De eindfactuur toont later het volledige bedrag met "reeds ontvangen voorschot" eraf. Die regel koppel je aan dezelfde inkooppost, zodat het totaal per inkooppost weer klopt.</p>
+<h3 id="h-6-5-de-tolerantie-welk-verschil-accepteert-rds-zelf">6.5 De tolerantie: welk verschil accepteert RDS zelf?</h3>
+<p>Een leverancier factureert bijna nooit precies wat in RDS staat: afronding, een paar euro toeristenbelasting die anders is berekend, een bankkostje. Bij elk verschil van een paar cent zelf beslissen maakt het controleren een kwelling; een verschil van € 20 wil je wél zien. De tolerantie is de grens: <strong>tot hier accepteert RDS het verschil zelf, daarboven beslist een mens.</strong></p>
+<p><strong>Besloten:</strong> de grens is <strong>de kleinste van een vast bedrag en een percentage</strong> van het afgesproken bedrag. Kleine bedragen worden zo begrensd door het percentage, grote door het vaste bedrag.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Soort grens</th><th>Probleem</th></tr></thead><tbody>
+<tr><th scope="row">Alleen een vast bedrag, bijvoorbeeld € 5</th><td>Bij een kaartje van € 12 is € 5 bijna de helft: veel te ruim</td></tr>
+<tr><th scope="row">Alleen een percentage, bijvoorbeeld 2%</th><td>Bij een villa van € 8.000 is 2% € 160: veel te ruim</td></tr>
+<tr><th scope="row"><strong>Beide, de kleinste geldt</strong></th><td>Past bij kleine én grote bedragen</td></tr>
+</tbody></table></div>
+<p><strong>Voorbeelden</strong> met de standaardinstelling € 5 en 2%:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Afgesproken</th><th>Gefactureerd</th><th>Verschil</th><th>Grens</th><th>Uitkomst</th></tr></thead><tbody>
+<tr><th scope="row">€ 240</th><td>€ 241</td><td>€ 1</td><td>€ 4,80</td><td>✅ Automatisch geaccepteerd</td></tr>
+<tr><th scope="row">€ 1.000</th><td>€ 1.004</td><td>€ 4</td><td>€ 5</td><td>✅ Automatisch geaccepteerd</td></tr>
+<tr><th scope="row">€ 1.000</th><td>€ 1.012</td><td>€ 12</td><td>€ 5</td><td>⚠️ Een mens beslist</td></tr>
+<tr><th scope="row">€ 60</th><td>€ 62</td><td>€ 2</td><td>€ 1,20</td><td>⚠️ Een mens beslist</td></tr>
+<tr><th scope="row">€ 1.000</th><td>€ 940</td><td>−€ 60</td><td>€ 5</td><td>⚠️ Een mens beslist: is er een nacht weggevallen?</td></tr>
+</tbody></table></div>
+<p>Spelregels:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel</th><th>Waarom</th></tr></thead><tbody>
+<tr><th scope="row">Instelling per organisatie; een nieuwe organisatie begint met <strong>€ 5 en 2%</strong></th><td>Elke organisatie bepaalt zelf hoe streng ze is</td></tr>
+<tr><th scope="row">De grens geldt in <strong>beide richtingen</strong></th><td>Een lagere factuur kan betekenen dat er iets ontbreekt of dat er nog een factuur komt</td></tr>
+<tr><th scope="row">De grens geldt per <strong>inkooppost</strong> (het totaal van de factuurregels voor die post), niet per factuur</th><td>Anders vallen een te hoge en een te lage regel tegen elkaar weg</td></tr>
+<tr><th scope="row">Bij een geaccepteerd verschil wordt de inkoopprijs het <strong>gefactureerde bedrag</strong>; het laatste open termijn schuift mee en de marge verandert mee</th><td>Je betaalt wat de leverancier vraagt, dus het afletteren met de bank klopt tot op de cent</td></tr>
+<tr><th scope="row">RDS legt elk geaccepteerd verschil vast: bedrag, automatisch of door wie, en wanneer</th><td>Achteraf te verantwoorden</td></tr>
+<tr><th scope="row">Een verschil boven de grens volgt het vier-ogenbesluit (§11.2)</th><td>Met twee of meer mensen beslist een tweede persoon</td></tr>
+<tr><th scope="row">Geaccepteerde verschillen worden per leverancier opgeteld (§12.2)</th><td>Een leverancier die op elke factuur € 4 te veel rekent, valt zo toch op</td></tr>
+</tbody></table></div>
+<figure class="diagram"><pre class="mermaid">
+flowchart TD
+    A[&quot;Factuurregel gekoppeld aan inkooppost&quot;] --&gt; B[&quot;Verschil = gefactureerd min afgesproken&quot;]
+    B --&gt; C{&quot;Verschil binnen de kleinste van vast bedrag en percentage?&quot;}
+    C --&gt;|&quot;Ja&quot;| D[&quot;Automatisch accepteren, inkoopprijs = gefactureerd, vastleggen&quot;]
+    C --&gt;|&quot;Nee&quot;| E{&quot;Meer dan één goedkeurder?&quot;}
+    E --&gt;|&quot;Ja&quot;| F[&quot;Tweede persoon beslist&quot;]
+    E --&gt;|&quot;Nee&quot;| G[&quot;Medewerker beslist zelf&quot;]
+    F --&gt; H{&quot;Beslissing&quot;}
+    G --&gt; H
+    H --&gt;|&quot;Accepteren&quot;| I[&quot;Inkoopprijs = gefactureerd, vastleggen met naam&quot;]
+    H --&gt;|&quot;Afkeuren&quot;| J[&quot;Factuur afgekeurd, terug naar leverancier&quot;]
+</pre></figure>
 <h2 id="h-7-de-betaalrun">7. De betaalrun</h2>
 <h3 id="h-7-1-wat-het-is">7.1 Wat het is</h3>
 <div class="callout">De betaalrun is er alleen voor organisaties die <strong>betalen via RDS</strong> hebben aangezet (§13.2). Anders betaalt de<br>organisatie zelf vanuit haar pakket of bank, en houdt RDS alleen bij wat er betaald is.</div>
@@ -520,10 +562,11 @@ flowchart TD
 </pre></figure>
 <h3 id="h-12-2-per-leverancier">12.2 Per leverancier</h3>
 <div class="tablewrap"><table>
-<thead><tr><th>Leverancier</th><th>Afgesproken (lopende boekingen)</th><th>Gefactureerd</th><th>Betaald</th><th>Nog te betalen</th><th>Waarvan te laat</th></tr></thead><tbody>
-<tr><th scope="row">Villa Maslina</th><td>€ 12.400</td><td>€ 8.100</td><td>€ 7.650</td><td>€ 4.750</td><td>€ 0</td></tr>
-<tr><th scope="row">Plavi Tours</th><td>€ 3.180</td><td>€ 1.015</td><td>€ 0</td><td>€ 3.180</td><td>€ 1.015</td></tr>
+<thead><tr><th>Leverancier</th><th>Afgesproken (lopende boekingen)</th><th>Gefactureerd</th><th>Betaald</th><th>Nog te betalen</th><th>Waarvan te laat</th><th>Geaccepteerde afwijkingen deze periode</th></tr></thead><tbody>
+<tr><th scope="row">Villa Maslina</th><td>€ 12.400</td><td>€ 8.100</td><td>€ 7.650</td><td>€ 4.750</td><td>€ 0</td><td>+€ 3 (2×)</td></tr>
+<tr><th scope="row">Plavi Tours</th><td>€ 3.180</td><td>€ 1.015</td><td>€ 0</td><td>€ 3.180</td><td>€ 1.015</td><td>+€ 36 (9×) ⚠️</td></tr>
 </tbody></table></div>
+<p>De laatste kolom telt de verschillen die binnen de tolerantie automatisch of met de hand zijn geaccepteerd (§6.5). Veel kleine verschillen in dezelfde richting zijn een signaal om met de leverancier te praten.</p>
 <h3 id="h-12-3-per-periode-maand-of-kwartaal">12.3 Per periode (maand of kwartaal)</h3>
 <div class="tablewrap"><table>
 <thead><tr><th></th><th>Juni 2027</th></tr></thead><tbody>
@@ -723,6 +766,7 @@ erDiagram
 <tr><th scope="row"><code>booking_cost_installment</code></th><td><strong>Termijn</strong></td><td>inkooppost 1 — N</td></tr>
 <tr><th scope="row"><code>purchase_invoice</code></th><td>Inkoopfactuur</td><td>leverancier 1 — N</td></tr>
 <tr><th scope="row"><code>purchase_invoice_line</code></th><td>Factuurregel</td><td>factuur 1 — N; inkooppost 1 — N</td></tr>
+<tr><th scope="row"><code>purchase_price_deviation</code></th><td>Geaccepteerd verschil tussen factuur en afspraak (§6.5)</td><td>inkooppost 1 — N</td></tr>
 <tr><th scope="row"><code>supplier_payment</code></th><td>Eén betaling: overboeking of directe aankoop</td><td></td></tr>
 <tr><th scope="row"><code>supplier_payment_allocation</code></th><td>Welk deel van een betaling bij welk termijn hoort</td><td>betaling N — M termijn</td></tr>
 <tr><th scope="row"><code>payment_batch</code></th><td>Betaalrun</td><td>betaalrun 1 — N betalingen</td></tr>
@@ -823,6 +867,17 @@ CREATE TABLE purchase_invoice_line (
     amount              NUMERIC(12,2) NOT NULL
 );
 
+CREATE TABLE purchase_price_deviation (              -- geaccepteerde verschillen (§6.5)
+    purchase_price_deviation_id UUID PRIMARY KEY,
+    booking_cost_id      UUID NOT NULL REFERENCES booking_cost,
+    purchase_invoice_id  UUID NOT NULL REFERENCES purchase_invoice,
+    old_price            NUMERIC(12,2) NOT NULL,
+    new_price            NUMERIC(12,2) NOT NULL,   -- verschil = new_price - old_price
+    acceptance           VARCHAR(20)   NOT NULL,   -- AUTO (binnen tolerantie) | MANUAL
+    accepted_by          UUID,                     -- leeg bij AUTO
+    accepted_at          TIMESTAMP NOT NULL
+);
+
 CREATE TABLE payment_batch (                         -- betaalrun
     payment_batch_id UUID PRIMARY KEY,
     pay_until_date   DATE NOT NULL,
@@ -916,6 +971,8 @@ CREATE TABLE accounting_export_item (
 --   coverage_check      VARCHAR  (WARN | WARN_WITH_REASON, standaard WARN; §12.4)
 --   four_eyes_payment_batch       BOOLEAN       (standaard TRUE; §11.2)
 --   invoice_approval_threshold    NUMERIC(12,2) (standaard 2500.00; §11.2)
+--   tolerance_amount              NUMERIC(12,2) (standaard 5.00; §6.5)
+--   tolerance_percentage          NUMERIC(5,2)  (standaard 2.00; §6.5)
 --
 -- Reden bij doorgaan ondanks slechte dekking (§12.4), met wie en wanneer:
 --   booking_cost.coverage_override_reason / _by / _at        (bij bevestigen)
@@ -981,7 +1038,7 @@ flowchart LR
 <tr><th scope="row">2</th><td>Welk boekhoudpakket?</td><td><strong>Besloten:</strong> RDS kiest geen pakket; generieke export (§13).</td></tr>
 <tr><th scope="row">3</th><td>Alleen euro?</td><td>Ja, in eerste instantie. Leveranciers in de eurozone (zoals Kroatië) betaal je via SEPA.</td></tr>
 <tr><th scope="row">4</th><td>Standaardschema als een leverancier geen schema heeft?</td><td><strong>Besloten:</strong> standaardschema per organisatie, zelf aan te passen; een nieuwe organisatie begint met 100%, 30 dagen na factuurdatum. Nieuw anker <em>factuurdatum</em> met "wacht op factuur". RDS meldt het gebruik van het standaardschema (§5.1, §5.2).</td></tr>
-<tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td>Instelling per organisatie; standaard € 1.</td></tr>
+<tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td><strong>Besloten:</strong> de kleinste van een vast bedrag en een percentage, in beide richtingen, per inkooppost. Instelling per organisatie, standaard € 5 en 2%. Geaccepteerde verschillen worden vastgelegd en per leverancier opgeteld (§6.5).</td></tr>
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade. Instelbaar per organisatie: alleen waarschuwen of waarschuwen met reden (§12.4).</td></tr>
 <tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td><strong>Besloten:</strong> per handeling (§11.2). IBAN altijd extra controle (tweede persoon, of bij één persoon 24 uur wachttijd en mail), plus telefonische controle. Betaalrun instelbaar, standaard aan. Factuur alleen bij afwijking of boven een drempelbedrag (standaard € 2.500).</td></tr>
 <tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td>Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis.</td></tr>
