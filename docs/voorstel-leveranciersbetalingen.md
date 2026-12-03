@@ -147,7 +147,7 @@ toeristenbelasting die we apart betalen. De verkoopprijs blijft één bedrag op 
 | Leverancier | Wie we betalen. Mag een *losse* leverancier zijn (zie §4.4). | Ja bij op rekening; optioneel bij direct gekocht |
 | Inkoopprijs | Wat we betalen | Ja (bij geen inkoop: € 0) |
 | Prijsstatus | **Geschat** (uit prijslijst of offerte) of **Bevestigd** (de leverancier heeft het bevestigd) | Ja |
-| Referentie leverancier | Het reserveringsnummer bij de leverancier. Staat later op de factuur en is de sleutel om te matchen. | Nee, maar sterk aangeraden |
+| Referentie leverancier | Het reserveringsnummer bij de leverancier. Staat later op de factuur; is hij uniek, dan koppelt RDS de factuurregel zelf (§6.2). | Nee, maar sterk aangeraden |
 | Bevestigd op / door | Wanneer en door wie de bevestiging is vastgelegd | Bij bevestigen |
 
 ### 4.4 Losse leveranciers
@@ -305,10 +305,48 @@ leverancier wat we hebben afgesproken?
 
 Een creditnota is een factuur met een negatief bedrag.
 
+**Eerst de inkooppost, dan de factuur.** De inkooppost ontstaat als de medewerker de reis samenstelt en bevestigt,
+dus vóórdat er een factuur is. Een factuurregel wordt daarna aan die inkooppost gekoppeld. Een betaling hoort bij een
+termijn; factuur en betaling raken elkaar dus niet rechtstreeks, maar komen samen bij de inkooppost.
+
+```
+boeking
+  └─ inkooppost  (wat we afspraken: villa, € 1.000)
+       ├─ termijnen          (wanneer we betalen: € 300 + € 700)
+       │    └─ betalingen    (wat er echt betaald is) ← bankafschrift
+       └─ factuurregels      (wat de leverancier vraagt) ← factuur
+```
+
+| Waarom de inkooppost eerst komt | Uitleg |
+|---|---|
+| Een factuur **controleren** | Je kunt alleen controleren tegen een afspraak die er al is |
+| **Voorschotten** betalen | Veel leveranciers sturen voor het voorschot geen factuur (§6.4) |
+| **Dekking** waarschuwen | Bij het bevestigen, ruim vóór de factuur (§12.4) |
+| Zien wat er **nog** betaald moet worden | Een factuur die nog niet binnen is, zie je anders nergens |
+| De **marge** tonen | Al bij het samenstellen van de reis, niet pas achteraf |
+
+Een gewoon boekhoudpakket werkt andersom: daar ontstaat een kostenpost pas als de factuur binnenkomt. Dan zie je alleen
+achteraf wat iets kostte en kun je niets controleren. Voor de uitzonderingen waarbij een factuurregel tóch een
+inkooppost maakt, zie §6.6.
+
 ### 6.2 Een verzamelfactuur koppelen
 
-Een verzamelfactuur heeft regels voor veel boekingen. Je koppelt elke regel aan een inkooppost. Het systeem helpt
-door te zoeken op de **referentie van de leverancier**, daarna op naam van de gast en datum.
+Een verzamelfactuur heeft regels voor veel boekingen. Elke regel wordt aan een inkooppost gekoppeld. RDS zoekt in deze
+volgorde:
+
+| # | RDS zoekt op | Wat er gebeurt |
+|---|---|---|
+| 1 | De **referentie van de leverancier** (§4.3), en die past bij precies één inkooppost van deze leverancier | RDS koppelt **zelf**, zonder te vragen. De medewerker ziet "automatisch gekoppeld" en kan het nog wijzigen. |
+| 2 | **Ons boekingsnummer** in de omschrijving van de regel | RDS stelt de inkooppost(en) van die boeking bij deze leverancier voor; de medewerker bevestigt |
+| 3 | **Naam van de gast en datum** | RDS stelt voor; de medewerker bevestigt |
+| — | Niets gevonden | De medewerker koppelt zelf, of maakt een inkooppost aan vanuit de regel (§6.6) |
+
+Om stap 1 en 2 zo vaak mogelijk te laten slagen:
+
+- Leg bij het bevestigen de **referentie van de leverancier** vast.
+- Zet **ons boekingsnummer** in de reserveringsaanvraag aan de leverancier, en vraag de leverancier dat nummer op de
+  factuur te vermelden. Het boekingsnummer is al beschikbaar in de e-mail- en documenttemplates. Veel leveranciers
+  doen dit als je erom vraagt; het koppelen wordt dan bijna altijd exact.
 
 **Voorbeeld:** maandfactuur juni van Plavi Tours, € 1.015.
 
@@ -339,8 +377,9 @@ sequenceDiagram
 
     M->>S: Factuur invoeren, pdf uploaden
     S->>S: Controle: factuurnummer niet eerder ingevoerd bij deze leverancier
-    M->>S: Regels koppelen aan inkoopposten
-    S-->>M: Voorstellen op referentie, naam en datum
+    S->>S: Regels met een unieke referentie van de leverancier zelf koppelen
+    S-->>M: Voorstellen voor de rest: ons boekingsnummer, naam en datum
+    M->>S: Voorstellen bevestigen, rest zelf koppelen of inkooppost maken
     S->>S: Per regel vergelijken met afgesproken bedrag
     alt Verschil boven tolerantie
         S-->>M: Afwijking tonen
@@ -417,6 +456,40 @@ flowchart TD
     H -->|"Accepteren"| I["Inkoopprijs = gefactureerd, in logboek met naam"]
     H -->|"Afkeuren"| J["Factuur afgekeurd, terug naar leverancier"]
 ```
+
+### 6.6 Wanneer een factuurregel tóch een inkooppost maakt
+
+Er zijn drie uitzonderingen op "eerst de inkooppost". In alle drie maakt de medewerker bij het koppelen een inkooppost
+aan **vanuit de factuurregel**; de regel is er meteen aan gekoppeld.
+
+| Situatie | Voorbeeld | Wat er gebeurt |
+|---|---|---|
+| **Algemene kosten** op een verzamelfactuur | Administratiekosten € 15 | Een inkooppost zonder boeking, soort `ALGEMEEN` (§4.1) |
+| **Iets extra's** dat niet was vastgelegd | Een extra bed, of een activiteit die ter plaatse is bijgeboekt | Een nieuwe inkooppost bij de juiste boeking (en eventueel regel of activiteit) |
+| **Vergeten** vast te leggen | De boottocht is nooit als inkooppost ingevoerd | Hetzelfde als hierboven |
+
+Zo'n inkooppost krijgt het kenmerk **"ontstaan uit factuur"**. RDS toont daarbij: "Er was geen afspraak om deze
+factuurregel tegen te controleren." Het bedrag van de factuurregel wordt de inkoopprijs; de tolerantie (§6.5) speelt
+dus geen rol. Bij twee of meer goedkeurders keurt een tweede persoon zo'n factuur goed, net als bij een afwijking
+(§11.2).
+
+De termijnen volgen het schema van de leverancier, of de vaste regel van 30 dagen na factuurdatum (§5.2).
+
+### 6.7 E-facturen inlezen (later)
+
+Het grootste handwerk bij facturen is het overnemen van kop en regels van de pdf. Een leverancier die een
+**e-factuur** stuurt (UBL, het Europese standaardformaat), levert die gegevens al als data mee. RDS kan zo'n factuur
+dan zelf inlezen: leverancier herkennen aan IBAN of naam, kop en regels overnemen, en daarna automatisch koppelen
+zoals in §6.2.
+
+| | Pdf-factuur | E-factuur (UBL) |
+|---|---|---|
+| Kop en regels | Medewerker neemt over | RDS leest in |
+| Koppelen | Automatisch waar mogelijk (§6.2) | Hetzelfde |
+| Controle en goedkeuren | Hetzelfde | Hetzelfde |
+
+Dit hoort bij fase 4 (§17), naast de UBL-export naar de boekhouding. Facturen lezen uit een pdf (OCR) blijft buiten
+scope (§19).
 
 ---
 
@@ -691,7 +764,7 @@ Verplicht vier ogen zou RDS voor haar onbruikbaar maken, en helemaal niets is vo
 |---|---|---|---|
 | **IBAN wijzigen** | Hoog: alle volgende betalingen gaan naar de oplichter | Altijd een tweede persoon, plus het vinkje "telefonisch gecontroleerd" (§11.3) | Het vinkje "telefonisch gecontroleerd", een **wachttijd van 24 uur** en een melding per mail (§11.3) |
 | **Betaalrun goedkeuren** | Middel: de bank is nog een laatste controle | Altijd een tweede persoon: niet door degene die de run maakte | Zelf. Kan de bank zelf twee handtekeningen vereisen, dan is dat de tweede controle. |
-| **Factuur goedkeuren** | Laag tot middel: de koppeling met de afspraak en de tolerantie vangen al veel af | Alleen bij een **afwijking** boven de tolerantie (§6.5): niet door degene die de factuur invoerde | Zelf; de controle tegen de afspraak blijft |
+| **Factuur goedkeuren** | Laag tot middel: de koppeling met de afspraak en de tolerantie vangen al veel af | Alleen bij een **afwijking** boven de tolerantie (§6.5) of een regel zonder afspraak (§6.6): niet door degene die de factuur invoerde | Zelf; de controle tegen de afspraak blijft |
 
 Spelregels:
 
@@ -707,7 +780,7 @@ flowchart TD
     B -->|"Ja"| C{"Welke handeling?"}
     C -->|"IBAN"| D["Tweede persoon keurt goed"]
     C -->|"Betaalrun"| D
-    C -->|"Factuur"| F{"Afwijking boven de tolerantie?"}
+    C -->|"Factuur"| F{"Afwijking boven de tolerantie, of regel zonder afspraak?"}
     F -->|"Ja"| D
     F -->|"Nee"| G["Zelf goedkeuren"]
     B -->|"Nee"| H{"IBAN?"}
@@ -1015,7 +1088,7 @@ organisaties echt anders werken én het zonder instelling niet kan. Geen "instel
 |---|---|
 | Leverancier zonder eigen betaalschema (§5.2) | 100%, 30 dagen na factuurdatum |
 | Tolerantie bij afwijkende facturen (§6.5) | De kleinste van € 5 en 2%, in beide richtingen, per inkooppost |
-| Vier ogen (§11.2) | Automatisch. Met twee of meer goedkeurders: een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon: bij een IBAN-wijziging telefonische controle, 24 uur wachttijd en een mail. |
+| Vier ogen (§11.2) | Automatisch. Met twee of meer goedkeurders: een tweede persoon bij IBAN, betaalrun en facturen met een afwijking of een regel zonder afspraak. Met één persoon: bij een IBAN-wijziging telefonische controle, 24 uur wachttijd en een mail. |
 | Dekkingswaarschuwing (§12.4) | Altijd een gewone waarschuwing, nooit een blokkade |
 | Betaalbestand (§7.5) | Alleen pain.001.001.09, losse afschrijvingen, eerstvolgende werkdag |
 | Export (§13.4) | CSV en pdf's in één zip |
@@ -1114,6 +1187,7 @@ CREATE TABLE booking_cost (                          -- inkooppost
     supplier_reference   VARCHAR(100),
     confirmed_at         TIMESTAMP,
     confirmed_by         UUID,
+    created_from_invoice BOOLEAN NOT NULL DEFAULT FALSE,   -- "ontstaan uit factuur" (§6.6)
     CHECK (booking_line_id IS NULL OR booking_activity_id IS NULL),
     CHECK ((booking_line_id IS NULL AND booking_activity_id IS NULL) OR booking_id IS NOT NULL),
     CHECK (purchase_method <> 'ON_ACCOUNT' OR supplier_id IS NOT NULL)
@@ -1153,6 +1227,7 @@ CREATE TABLE purchase_invoice_line (
     purchase_invoice_line_id UUID PRIMARY KEY,
     purchase_invoice_id UUID NOT NULL REFERENCES purchase_invoice ON DELETE CASCADE,
     booking_cost_id     UUID REFERENCES booking_cost,     -- NULL = nog niet gekoppeld
+    matched_by          VARCHAR(20),                      -- AUTOMATIC (unieke referentie) | SUGGESTION | MANUAL (§6.2)
     description         VARCHAR(255)  NOT NULL,
     amount              NUMERIC(12,2) NOT NULL
 );
@@ -1329,9 +1404,9 @@ Elke fase is op zichzelf bruikbaar.
 | Fase | Inhoud | Wat je er dan aan hebt |
 |---|---|---|
 | **1. Inkoop vastleggen** | Inkoopposten (drie inkoopwijzen, losse leveranciers, soort), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking | Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden |
-| **2. Facturen en betaalrun** | Inkoopfacturen en verzamelfacturen koppelen, goedkeuren, instelling *betalen via RDS*, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring | Je betaalt leveranciers in één keer per week, gecontroleerd |
+| **2. Facturen en betaalrun** | Inkoopfacturen en verzamelfacturen koppelen (automatisch bij een unieke referentie, voorstellen op boekingsnummer en naam), inkooppost maken vanuit een factuurregel, goedkeuren, instelling *betalen via RDS*, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring | Je betaalt leveranciers in één keer per week, gecontroleerd |
 | **3. Afletteren en boekhouding** | camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, generieke export (CSV + pdf's) | Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip |
-| **4. Optioneel** | UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen | Minder downloaden en uploaden |
+| **4. Optioneel** | E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen | Minder downloaden en uploaden |
 
 ```mermaid
 flowchart LR
@@ -1369,7 +1444,7 @@ zonder instelling niet kan.
 |---|---|
 | De boekhouding zelf | Dat doet de boekhouder van de organisatie in zijn eigen pakket; RDS is geen boekhoudpakket (§13) |
 | Een koppeling met één specifiek pakket in de kern van RDS | Organisaties gebruiken verschillende pakketten; koppelingen kunnen later alleen als losse uitvoering (§13.1) |
-| Facturen automatisch lezen (OCR) | Eerst handmatig; later eventueel via het boekhoudpakket |
+| Facturen uit een pdf lezen (OCR) | Onbetrouwbaar en veel werk; e-facturen (§6.7) lossen hetzelfde netter op |
 | Declaraties van medewerkers | Kleine, aparte stroom; fase 4 |
 | Kasboek | Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten |
 | Echte meerdere munten (munt per leverancier, controle in vreemde munt, internationale betalingen in de betaalrun) | Veel werk en elke bank doet het anders; pas bouwen als een organisatie erom vraagt (§7.6) |
