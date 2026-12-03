@@ -82,7 +82,7 @@ flowchart LR
 <thead><tr><th>Woord</th><th>Betekenis</th><th>Voorbeeld</th></tr></thead><tbody>
 <tr><th scope="row"><strong>Verkoopprijs</strong></th><td>Wat de boeker ons betaalt. Bestaat al: <code>price</code> op de boekingsregel, <code>total_price</code> op de boekingsactiviteit.</td><td>Villa € 1.400</td></tr>
 <tr><th scope="row"><strong>Inkoopprijs</strong></th><td>Wat wij de leverancier betalen.</td><td>Villa € 1.000</td></tr>
-<tr><th scope="row"><strong>Marge</strong></th><td>Verkoopprijs min inkoopprijs: wat wij eraan overhouden.</td><td>€ 400</td></tr>
+<tr><th scope="row"><strong>Marge (vóór btw)</strong></th><td>Verkoopprijs min inkoopprijs, beide inclusief btw. Over deze marge betaalt de organisatie nog btw volgens de margeregeling; dat rekent de boekhouder uit. Het is dus niet de winst.</td><td>€ 400</td></tr>
 <tr><th scope="row"><strong>Inkooppost</strong></th><td>Eén ding dat we inkopen voor een boeking, met een inkoopprijs.</td><td>"Villa Maslina, 15–22 juni"</td></tr>
 <tr><th scope="row"><strong>Inkoopwijze</strong></th><td>Hoe we iets inkopen: op rekening, direct gekocht of geen inkoop.</td><td>Op rekening</td></tr>
 <tr><th scope="row"><strong>Betaalschema</strong></th><td>De afspraak met een leverancier over <em>wanneer</em> we betalen.</td><td>30% na bevestiging, rest 30 dagen vóór aankomst</td></tr>
@@ -258,7 +258,7 @@ stateDiagram-v2
 <tr><th scope="row">Leverancier</th><td>Van wie de factuur komt</td></tr>
 <tr><th scope="row">Factuurnummer</th><td>Uniek per leverancier: dezelfde factuur twee keer invoeren kan niet</td></tr>
 <tr><th scope="row">Factuurdatum, vervaldatum</th><td>Zoals op de factuur</td></tr>
-<tr><th scope="row">Totaalbedrag, btw-bedrag</th><td>Zoals op de factuur</td></tr>
+<tr><th scope="row">Totaalbedrag</th><td>Zoals op de factuur, <strong>inclusief btw</strong>. RDS legt de btw niet apart vast (§12.5).</td></tr>
 <tr><th scope="row">Het pdf-bestand</th><td>De factuur zelf, als bewijs</td></tr>
 <tr><th scope="row">Factuurregels</th><td>Per regel: omschrijving, bedrag en de <strong>inkooppost</strong> waar hij bij hoort</td></tr>
 </tbody></table></div>
@@ -578,7 +578,7 @@ flowchart TD
 <h3 id="h-12-1-per-boeking">12.1 Per boeking</h3>
 <p><strong>Voorbeeld:</strong> boeking 2027-041, familie Jansen.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Onderdeel</th><th>Verkoop</th><th>Inkoopwijze</th><th>Inkoop afgesproken</th><th>Gefactureerd</th><th>Betaald aan leverancier</th><th>Marge</th></tr></thead><tbody>
+<thead><tr><th>Onderdeel</th><th>Verkoop</th><th>Inkoopwijze</th><th>Inkoop afgesproken</th><th>Gefactureerd</th><th>Betaald aan leverancier</th><th>Marge (vóór btw)</th></tr></thead><tbody>
 <tr><th scope="row">Villa Maslina 15–22 juni</th><td>€ 1.400</td><td>Op rekening</td><td>€ 1.000</td><td>€ 1.000</td><td>€ 1.000</td><td>€ 400</td></tr>
 <tr><th scope="row">Boottocht 17 juni</th><td>€ 320</td><td>Op rekening</td><td>€ 240</td><td>€ 240</td><td>€ 0 (vervalt 30-06)</td><td>€ 80</td></tr>
 <tr><th scope="row">Museumbezoek 18 juni</th><td>€ 80</td><td>Direct gekocht</td><td>€ 60</td><td>n.v.t. (bon)</td><td>€ 60</td><td>€ 20</td></tr>
@@ -622,9 +622,34 @@ flowchart TD
 <tr><th scope="row">Ontvangen van boekers (Mollie)</th><td>€ 81.900</td></tr>
 <tr><th scope="row">Ingekocht (afgesproken)</th><td>€ 61.300</td></tr>
 <tr><th scope="row">Betaald aan leveranciers</th><td>€ 55.700</td></tr>
-<tr><th scope="row">Marge</th><td>€ 22.900 (27,2%)</td></tr>
+<tr><th scope="row">Marge (vóór btw)</th><td>€ 22.900 (27,2%)</td></tr>
 </tbody></table></div>
-<p>Dit overzicht gaat ook mee in de export naar de boekhouding (§13.4). De boekhouder heeft het nodig voor de <strong>btw-margeregeling voor reisbureaus</strong>: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder (§18, vraag 8).</p>
+<p>Dit overzicht gaat ook mee in de export naar de boekhouding (§13.4). De boekhouder heeft het nodig voor de <strong>btw-margeregeling voor reisbureaus</strong>: daarbij betaal je btw over de marge per reis, dus moet je per reis de inkoop kunnen laten zien. Hoe de berekening precies moet, bepaalt de boekhouder.</p>
+<h3 id="h-12-5-btw-alle-bedragen-inclusief-geen-btw-velden">12.5 Btw: alle bedragen inclusief, geen btw-velden</h3>
+<p><strong>Besloten:</strong> RDS legt <strong>geen btw</strong> vast. Elk bedrag in RDS is <strong>inclusief btw</strong>: wat je afspreekt, wat de leverancier vraagt en wat je betaalt.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>RDS gebruikt bedragen voor</th><th>Welk bedrag daarvoor nodig is</th></tr></thead><tbody>
+<tr><th scope="row">Controleren of de factuur klopt met de afspraak</th><td>Wat de leverancier vraagt: inclusief btw</td></tr>
+<tr><th scope="row">Betalen en afletteren met de bank</th><td>Wat er van je rekening gaat: inclusief btw</td></tr>
+<tr><th scope="row">Dekking (§12.4)</th><td>Geld dat binnenkomt en uitgaat: inclusief btw</td></tr>
+<tr><th scope="row">Marge per boeking</th><td>Wat je ontvangt min wat je betaalt: inclusief btw</td></tr>
+</tbody></table></div>
+<p>Waarom dat klopt en genoeg is:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Reden</th><th>Uitleg</th></tr></thead><tbody>
+<tr><th scope="row">RDS doet niets met de btw zelf</th><td>De btw is alleen van belang voor de boekhouder</td></tr>
+<tr><th scope="row">Btw op ingekochte reisdiensten is meestal geen voordeel</th><td>Bij de margeregeling voor reisbureaus vraag je die niet terug, en buitenlandse btw (zoals Kroatische PDV) ook niet. Het bedrag inclusief btw is voor de organisatie de kostprijs.</td></tr>
+<tr><th scope="row">De boekhouder heeft de pdf</th><td>De pdf van elke factuur gaat mee in de export (§13.4); daar staat de btw op</td></tr>
+<tr><th scope="row">Later komt de btw vanzelf mee</th><td>Een UBL-factuur (fase 4) bevat de btw al, zonder dat iemand hem in RDS invoert</td></tr>
+</tbody></table></div>
+<p>De marge in RDS heet daarom <strong>marge (vóór btw)</strong>, met de uitleg: "Over deze marge betaalt de organisatie nog btw volgens de margeregeling; dat rekent de boekhouder uit."</p>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Bedrag</th></tr></thead><tbody>
+<tr><th scope="row">Verkocht aan de boeker</th><td>€ 1.800</td></tr>
+<tr><th scope="row">Ingekocht, inclusief btw van de leveranciers</th><td>€ 1.300</td></tr>
+<tr><th scope="row"><strong>Marge (vóór btw)</strong></th><td><strong>€ 500</strong></td></tr>
+<tr><th scope="row"><em>Btw over de marge</em></th><td><em>Rekent de boekhouder uit</em></td></tr>
+</tbody></table></div>
 <h3 id="h-12-4-dekking-een-leverancier-betalen-v-rdat-de-boeker-heeft-betaald">12.4 Dekking: een leverancier betalen vóórdat de boeker heeft betaald</h3>
 <p><strong>Het risico.</strong> Je betaalt een leverancier een voorschot, maar de boeker heeft zelf nog niets betaald. Haakt de boeker af, dan ben je dat geld mogelijk kwijt: je hebt het voorgeschoten uit je eigen kas.</p>
 <p><strong>Het juiste moment.</strong> De verplichting ontstaat al wanneer de <strong>leverancier de boeking bevestigt</strong>. Vanaf dan moet je volgens zijn voorwaarden meestal betalen, of de boeker nu betaald heeft of niet. Een harde blokkade in de betaalrun komt dus te laat en levert alleen gedoe met de leverancier op.</p>
@@ -717,12 +742,12 @@ flowchart LR
 <p>De boekhouder (of een medewerker) maakt per periode een export. Standaard bevat die alles wat <strong>nog niet eerder is geëxporteerd</strong>.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderdeel</th><th>Per regel</th><th>Bijlagen</th></tr></thead><tbody>
-<tr><th scope="row">Inkoopfacturen</th><td>Leverancier (naam en IBAN), factuurnummer, datums, bedrag, btw, per factuurregel de soort en het boekingsnummer</td><td>Pdf van de factuur</td></tr>
+<tr><th scope="row">Inkoopfacturen</th><td>Leverancier (naam en IBAN), factuurnummer, datums, bedrag inclusief btw, per factuurregel de soort en het boekingsnummer</td><td>Pdf van de factuur (met de btw)</td></tr>
 <tr><th scope="row">Directe aankopen</th><td>Datum, verkoper, bedrag, betaalwijze, soort, boekingsnummer</td><td>Bon</td></tr>
 <tr><th scope="row">Betalingen aan leveranciers</th><td>Datum, leverancier, bedrag, IBAN, betaalkenmerk, welke facturen of termijnen</td><td>—</td></tr>
 <tr><th scope="row">Verkoop per boeking</th><td>Boekingsnummer, boeker, reisdatums, bedrag per soort</td><td>—</td></tr>
 <tr><th scope="row">Ontvangsten van boekers</th><td>Datum, boekingsnummer, bedrag, Mollie-kenmerk</td><td>—</td></tr>
-<tr><th scope="row">Marge per reis</th><td>Verkoop, inkoop, marge (§12.3)</td><td>—</td></tr>
+<tr><th scope="row">Marge per reis</th><td>Verkoop, inkoop, marge vóór btw (§12.3)</td><td>—</td></tr>
 <tr><th scope="row">Prijswijzigingen</th><td>Inkooppost, oud en nieuw bedrag, reden, wanneer (§10)</td><td>—</td></tr>
 </tbody></table></div>
 <p>Formaten:</p>
@@ -870,8 +895,7 @@ CREATE TABLE purchase_invoice (
     invoice_number   VARCHAR(50)   NOT NULL,
     invoice_date     DATE          NOT NULL,
     due_date         DATE,
-    total_amount     NUMERIC(12,2) NOT NULL,         -- negatief = creditnota
-    vat_amount       NUMERIC(12,2),
+    total_amount     NUMERIC(12,2) NOT NULL,         -- inclusief btw; negatief = creditnota (geen btw-veld, §12.5)
     status           VARCHAR(20)   NOT NULL,         -- RECEIVED | READY | APPROVED | REJECTED
     file             BYTEA,
     file_name        VARCHAR(255),
@@ -1019,7 +1043,7 @@ CREATE TABLE accounting_export_item (
 <h2 id="h-16-schermen-medewerkersapp">16. Schermen (medewerkersapp)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Scherm</th><th>Wat je er doet</th></tr></thead><tbody>
-<tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de vier stoplichten en de marge</td></tr>
+<tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de vier stoplichten en de marge (vóór btw)</td></tr>
 <tr><th scope="row"><strong>Leverancier</strong> (uitbreiding)</th><td>Bankgegevens, betaalschema, openstaand saldo</td></tr>
 <tr><th scope="row"><strong>Inkoopfacturen</strong></th><td>Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen</td></tr>
 <tr><th scope="row"><strong>Betaalruns</strong></th><td>Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden</td></tr>
@@ -1052,7 +1076,7 @@ flowchart LR
 <tr><th scope="row">5</th><td>Tolerantie bij verschil tussen factuur en afspraak?</td><td><strong>Besloten:</strong> vast de kleinste van € 5 en 2%, in beide richtingen, per inkooppost; geen instelling. Aanpassingen komen in het logboek van prijswijzigingen en worden per leverancier opgeteld (§6.5).</td></tr>
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een gewone waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade, geen instelling (§12.4).</td></tr>
 <tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td><strong>Besloten:</strong> automatisch per handeling, geen instelling (§11.2). Met twee of meer goedkeurders een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon bij IBAN telefonische controle, 24 uur wachttijd en een mail.</td></tr>
-<tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td>Alleen het btw-totaal per factuur. De margeberekening zelf doet de boekhouder; RDS levert de cijfers per reis.</td></tr>
+<tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td><strong>Besloten:</strong> geen btw in RDS. Alle bedragen zijn inclusief btw; de boekhouder haalt de btw van de pdf (later uit UBL). De marge heet "marge (vóór btw)" (§12.5).</td></tr>
 <tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
 <tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td>Met <code>PURCHASE_UPDATE</code>, maar de betaalrun moet toch nog door een tweede persoon.</td></tr>
 <tr><th scope="row">11</th><td>Staat <em>betalen via RDS</em> standaard aan of uit voor een nieuwe organisatie?</td><td>Uit. Een organisatie zet het bewust aan, samen met haar bankgegevens.</td></tr>
