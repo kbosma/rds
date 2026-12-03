@@ -47,7 +47,7 @@
 <h1>Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers</h1>
 <p>Status: <strong>voorstel, nog niet gebouwd</strong> (02-12-2026; bijgewerkt met de grens tussen RDS en de boekhouding, §13). Nog te beslissen punten staan in §18.</p>
 <p>Samengevat:</p>
-<ul><li>Het reisdossier weet nu wat de <strong>boeker</strong> betaalt (verkoopprijs, Mollie). Dit voorstel voegt de andere kant toe: wat <strong>wij aan leveranciers</strong> betalen, en of dat al gebeurd is.</li><li>Alles wat we inkopen wordt een <strong>inkooppost</strong>: een overnachting bij een villa, een boottocht, museumkaartjes, de toeristenbelasting. Het maakt niet uit of het een accommodatie of een activiteit is.</li><li>Er zijn <strong>drie manieren van inkopen</strong>: <em>op rekening</em> (leverancier stuurt een factuur), <em>direct gekocht</em> (zelf betaald met bijvoorbeeld de creditcard, er komt geen factuur) en <em>geen inkoop</em> (het kost ons niets).</li><li>Bij <em>op rekening</em> betalen we volgens het <strong>betaalschema</strong> van de leverancier in <strong>termijnen</strong> (voorschot en restant).</li><li>Facturen, ook <strong>verzamelfacturen</strong> met regels voor veel boekingen, worden regel voor regel aan inkoopposten gekoppeld en gecontroleerd tegen wat we hebben afgesproken.</li><li>Eén keer per week (of wanneer je wilt) maak je een <strong>betaalrun</strong>: alles wat betaald moet worden, opgeteld tot <strong>één overboeking per leverancier</strong>. Het systeem maakt daar een bestand van dat je in je bankomgeving uploadt; daar teken je zoals je gewend bent. Het reisdossier kan zelf nooit geld overmaken.</li><li>Het <strong>bankafschrift</strong> bevestigt dat er echt betaald is.</li><li>Per boeking zie je in één overzicht: <strong>verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge</strong> (§12).</li><li>RDS is <strong>geen boekhoudpakket</strong>. Elke organisatie kiest zelf haar boekhouder en pakket. RDS geeft de gegevens pakket-onafhankelijk door via een generieke export, met per bedrag een vaste <strong>soort</strong> (accommodatie, tour, …). Hoe de boekhouder dat boekt, bepaalt hij in zijn eigen pakket (§13).</li><li><strong>Weinig instellingen.</strong> RDS werkt met vaste, verstandige regels. Een organisatie stelt alleen in of ze <strong>via RDS betaalt</strong> en <strong>van welke rekening</strong>; al het andere ligt vast (§13.5).</li></ul>
+<ul><li>Het reisdossier weet nu wat de <strong>boeker</strong> betaalt (verkoopprijs, Mollie). Dit voorstel voegt de andere kant toe: wat <strong>wij aan leveranciers</strong> betalen, en of dat al gebeurd is.</li><li>Alles wat we inkopen wordt een <strong>inkooppost</strong>: een overnachting bij een villa, een boottocht, museumkaartjes, de toeristenbelasting. Het maakt niet uit of het een accommodatie of een activiteit is.</li><li>Er zijn <strong>drie manieren van inkopen</strong>: <em>op rekening</em> (leverancier stuurt een factuur), <em>direct gekocht</em> (zelf betaald met bijvoorbeeld de creditcard, er komt geen factuur) en <em>geen inkoop</em> (het kost ons niets).</li><li>Bij <em>op rekening</em> betalen we volgens het <strong>betaalschema</strong> van de leverancier in <strong>termijnen</strong> (voorschot en restant).</li><li>Facturen, ook <strong>verzamelfacturen</strong> met regels voor veel boekingen, worden regel voor regel aan inkoopposten gekoppeld en gecontroleerd tegen wat we hebben afgesproken.</li><li>Eén keer per week (of wanneer je wilt) maak je een <strong>betaalrun</strong>: alles wat betaald moet worden, opgeteld tot <strong>één overboeking per leverancier</strong>. Het systeem maakt daar een bestand van dat je in je bankomgeving uploadt; daar teken je zoals je gewend bent. Het reisdossier kan zelf nooit geld overmaken.</li><li>Het <strong>bankafschrift</strong> bevestigt dat er echt betaald is.</li><li>Per boeking zie je in één overzicht: <strong>verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge</strong> (§12).</li><li>RDS is <strong>geen boekhoudpakket</strong>. Elke organisatie kiest zelf haar boekhouder en pakket. RDS geeft de gegevens pakket-onafhankelijk door via een generieke export. Wat de boekhouder daarmee doet, valt buiten RDS (§13).</li><li><strong>Weinig instellingen.</strong> RDS werkt met vaste, verstandige regels. Een organisatie stelt alleen in of ze <strong>via RDS betaalt</strong> en <strong>van welke rekening</strong>; al het andere ligt vast (§13.5).</li></ul>
 <p>Verwante documenten: <a href="mollie.html">mollie.md</a>, <a href="database-model.html">database-model.md</a>, <a href="domain.html">domain.md</a>, <a href="security.html">security.md</a>.</p>
 <nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-1-het-hele-plaatje">1. Het hele plaatje</a></li><li><a href="#h-2-woordenlijst-zonder-boekhoudtaal">2. Woordenlijst (zonder boekhoudtaal)</a></li><li><a href="#h-3-drie-manieren-van-inkopen">3. Drie manieren van inkopen</a></li><li><a href="#h-4-de-inkooppost">4. De inkooppost</a></li><li><a href="#h-5-betaalschema-en-termijnen">5. Betaalschema en termijnen</a></li><li><a href="#h-6-inkoopfacturen-en-verzamelfacturen">6. Inkoopfacturen en verzamelfacturen</a></li><li><a href="#h-7-de-betaalrun">7. De betaalrun</a></li><li><a href="#h-8-direct-gekocht">8. Direct gekocht</a></li><li><a href="#h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</a></li><li><a href="#h-10-wijzigingen-en-annuleringen">10. Wijzigingen en annuleringen</a></li><li><a href="#h-11-rechten-en-beveiliging">11. Rechten en beveiliging</a></li><li><a href="#h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</a></li><li><a href="#h-13-rds-en-de-boekhouding">13. RDS en de boekhouding</a></li><li><a href="#h-14-datamodel">14. Datamodel</a></li><li><a href="#h-15-api-schets">15. API (schets)</a></li><li><a href="#h-16-schermen-medewerkersapp">16. Schermen (medewerkersapp)</a></li><li><a href="#h-17-fasering">17. Fasering</a></li><li><a href="#h-18-nog-te-beslissen">18. Nog te beslissen</a></li><li><a href="#h-19-buiten-scope">19. Buiten scope</a></li></ul></nav>
 <h2 id="h-1-het-hele-plaatje">1. Het hele plaatje</h2>
@@ -457,7 +457,7 @@ stateDiagram-v2
 <thead><tr><th>Regel</th><th>Waarom</th></tr></thead><tbody>
 <tr><th scope="row">Een leverancier heeft het kenmerk <strong>"betaalt niet in euro"</strong></th><td>RDS houdt zijn termijnen automatisch buiten de betaalrun en toont bij bevestigen dat het bedrag een schatting is</td></tr>
 <tr><th scope="row">De <strong>tolerantie</strong> (§6.5) geldt hier niet</th><td>Een verschil door de koers is geen fout van de leverancier</td></tr>
-<tr><th scope="row">De aanpassing komt in het <strong>logboek van prijswijzigingen</strong>, met de reden "aangepast op betaald bedrag"</th><td>Achteraf zie je waarom de inkoopprijs veranderde; wat dat boekhoudkundig betekent, bepaalt de boekhouder</td></tr>
+<tr><th scope="row">De aanpassing komt in het <strong>logboek van prijswijzigingen</strong>, met de reden "aangepast op betaald bedrag"</th><td>Achteraf zie je waarom de inkoopprijs veranderde</td></tr>
 <tr><th scope="row">De factuurcontrole gaat in euro's, niet in de vreemde munt</th><td>Gevolg van deze eenvoudige aanpak; de medewerker vergelijkt het bedrag in de vreemde munt zelf met de omschrijving</td></tr>
 <tr><th scope="row">De verkoopkant blijft altijd in euro's</th><td>De boeker betaalt via Mollie in euro's</td></tr>
 </tbody></table></div>
@@ -692,12 +692,11 @@ flowchart TD
 <h3 id="h-13-1-de-grens">13.1 De grens</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>In RDS</th><th>Overdracht (generiek)</th><th>Niet in RDS</th></tr></thead><tbody>
-<tr><th scope="row">Verkoop per boeking, ontvangsten van de boeker (Mollie)</th><td>Export per periode: overzichten plus de bijbehorende pdf's (§13.4)</td><td>Grootboek, grootboekrekeningen en journaalposten</td></tr>
-<tr><th scope="row">Inkoopposten, afspraken met leveranciers, termijnen</th><td>Bankbestanden in Europese standaardformaten (pain.001, camt.053)</td><td>Btw-aangifte en jaarrekening</td></tr>
-<tr><th scope="row">Inkoopfacturen invoeren, aan boekingen koppelen en controleren</th><td></td><td>Debiteuren- en crediteurenadministratie in boekhoudkundige zin</td></tr>
-<tr><th scope="row">Betaalrun en afletteren, als de organisatie dat wil (§13.2)</th><td></td><td>Een koppeling die alleen voor pakket X werkt, in de kern van RDS</td></tr>
-<tr><th scope="row">Inzage: verkocht, ontvangen, ingekocht, betaald, marge (§12)</th><td></td><td>De keuze van een boekhoudpakket</td></tr>
-<tr><th scope="row">Een vaste soort per bedrag (§13.3)</th><td></td><td>Hoe een soort geboekt wordt (rekening, btw, margeregeling): dat bepaalt de boekhouder in zijn pakket</td></tr>
+<tr><th scope="row">Verkoop per boeking, ontvangsten van de boeker (Mollie)</th><td>Export per periode: overzichten plus de bijbehorende pdf's (§13.4)</td><td>De boekhouding zelf: dat doet de boekhouder in zijn eigen pakket</td></tr>
+<tr><th scope="row">Inkoopposten, afspraken met leveranciers, termijnen</th><td>Bankbestanden in Europese standaardformaten (pain.001, camt.053)</td><td>De keuze van een boekhoudpakket</td></tr>
+<tr><th scope="row">Inkoopfacturen invoeren, aan boekingen koppelen en controleren</th><td></td><td>Een koppeling die alleen voor pakket X werkt, in de kern van RDS</td></tr>
+<tr><th scope="row">Betaalrun en afletteren, als de organisatie dat wil (§13.2)</th><td></td><td></td></tr>
+<tr><th scope="row">Inzage: verkocht, ontvangen, ingekocht, betaald, marge (§12)</th><td></td><td></td></tr>
 </tbody></table></div>
 <div class="callout"><strong>In gewone woorden:</strong> RDS weet <em>waarom</em> geld binnenkomt of uitgaat (welke boeking, welke leverancier, welke<br>afspraak). Het boekhoudpakket weet <em>hoe</em> je dat boekt. RDS geeft het "waarom" mee, zodat de boekhouder het "hoe"<br>niet hoeft uit te zoeken.</div>
 <p>De overdracht werkt als een <strong>stopcontact</strong>: RDS heeft één vaste aansluiting, en daar passen verschillende stekkers op. De eerste stekker is een generieke export die elke boekhouder kan inlezen. Een directe koppeling met een specifiek pakket kan later als losse stekker worden toegevoegd, zonder dat de kern van RDS verandert.</p>
@@ -725,8 +724,8 @@ flowchart LR
 <tr><th scope="row">Controle-overzicht (§12)</th><td>Volledig</td><td>Volledig</td></tr>
 </tbody></table></div>
 <p>In beide gevallen weet je in RDS per boeking of de leveranciers betaald zijn.</p>
-<h3 id="h-13-3-soorten-wat-voor-geld-het-is">13.3 Soorten: wat voor geld het is</h3>
-<p>RDS kent een <strong>vaste lijst soorten</strong>. Die ligt in de code vast, net als de lijst met diëten. Elke inkooppost en elk verkoopbedrag krijgt automatisch een soort; een medewerker kan die bij een inkooppost aanpassen.</p>
+<h3 id="h-13-3-soorten-waar-een-bedrag-voor-is">13.3 Soorten: waar een bedrag voor is</h3>
+<p>RDS kent een <strong>vaste lijst soorten</strong>. Die ligt in de code vast, net als de lijst met diëten. Elke inkooppost en elk verkoopbedrag krijgt automatisch een soort; een medewerker kan die bij een inkooppost aanpassen. De soort zegt alleen waar een bedrag voor is. Ze gaat mee in de export, zodat de boekhouder dat ook ziet.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Soort</th><th>Inkoop</th><th>Verkoop</th><th>Wordt automatisch gekozen bij</th></tr></thead><tbody>
 <tr><th scope="row"><code>ACCOMMODATIE</code></th><td>✔</td><td>✔</td><td>Boekingsregel</td></tr>
@@ -737,7 +736,6 @@ flowchart LR
 <tr><th scope="row"><code>TOERISTENBELASTING</code></th><td>✔</td><td>✔</td><td>Handmatig</td></tr>
 <tr><th scope="row"><code>ALGEMEEN</code></th><td>✔</td><td></td><td>Kosten zonder boeking, zoals administratiekosten op een verzamelfactuur</td></tr>
 </tbody></table></div>
-<p>RDS koppelt aan een soort <strong>geen</strong> boekhoudkundige betekenis: geen grootboekrekening, geen btw-code, geen kenmerk voor de margeregeling. De boekhouder ziet de soort in de export en bepaalt in zijn eigen pakket hoe hij die boekt. Veel pakketten kunnen dat bij het inlezen onthouden.</p>
 <h3 id="h-13-4-de-generieke-export">13.4 De generieke export</h3>
 <p>De boekhouder (of een medewerker) maakt per periode een export. Standaard bevat die alles wat <strong>nog niet eerder is geëxporteerd</strong>.</p>
 <div class="tablewrap"><table>
@@ -788,10 +786,10 @@ sequenceDiagram
 <tr><th scope="row">Dekkingswaarschuwing (§12.4)</th><td>Altijd een gewone waarschuwing, nooit een blokkade</td></tr>
 <tr><th scope="row">Betaalbestand (§7.5)</th><td>Alleen pain.001.001.09, losse afschrijvingen, eerstvolgende werkdag</td></tr>
 <tr><th scope="row">Export (§13.4)</th><td>CSV en pdf's in één zip</td></tr>
-<tr><th scope="row">Soorten (§13.3)</th><td>Vaste lijst in de code; geen boekhoudkundige betekenis in RDS</td></tr>
+<tr><th scope="row">Soorten (§13.3)</th><td>Vaste lijst in de code</td></tr>
 </tbody></table></div>
 <p>Per leverancier legt een medewerker alleen <strong>feiten</strong> vast: bankgegevens, eventueel een eigen betaalschema, en of hij in euro's betaalt.</p>
-<p><strong>Waarom een vaste lijst soorten en geen vrije lijst per organisatie:</strong> overzichten in RDS betekenen dan bij elke organisatie hetzelfde, en RDS kan de soort automatisch kiezen bij accommodaties en activiteiten. Hoe fijn of grof de boekhouder boekt, bepaalt hij in zijn eigen pakket.</p>
+<p><strong>Waarom een vaste lijst soorten en geen vrije lijst per organisatie:</strong> overzichten in RDS betekenen dan bij elke organisatie hetzelfde, en RDS kan de soort automatisch kiezen bij accommodaties en activiteiten.</p>
 <h2 id="h-14-datamodel">14. Datamodel</h2>
 <h3 id="h-14-1-overzicht">14.1 Overzicht</h3>
 <figure class="diagram"><pre class="mermaid">
@@ -1080,13 +1078,13 @@ flowchart LR
 <tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
 <tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td>Met <code>PURCHASE_UPDATE</code>, maar de betaalrun moet toch nog door een tweede persoon.</td></tr>
 <tr><th scope="row">11</th><td>Staat <em>betalen via RDS</em> standaard aan of uit voor een nieuwe organisatie?</td><td>Uit. Een organisatie zet het bewust aan, samen met haar bankgegevens.</td></tr>
-<tr><th scope="row">12</th><td>Is de lijst soorten compleet?</td><td>Voorleggen aan een boekhouder voordat fase 3 begint. Of een soort onder de margeregeling valt, bepaalt de boekhouder zelf; RDS legt dat niet vast (§13.3).</td></tr>
+<tr><th scope="row">12</th><td>Is de lijst soorten compleet?</td><td>Voorleggen aan een paar organisaties voordat fase 3 begint (§13.3).</td></tr>
 <tr><th scope="row">13</th><td>Welke kolommen staan precies in de CSV-export?</td><td>Uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties.</td></tr>
 </tbody></table></div>
 <h2 id="h-19-buiten-scope">19. Buiten scope</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderwerp</th><th>Waarom niet nu</th></tr></thead><tbody>
-<tr><th scope="row">Volledige boekhouding (grootboek, journaalposten, btw-aangifte, jaarrekening)</th><td>Dat doet het boekhoudpakket dat de boekhouder van de organisatie kiest; RDS is geen boekhoudpakket (§13)</td></tr>
+<tr><th scope="row">De boekhouding zelf</th><td>Dat doet de boekhouder van de organisatie in zijn eigen pakket; RDS is geen boekhoudpakket (§13)</td></tr>
 <tr><th scope="row">Een koppeling met één specifiek pakket in de kern van RDS</th><td>Organisaties gebruiken verschillende pakketten; koppelingen kunnen later alleen als losse uitvoering (§13.1)</td></tr>
 <tr><th scope="row">Facturen automatisch lezen (OCR)</th><td>Eerst handmatig; later eventueel via het boekhoudpakket</td></tr>
 <tr><th scope="row">Declaraties van medewerkers</th><td>Kleine, aparte stroom; fase 4</td></tr>
