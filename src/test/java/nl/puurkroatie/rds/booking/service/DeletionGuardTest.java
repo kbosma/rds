@@ -98,12 +98,15 @@ class DeletionGuardTest {
         guard.verifySupplierDeletable(ID);
         guard.verifyActivityDeletable(ID);
 
+        // De leverancier telt ook zijn inkoopposten en betalingen (V3): twee extra queries vóór de boekingscheck.
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(entityManager, org.mockito.Mockito.times(4)).createQuery(captor.capture(), eq(Long.class));
+        verify(entityManager, org.mockito.Mockito.times(6)).createQuery(captor.capture(), eq(Long.class));
         assertTrue(captor.getAllValues().get(0).contains("b.booker.bookerId = :id"));
         assertTrue(captor.getAllValues().get(1).contains("l.accommodation.accommodationId = :id"));
-        assertTrue(captor.getAllValues().get(2).contains("l.supplier.supplierId = :id"));
-        assertTrue(captor.getAllValues().get(3).contains("a.activity.activityId = :id"));
+        assertTrue(captor.getAllValues().get(2).contains("BookingCost c where c.supplier.supplierId = :id"));
+        assertTrue(captor.getAllValues().get(3).contains("SupplierPayment p where p.supplier.supplierId = :id"));
+        assertTrue(captor.getAllValues().get(4).contains("l.supplier.supplierId = :id"));
+        assertTrue(captor.getAllValues().get(5).contains("a.activity.activityId = :id"));
     }
 
     @Test

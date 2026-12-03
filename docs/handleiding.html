@@ -216,7 +216,11 @@ flowchart LR
 <tr><th scope="row">68</th><td><code>BOOKING_STATUS_REVERT</code></td><td>status terugzetten met reden, zolang er niets betaald is (V20)</td><td>–</td><td>✓</td><td>✓</td><td><code>/api/bookings/{id}/status-revert</code></td></tr>
 <tr><th scope="row">69</th><td><code>BOOKING_STATUS_REVERT_PAID</code></td><td>status terugzetten, ook als er al betaald is (V20)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/bookings/{id}/status-revert</code></td></tr>
 <tr><th scope="row">70</th><td><code>BOOKING_COMPLETE</code></td><td>boeking afronden (V20)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/bookings/{id}/complete</code></td></tr>
-<tr><th scope="row"></th><td><strong>Totaal: 70</strong></td><td></td><td><strong>28</strong></td><td><strong>56</strong></td><td><strong>23</strong></td><td></td></tr>
+<tr><th scope="row">71</th><td><code>PURCHASE_READ</code></td><td>inkoop van een boeking bekijken: inkoopposten, termijnen, betalingen, controle-overzicht (V3, vereist <code>BOOKING_READ</code>)</td><td>–</td><td>✓</td><td>✓</td><td><code>/api/booking-costs</code>, <code>/api/bookings/{id}/purchase-summary</code>, <code>/api/supplier-payments/{id}/receipt</code></td></tr>
+<tr><th scope="row">72</th><td><code>PURCHASE_CREATE</code></td><td>inkooppost toevoegen (V3)</td><td>–</td><td>✓</td><td>✓</td><td><code>/api/booking-costs</code></td></tr>
+<tr><th scope="row">73</th><td><code>PURCHASE_UPDATE</code></td><td>inkooppost wijzigen en bevestigen, termijn aanpassen of vrijgeven, betaling vastleggen, bewijs toevoegen (V3)</td><td>–</td><td>✓</td><td>✓</td><td><code>/api/booking-costs</code>, <code>/api/booking-cost-installments</code>, <code>/api/supplier-payments</code></td></tr>
+<tr><th scope="row">74</th><td><code>PURCHASE_DELETE</code></td><td>inkooppost of betaling aan een leverancier verwijderen (V3)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/booking-costs</code>, <code>/api/supplier-payments</code></td></tr>
+<tr><th scope="row"></th><td><strong>Totaal: 74</strong></td><td></td><td><strong>28</strong></td><td><strong>60</strong></td><td><strong>26</strong></td><td></td></tr>
 </tbody></table></div>
 <h3 id="h-2-5-dezelfde-matrix-per-domein-leesversie">2.5 Dezelfde matrix per domein (leesversie)</h3>
 <p>Letters: <strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete, <strong>S</strong> = versturen. Een streepje betekent: geen recht.</p>
@@ -235,6 +239,7 @@ flowchart LR
 <tr><th scope="row"><code>ACTIVITY</code></th><td>–</td><td>C R U D</td><td>R</td><td>activiteiten (stamgegevens)</td></tr>
 <tr><th scope="row"><code>DOCUMENT</code></th><td>–</td><td>C R U</td><td>C R U</td><td>documenten bij boekingen; genereren (geen verwijderen: een document wordt nooit verwijderd)</td></tr>
 <tr><th scope="row"><code>PAYMENT</code></th><td>–</td><td>C R U D\*</td><td>C R</td><td>Mollie-betalingen en koppeling aan boekingen</td></tr>
+<tr><th scope="row"><code>PURCHASE</code></th><td>–</td><td>C R U D</td><td>C R U</td><td>inkoop: inkoopposten, termijnen, betalingen aan leveranciers (V3)</td></tr>
 <tr><th scope="row"><code>PAYMENT_CORRECT</code></th><td>✓</td><td>✓</td><td>–</td><td>statuscorrectie van een betaling</td></tr>
 <tr><th scope="row"><code>PAYMENT_RELINK</code></th><td>✓</td><td>✓</td><td>–</td><td>betaling herkoppelen met reden</td></tr>
 <tr><th scope="row"><code>TEMPLATE</code></th><td>–</td><td>C R U D</td><td>R</td><td>Word-templates, e-mailtemplates, afbeeldingenbibliotheek</td></tr>
@@ -390,6 +395,7 @@ flowchart TD
 <tr><th scope="row"><strong>Activiteiten</strong></th><td>activiteit, datum en tijden, trefpunt, totaalprijs</td><td>toevoegen/bewerken/verwijderen</td></tr>
 <tr><th scope="row"><strong>Reizigers</strong></th><td>naam, geslacht, geboortedatum, initialen</td><td>toevoegen/bewerken/verwijderen</td></tr>
 <tr><th scope="row"><strong>Betalingen</strong> (alleen met <code>PAYMENT_READ</code>)</th><td>omschrijving (met de soort: <em>Voorschot</em>, <em>Restant</em> of <em>Volledige betaling</em>), bedrag, status, uiterlijke betaaldatum</td><td><strong>Nieuwe betaling</strong> (<code>PAYMENT_CREATE</code>); oog-icoon opent het betalingsvenster met de statushistorie. In dat venster staan <em>Naar andere boeking koppelen</em> (<code>PAYMENT_RELINK</code>) en <em>Correctie registreren</em> (<code>PAYMENT_CORRECT</code>). Een betaling bewerken (potlood, <code>PAYMENT_UPDATE</code>) kan alleen in het scherm <em>Betalingen</em>, en alleen zolang de betaling nog niet bij Mollie bestaat.</td></tr>
+<tr><th scope="row"><strong>Inkoop</strong> (alleen met <code>PURCHASE_READ</code>)</th><td>verkoop, inkoop, betaald aan leveranciers, nog te betalen (en wat te laat is), ontvangen van de boeker, <strong>marge (vóór btw)</strong>; drie lampjes <em>Boeker</em>, <em>Leveranciers</em> en <em>Dekking</em>; per onderdeel (verblijf, activiteit, hele boeking) de inkoopposten met hun controle (bijv. <em>Nog niet bevestigd</em>, <em>Bon ontbreekt</em>, <em>Te laat</em>). Uitklappen toont de termijnen, de betalingen met bewijs en de prijswijzigingen.</td><td><strong>Inkooppost</strong> (<code>PURCHASE_CREATE</code>); <strong>Bevestigen</strong>, bewerken, <strong>Betaald zetten</strong>, termijn aanpassen of <strong>vrijgeven</strong>, bewijs toevoegen (<code>PURCHASE_UPDATE</code>); post of betaling verwijderen (<code>PURCHASE_DELETE</code>). Zie §6.9.</td></tr>
 <tr><th scope="row"><strong>Berichten en documenten</strong> (tijdlijn; documenten met <code>DOCUMENT_READ</code>)</th><td>e-mails aan de hoofdboeker, documenten en betalingen, nieuwste bovenaan, met filter <em>Alles/E-mail/Documenten/Betalingen</em></td><td><strong>Toevoegen → E-mail aan hoofdboeker</strong> (<code>EMAIL_SEND</code>), <strong>Toevoegen → Document</strong> (<code>DOCUMENT_CREATE</code>)</td></tr>
 </tbody></table></div>
 <p><strong>Boekingsregel (accommodatie) toevoegen.</strong> Kies een accommodatie, de leverancier, <em>Van datum</em>, <em>Tot datum</em> en de prijs. Het systeem controleert de periodes:</p>
@@ -436,11 +442,11 @@ flowchart TD
 <div class="tablewrap"><table>
 <thead><tr><th>Scherm</th><th>Velden</th><th>Bijzonderheden</th></tr></thead><tbody>
 <tr><th scope="row"><strong>Accommodaties</strong></th><td><em>Code</em> (key) en <em>Naam</em> verplicht</td><td>adressen (met rol), <strong>leveranciers koppelen/ontkoppelen</strong>; lijst toont naam, code, leverancier, adres; zoeken op naam, code of leverancier</td></tr>
-<tr><th scope="row"><strong>Leveranciers</strong></th><td><em>Code</em> en <em>Naam</em> verplicht, <em>Telefoon</em></td><td>adressen, gekoppelde accommodaties; zoeken op naam of code</td></tr>
+<tr><th scope="row"><strong>Leveranciers</strong></th><td><em>Code</em> en <em>Naam</em> verplicht, <em>Telefoon</em></td><td>adressen, gekoppelde accommodaties, <strong>betaalschema</strong> (§6.9); zoeken op naam of code. Een <strong>losse leverancier</strong> (aangemaakt vanuit een inkooppost) heeft het label <em>Losse leverancier</em>, geen verplichte code en staat niet in de lijst; met <code>SUPPLIER_CREATE</code> neem je hem op met <em>Code</em> + <strong>In lijst opnemen</strong>.</td></tr>
 <tr><th scope="row"><strong>Activiteiten</strong></th><td><em>Naam</em> en <em>Type</em> verplicht, <em>Omschrijving</em></td><td>type: <strong>tour, excursie, ticket, transfer</strong></td></tr>
 </tbody></table></div>
-<p>De lijsten tonen alleen accommodaties en activiteiten die <strong>in de lijst</strong> staan; losse exemplaren (aangemaakt vanuit een boeking, zie §4.4) niet.</p>
-<p>Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (<code>409</code>). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.</p>
+<p>De lijsten tonen alleen accommodaties, leveranciers en activiteiten die <strong>in de lijst</strong> staan; losse exemplaren (aangemaakt vanuit een boeking of inkooppost, zie §4.4 en §6.9) niet.</p>
+<p>Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (<code>409</code>). Een leverancier met inkoopposten of betalingen aan de leverancier is ook niet te verwijderen (<code>409</code>). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.</p>
 <h3 id="h-4-13-document-templates-word">4.13 Document-templates (Word)</h3>
 <p>Menu <strong>Document-templates</strong> (<code>TEMPLATE_CREATE/UPDATE/DELETE</code>; lezen kan met <code>TEMPLATE_READ</code>). Tot december 2026 heette dit menu <em>Templates</em>; de oude route <code>/templates</code> stuurt door naar <code>/document-templates</code>. Dezelfde rechten gelden ook voor <em>E-mailtemplates</em>. Hier maak en beheer je alleen de document-templates; een document genereer je vanuit een boeking (§4.6). Kolommen o.a. Naam, Omschrijving, Soort (<em>Editor</em> of <em>Geüpload bestand</em>), Aangemaakt.</p>
 <p>Bij <strong>Nieuwe document-template</strong> kies je <strong>Soort document-template</strong>:</p>
@@ -539,6 +545,21 @@ flowchart TD
 <ol><li><strong>Personen → Nieuwe persoon</strong>; daarna <strong>Accounts → Nieuw account</strong> (gebruikersnaam, startwachtwoord, persoon; zet <em>Wachtwoord moet gewijzigd worden</em> aan).</li><li><strong>Rol toevoegen</strong> (<code>EMPLOYEE</code> of <code>MANAGER</code>).</li><li>Vertrekt iemand: zet het account op <strong>vergrendeld</strong> (inloggen onmogelijk) of verwijder het.</li><li>Is iemand zijn 2FA-apparaat kwijt: <strong>2FA resetten</strong> bij dat account.</li></ol>
 <h3 id="h-6-8-een-afwijking-in-een-betaling-rechtzetten">6.8 Een afwijking in een betaling rechtzetten</h3>
 <ol><li>Open de boeking → kaart <em>Betalingen</em> → oog-icoon.</li><li>Onjuiste status? <strong>Correctie registreren</strong> (nieuwe status + reden).</li><li>Verkeerde boeking? <strong>Naar andere boeking koppelen</strong> (doelboeking + reden).</li><li>Beide acties staan met wie, wanneer en waarom in de historie; niets wordt overschreven.</li></ol>
+<h3 id="h-6-9-inkoop-vastleggen-en-leveranciers-betalen-fase-1">6.9 Inkoop vastleggen en leveranciers betalen (fase 1)</h3>
+<p>Ontwerp en achtergrond: <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>. Alle bedragen zijn <strong>inclusief btw</strong>; RDS rekent geen btw uit en is geen boekhoudpakket.</p>
+<p><strong>Eenmalig per leverancier: het betaalschema</strong> (<code>SUPPLIER_UPDATE</code>, kaart <em>Betaalschema</em> op de leverancier). Een lijstje regels, bijvoorbeeld <em>30% — Bevestigingsdatum + 14 dagen</em> en <em>de rest — Aankomstdatum − 30 dagen</em>. Laat bij de laatste regel het percentage leeg voor "de rest"; samen is het 100%. Ankers: bevestigingsdatum, aankomstdatum, vertrekdatum, einde van de aankomstmaand en factuurdatum. Zonder schema geldt de vaste regel <strong>100%, 30 dagen na factuurdatum</strong>.</p>
+<p><strong>Per boeking:</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>Stap</th><th>Wat</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>Kaart <em>Inkoop</em> → <strong>Inkooppost</strong>. Kies het onderdeel (een verblijf, een activiteit of de hele boeking) en de <strong>inkoopwijze</strong>: <em>Op rekening</em> (afspraak met de leverancier, betalen volgens schema), <em>Direct gekocht</em> (al betaald, bijv. met de creditcard) of <em>Geen inkoop</em> (prijs € 0). Bij een verblijf stelt RDS de leverancier en omschrijving voor.</td></tr>
+<tr><th scope="row">2</th><td>Kies de leverancier <strong>uit de lijst</strong>, of typ een <strong>losse leverancier</strong> (alleen een naam; die staat daarna niet in de leverancierslijst). Vul de inkoopprijs (inclusief btw), de soort (leeg = afgeleid van het onderdeel) en bij <em>op rekening</em> de referentie van de leverancier in. Bij <em>direct gekocht</em> leg je meteen vast hoe en wanneer er betaald is, en eventueel de bon.</td></tr>
+<tr><th scope="row">3</th><td><strong>Bevestigen</strong> (<em>op rekening</em>). Eerst kijkt RDS naar de <strong>dekking</strong>: is er minder ontvangen van de boeker dan er na deze post aan leveranciers betaald of beloofd is, dan volgt een waarschuwing. <em>Toch bevestigen</em> mag; dat wordt vastgelegd. RDS maakt dan de <strong>termijnen</strong> uit het schema.</td></tr>
+<tr><th scope="row">4</th><td>Ligt een vervaldatum al in het verleden (late boeking), dan vervalt hij vandaag; termijnen op dezelfde dag worden samengevoegd. Bij het anker factuurdatum staat er eerst een <strong>verwachte</strong> datum en <em>Wacht op factuur</em>; met <strong>Vrijgeven</strong> betaal je zonder factuur.</td></tr>
+<tr><th scope="row">5</th><td><strong>Betaald zetten</strong> per termijn: bedrag (voorgesteld: wat nog open staat), datum, betaalwijze, notitie en eventueel het <strong>bewijs</strong> (pdf of foto). Een termijn kan in delen betaald worden.</td></tr>
+<tr><th scope="row">6</th><td>Afwijkende afspraak? <strong>Termijn aanpassen</strong>: vervaldatum en (behalve bij het laatste termijn, dat altijd de rest is) het bedrag. Een prijswijziging van de post wordt gelogd en verrekend met de open termijnen; wat overblijft wordt een nieuw restant of een tegoed.</td></tr>
+</tbody></table></div>
+<p><strong>Controle.</strong> De lampjes: <em>Boeker</em> (groen als de klant alles heeft betaald, anders oranje), <em>Leveranciers</em> (het slechtste onderdeel: oranje als er nog iets open staat of niet bevestigd is, rood als een termijn te laat is) en <em>Dekking</em> (rood als er al meer aan leveranciers betaald is dan er van de klant binnen is, oranje als betaald plus nog te betalen meer is dan ontvangen). Per post staat de controle erbij, zoals <em>Nog niet bevestigd</em> of <em>Bon ontbreekt</em> bij direct gekocht zonder bewijs.</p>
+<p><strong>Verwijderen.</strong> Een inkooppost met betalingen is niet te verwijderen (<code>409</code>); verwijder eerst de betaling (<code>PURCHASE_DELETE</code>, alleen MANAGER). Een boeking met betalingen aan leveranciers is niet te verwijderen.</p>
 <h2 id="h-7-templates-variabelen-tabellen-en-afbeeldingen">7. Templates: variabelen, tabellen en afbeeldingen</h2>
 <p>E-mailtemplates en Word-templates delen <strong>één editor</strong>, <strong>één bibliotheek</strong> en <strong>één gegevensmodel</strong>.</p>
 <h3 id="h-7-1-de-editor">7.1 De editor</h3>
@@ -594,7 +615,7 @@ flowchart TD
 </tbody></table></div>
 <h3 id="h-8-3-verwijderbescherming-http-409">8.3 Verwijderbescherming (HTTP <code>409</code>)</h3>
 <p>Documenten en betalingen zijn de "waarheid" en mogen niet stilletjes verdwijnen. De server weigert daarom het verwijderen van:</p>
-<ul><li>een <strong>boeking</strong> met documenten, betalingen, een herkoppeling of verzonden e-mails;</li><li>een <strong>boeker, accommodatie, leverancier of activiteit</strong> die voorkomt in een boeking met documenten of betalingen;</li><li>een <strong>organisatie</strong> zolang er nog gegevens van die organisatie bestaan.</li></ul>
+<ul><li>een <strong>boeking</strong> met documenten, betalingen, een herkoppeling, verzonden e-mails of betalingen aan leveranciers;</li><li>een <strong>inkooppost</strong> met betalingen aan de leverancier (verwijder eerst de betaling);</li><li>een <strong>boeker, accommodatie, leverancier of activiteit</strong> die voorkomt in een boeking met documenten of betalingen, en een <strong>leverancier</strong> met inkoopposten of betalingen;</li><li>een <strong>organisatie</strong> zolang er nog gegevens van die organisatie bestaan.</li></ul>
 <p>Melding in de UI: <em>"Kan niet verwijderd worden: er hangen documenten of betalingen aan. Die blijven bewaard als geschiedenis."</em> Betalingen en documenten kunnen nooit worden verwijderd (er is geen knop en geen endpoint). Een boeking die een document of betaling heeft, blijft dus altijd beschermd. De controle zit in de services en is dus niet te omzeilen via de API. Wat <strong>niet</strong> geblokkeerd wordt: een boeking of stamgegeven zonder documenten of betalingen; die verdwijnt met de gekoppelde regels en activiteiten (database-cascade).</p>
 <h3 id="h-8-4-http-statuscodes">8.4 HTTP-statuscodes</h3>
 <div class="tablewrap"><table>
@@ -777,6 +798,9 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row">POST</th><td><code>/api/suppliers</code></td><td><code>SUPPLIER_CREATE</code></td><td>Aanmaken</td></tr>
 <tr><th scope="row">PUT</th><td><code>/api/suppliers/{id}</code></td><td><code>SUPPLIER_UPDATE</code></td><td>Wijzigen</td></tr>
 <tr><th scope="row">DELETE</th><td><code>/api/suppliers/{id}</code></td><td><code>SUPPLIER_DELETE</code></td><td>Verwijderen</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/suppliers/{id}/listed</code></td><td><code>SUPPLIER_CREATE</code></td><td>Losse leverancier opnemen in de lijst (body <code>{ key }</code>)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/suppliers/{id}/payment-rules</code></td><td><code>SUPPLIER_READ</code></td><td>Betaalschema (<code>{ rules: [...] }</code>)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/suppliers/{id}/payment-rules</code></td><td><code>SUPPLIER_UPDATE</code></td><td>Betaalschema vervangen (max. 6 regels; <code>400</code> als het niet klopt)</td></tr>
 <tr><th scope="row">GET</th><td><code>/api/supplier-addresses</code></td><td><code>SUPPLIER_READ</code></td><td>Lijst</td></tr>
 <tr><th scope="row">GET</th><td><code>/api/supplier-addresses/{supplierId}/{addressId}</code></td><td><code>SUPPLIER_READ</code></td><td>Eén opvragen</td></tr>
 <tr><th scope="row">POST</th><td><code>/api/supplier-addresses</code></td><td><code>SUPPLIER_CREATE</code></td><td>Aanmaken</td></tr>
@@ -821,6 +845,24 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row">GET</th><td><code>/api/email-images</code></td><td><code>TEMPLATE_CREATE</code> of <code>TEMPLATE_UPDATE</code></td><td>Bibliotheek van de eigen organisatie</td></tr>
 <tr><th scope="row">DELETE</th><td><code>/api/email-images/{id}</code></td><td><code>TEMPLATE_DELETE</code></td><td>Verwijderen</td></tr>
 <tr><th scope="row">GET</th><td><code>/api/public/email-images/{id}</code></td><td>–</td><td>Afbeelding uitleveren (voor mailclients)</td></tr>
+</tbody></table></div>
+<h4 id="h-inkoop-v3">Inkoop (V3)</h4>
+<div class="tablewrap"><table>
+<thead><tr><th>Methode</th><th>Pad</th><th>Authority</th><th>Omschrijving</th></tr></thead><tbody>
+<tr><th scope="row">GET</th><td><code>/api/bookings/{bookingId}/purchase-summary</code></td><td><code>PURCHASE_READ</code></td><td>Controle-overzicht: totalen, marge, lampjes, onderdelen met posten</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/booking-costs?bookingId=</code></td><td><code>PURCHASE_READ</code></td><td>Inkoopposten van een boeking, met termijnen, betalingen en prijswijzigingen</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/booking-costs/{id}</code></td><td><code>PURCHASE_READ</code></td><td>Eén opvragen</td></tr>
+<tr><th scope="row">POST</th><td><code>/api/booking-costs</code></td><td><code>PURCHASE_CREATE</code></td><td>Aanmaken (<code>supplierId</code> of <code>newSupplierName</code>; bij <code>direct</code> met <code>directPayment</code>)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/booking-costs/{id}</code></td><td><code>PURCHASE_UPDATE</code></td><td>Wijzigen (prijswijziging wordt gelogd en verrekend)</td></tr>
+<tr><th scope="row">DELETE</th><td><code>/api/booking-costs/{id}</code></td><td><code>PURCHASE_DELETE</code></td><td>Verwijderen (<code>409</code> met betalingen)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/booking-costs/{id}/coverage-check</code></td><td><code>PURCHASE_READ</code></td><td>Dekking vóór bevestigen</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/booking-costs/{id}/confirm?acknowledgeCoverage=</code></td><td><code>PURCHASE_UPDATE</code></td><td>Bevestigen en termijnen maken (<code>409</code> bij te weinig dekking zonder akkoord)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/booking-cost-installments/{id}</code></td><td><code>PURCHASE_UPDATE</code></td><td>Termijn aanpassen (<code>dueDate</code>, <code>amount</code>)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/booking-cost-installments/{id}/release</code></td><td><code>PURCHASE_UPDATE</code></td><td>Vrijgeven zonder factuur</td></tr>
+<tr><th scope="row">POST</th><td><code>/api/booking-cost-installments/{id}/payments</code></td><td><code>PURCHASE_UPDATE</code></td><td>Betaling vastleggen (<code>201</code>)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/supplier-payments/{id}/receipt</code></td><td><code>PURCHASE_UPDATE</code></td><td>Bewijs toevoegen (multipart <code>file</code>: pdf, jpeg, png, webp)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/supplier-payments/{id}/receipt</code></td><td><code>PURCHASE_READ</code></td><td>Bewijs downloaden</td></tr>
+<tr><th scope="row">DELETE</th><td><code>/api/supplier-payments/{id}</code></td><td><code>PURCHASE_DELETE</code></td><td>Betaling verwijderen</td></tr>
 </tbody></table></div>
 <h4 id="h-betalingen-mollie">Betalingen (Mollie)</h4>
 <div class="tablewrap"><table>
@@ -883,6 +925,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><strong>Statusovergangen van een boeking zijn vrij</strong></th><td>geen toestandsmachine; statussen volgen niet automatisch op betalingen.</td></tr>
 <tr><th scope="row"><strong>Wachtwoordregel verschilt</strong></th><td>de interface eist minimaal 8 tekens, de server accepteert bij <em>wachtwoord wijzigen</em> minimaal 6.</td></tr>
 <tr><th scope="row"><strong>Employee-dashboard</strong></th><td>is nog een plaatshouder.</td></tr>
+<tr><th scope="row"><strong>Inkoop: alleen fase 1</strong></th><td>facturen van leveranciers, betaalbestanden, bulk-inkoop over boekingen en het herberekenen van termijnen bij gewijzigde reisdatums of annulering zijn nog niet gebouwd (zie <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>). Een termijn annuleren kan nog niet.</td></tr>
 <tr><th scope="row"><strong>Documenten zijn niet te verwijderen</strong></th><td>een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (<em>Zichtbaar in het boekerportaal</em> uit).</td></tr>
 <tr><th scope="row"><strong>E-mail</strong></th><td>synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking.</td></tr>
 <tr><th scope="row"><strong>Token in browseropslag</strong></th><td>geen intrekking/refresh; een gestolen token is tot 1 uur geldig.</td></tr>

@@ -24,7 +24,8 @@ public class Supplier {
     @Column(name = "supplier_id")
     private UUID supplierId;
 
-    @Column(name = "key", nullable = false)
+    /** Code; leeg bij een losse leverancier. */
+    @Column(name = "key")
     private String key;
 
     @Column(name = "name", nullable = false)
@@ -32,6 +33,13 @@ public class Supplier {
 
     @Column(name = "telephone")
     private String telephone;
+
+    /**
+     * {@code false} = losse leverancier: alleen aangemaakt vanuit een inkooppost (bijvoorbeeld een webshop), niet in de
+     * lijst (docs/voorstel-leveranciersbetalingen.md, §4.4). Kan later alsnog in de lijst worden opgenomen.
+     */
+    @Column(name = "listed", nullable = false)
+    private boolean listed = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -60,6 +68,25 @@ public class Supplier {
     public Supplier(UUID supplierId, String key, String name, String telephone) {
         this(supplierId, key, name);
         this.telephone = telephone;
+    }
+
+    public Supplier(UUID supplierId, String key, String name, String telephone, boolean listed) {
+        this(supplierId, key, name, telephone);
+        this.listed = listed;
+    }
+
+    /** Een losse leverancier (zonder code, niet in de lijst), aangemaakt vanuit een inkooppost. */
+    public static Supplier unlisted(String name) {
+        return new Supplier(null, null, name, null, false);
+    }
+
+    /** Deze (losse) leverancier, opgenomen in de lijst met de gegeven code; aanmaakgegevens en organisatie blijven. */
+    public Supplier listedAs(String newKey) {
+        Supplier listedCopy = new Supplier(supplierId, newKey, name, telephone, true);
+        listedCopy.createdAt = createdAt;
+        listedCopy.createdBy = createdBy;
+        listedCopy.tenantOrganization = tenantOrganization;
+        return listedCopy;
     }
 
     @Default
@@ -111,6 +138,10 @@ public class Supplier {
 
     public UUID getModifiedBy() {
         return modifiedBy;
+    }
+
+    public boolean isListed() {
+        return listed;
     }
 
     public UUID getTenantOrganization() {

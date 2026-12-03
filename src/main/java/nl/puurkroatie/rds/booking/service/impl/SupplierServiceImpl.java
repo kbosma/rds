@@ -9,6 +9,7 @@ import nl.puurkroatie.rds.booking.repository.SupplierRepository;
 import nl.puurkroatie.rds.booking.service.AddressCleanup;
 import nl.puurkroatie.rds.booking.service.DeletionGuard;
 import nl.puurkroatie.rds.booking.service.SupplierService;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +37,7 @@ public class SupplierServiceImpl implements SupplierService {
 
     @Override
     public SupplierDto create(SupplierDto dto) {
-        Supplier entity = new Supplier(null, dto.getKey(), dto.getName(), blankToNull(dto.getTelephone()));
+        Supplier entity = new Supplier(null, requireKey(dto.getKey()), dto.getName(), blankToNull(dto.getTelephone()));
         Supplier saved = supplierRepository.save(entity);
         return supplierMapper.toDto(saved);
     }
@@ -46,7 +47,8 @@ public class SupplierServiceImpl implements SupplierService {
         Supplier existing = supplierRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Supplier not found with id: " + id));
         verifyOrganization(existing.getTenantOrganization());
-        Supplier entity = supplierMapper.toEntity(id, dto);
+        String key = existing.isListed() ? requireKey(dto.getKey()) : blankToNull(dto.getKey());
+        Supplier entity = new Supplier(id, key, dto.getName(), blankToNull(dto.getTelephone()), existing.isListed());
         Supplier saved = supplierRepository.save(entity);
         return supplierMapper.toDto(saved);
     }
@@ -66,11 +68,11 @@ public class SupplierServiceImpl implements SupplierService {
     @Transactional(readOnly = true)
     public List<SupplierDto> findAll() {
         if (isAdmin()) {
-            return supplierRepository.findAll().stream()
+            return supplierRepository.findByListedTrue().stream()
                     .map(supplierMapper::toDto)
                     .toList();
         }
-        return supplierRepository.findByTenantOrganization(TenantContext.getOrganizationId()).stream()
+        return supplierRepository.findByTenantOrganizationAndListedTrue(TenantContext.getOrganizationId()).stream()
                 .map(supplierMapper::toDto)
                 .toList();
     }
@@ -81,6 +83,26 @@ public class SupplierServiceImpl implements SupplierService {
         return supplierRepository.findById(id)
                 .filter(entity -> isAdmin() || entity.getTenantOrganization().equals(TenantContext.getOrganizationId()))
                 .map(supplierMapper::toDto);
+    }
+
+    @Override
+    public SupplierDto addToList(UUID id, String key) {
+        Supplier existing = supplierRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Supplier not found with id: " + id));
+        verifyOrganization(existing.getTenantOrganization());
+        if (existing.isListed()) {
+            return supplierMapper.toDto(existing);
+        }
+        return supplierMapper.toDto(supplierRepository.save(existing.listedAs(requireKey(key))));
+    }
+
+    /** Een leverancier in de lijst heeft altijd een code (ook in de database afgedwongen, V3). */
+    private static String requireKey(String key) {
+        String clean = blankToNull(key);
+        if (clean == null) {
+            throw new IllegalArgumentException("Een leverancier in de lijst moet een code hebben");
+        }
+        return clean;
     }
 
     private boolean isAdmin() {

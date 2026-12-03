@@ -14,6 +14,7 @@ import { AccommodationSupplierService } from '../accommodations/accommodation-su
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../shared/services/confirm.service';
 import { Supplier } from '../../shared/models';
+import { PurchaseService } from '../purchases/purchase.service';
 
 /*
  * De leveranciersdetailpagina: gegevens, adressen en gekoppelde accommodaties; nieuw, bewerken of
@@ -38,10 +39,12 @@ describe('SupplierDetailComponent', () => {
   let dialogSpy: jasmine.SpyObj<MatDialog>;
   let dialogResult: { key: string; name: string } | undefined;
   let authAllowed: Set<string> | 'all';
+  let currentSupplier: Supplier;
 
   function setup(id: string | null, readonly: string | null = null) {
-    supplierService = jasmine.createSpyObj('SupplierService', ['getById', 'create', 'update']);
-    supplierService.getById.and.returnValue(of(supplier));
+    supplierService = jasmine.createSpyObj('SupplierService', ['getById', 'create', 'update', 'addToList']);
+    supplierService.getById.and.returnValue(of(currentSupplier));
+    supplierService.addToList.and.callFake((_id, key) => of({ ...currentSupplier, key, listed: true } as Supplier));
     supplierService.create.and.returnValue(of({ ...supplier, supplierId: 's-new' }));
     supplierService.update.and.callFake((_id, body) => of({ ...supplier, ...body } as unknown as Supplier));
     supplierAddressService = jasmine.createSpyObj('SupplierAddressService', ['getAll', 'create', 'delete']);
@@ -76,6 +79,7 @@ describe('SupplierDetailComponent', () => {
         { provide: AccommodationSupplierService, useValue: accommodationSupplierService },
         { provide: AuthService, useValue: auth },
         { provide: ConfirmService, useValue: confirmSpy },
+        { provide: PurchaseService, useValue: { getPaymentRules: () => of([]), savePaymentRules: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: {
           paramMap: { get: () => id },
           queryParamMap: { get: (k: string) => (k === 'readonly' ? readonly : null) },
@@ -93,7 +97,56 @@ describe('SupplierDetailComponent', () => {
     return { fixture, component, navigate, snack };
   }
 
-  beforeEach(() => { authAllowed = 'all'; dialogResult = { key: 'NEW', name: 'Nieuw' }; });
+  beforeEach(() => { authAllowed = 'all'; dialogResult = { key: 'NEW', name: 'Nieuw' }; currentSupplier = supplier as Supplier; });
+
+  describe('losse leverancier en betaalschema', () => {
+    it('een bestaande leverancier toont het betaalschema', fakeAsync(() => {
+      const { fixture } = setup('s-1');
+      expect(fixture.nativeElement.querySelector('app-supplier-payment-schedule-card')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.unlisted-badge')).toBeNull();
+    }));
+
+    it('een losse leverancier: badge, code optioneel, en met een code op te nemen in de lijst', fakeAsync(() => {
+      currentSupplier = { ...supplier, key: null, listed: false } as Supplier;
+      const { component, fixture } = setup('s-1');
+      const el: HTMLElement = fixture.nativeElement;
+
+      expect(component.unlisted()).toBeTrue();
+      expect(el.querySelector('.unlisted-badge')).not.toBeNull();
+      expect(component.supplierForm.valid).toBeTrue(); // geen code nodig
+      expect((el.querySelector('.add-to-list-btn') as HTMLButtonElement).disabled).toBeTrue();
+
+      component.supplierForm.patchValue({ key: ' TAXI ' });
+      component.addToList();
+      tick();
+      fixture.detectChanges();
+
+      expect(supplierService.addToList).toHaveBeenCalledOnceWith('s-1', 'TAXI');
+      expect(component.unlisted()).toBeFalse();
+      expect(el.querySelector('.unlisted-badge')).toBeNull();
+      component.supplierForm.patchValue({ key: '' });
+      expect(component.supplierForm.invalid).toBeTrue(); // in de lijst is de code verplicht
+    }));
+
+    it('opslaan van een losse leverancier zonder code stuurt key null', fakeAsync(() => {
+      currentSupplier = { ...supplier, key: null, listed: false } as Supplier;
+      const { component } = setup('s-1');
+      component.supplierForm.patchValue({ name: 'Taxi Ivo' });
+
+      component.onSaveSupplier();
+      tick();
+
+      expect(supplierService.update).toHaveBeenCalledOnceWith('s-1', jasmine.objectContaining({ key: null, name: 'Taxi Ivo', listed: false }));
+    }));
+
+    it('zonder SUPPLIER_CREATE geen knop om in de lijst op te nemen', fakeAsync(() => {
+      currentSupplier = { ...supplier, key: null, listed: false } as Supplier;
+      authAllowed = new Set(['SUPPLIER_READ', 'SUPPLIER_UPDATE']);
+      const { fixture } = setup('s-1');
+      expect(fixture.nativeElement.querySelector('.unlisted-badge')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.add-to-list-btn')).toBeNull();
+    }));
+  });
 
   describe('bestaande leverancier', () => {
     it('toont gegevens, alleen de eigen adressen en de gekoppelde accommodaties', fakeAsync(() => {

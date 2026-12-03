@@ -233,7 +233,11 @@ Gegenereerd uit de migraties `V2`, `V6`, `V10`, `V12`, `V16`, `V18` en `V20`. De
 | 68 | `BOOKING_STATUS_REVERT` | status terugzetten met reden, zolang er niets betaald is (V20) | – | ✓ | ✓ | `/api/bookings/{id}/status-revert` |
 | 69 | `BOOKING_STATUS_REVERT_PAID` | status terugzetten, ook als er al betaald is (V20) | – | ✓ | – | `/api/bookings/{id}/status-revert` |
 | 70 | `BOOKING_COMPLETE` | boeking afronden (V20) | – | ✓ | – | `/api/bookings/{id}/complete` |
-| | **Totaal: 70** | | **28** | **56** | **23** | |
+| 71 | `PURCHASE_READ` | inkoop van een boeking bekijken: inkoopposten, termijnen, betalingen, controle-overzicht (V3, vereist `BOOKING_READ`) | – | ✓ | ✓ | `/api/booking-costs`, `/api/bookings/{id}/purchase-summary`, `/api/supplier-payments/{id}/receipt` |
+| 72 | `PURCHASE_CREATE` | inkooppost toevoegen (V3) | – | ✓ | ✓ | `/api/booking-costs` |
+| 73 | `PURCHASE_UPDATE` | inkooppost wijzigen en bevestigen, termijn aanpassen of vrijgeven, betaling vastleggen, bewijs toevoegen (V3) | – | ✓ | ✓ | `/api/booking-costs`, `/api/booking-cost-installments`, `/api/supplier-payments` |
+| 74 | `PURCHASE_DELETE` | inkooppost of betaling aan een leverancier verwijderen (V3) | – | ✓ | – | `/api/booking-costs`, `/api/supplier-payments` |
+| | **Totaal: 74** | | **28** | **60** | **26** | |
 
 ### 2.5 Dezelfde matrix per domein (leesversie)
 
@@ -254,6 +258,7 @@ Letters: **C**reate, **R**ead, **U**pdate, **D**elete, **S** = versturen. Een st
 | `ACTIVITY` | – | C R U D | R | activiteiten (stamgegevens) |
 | `DOCUMENT` | – | C R U | C R U | documenten bij boekingen; genereren (geen verwijderen: een document wordt nooit verwijderd) |
 | `PAYMENT` | – | C R U D\* | C R | Mollie-betalingen en koppeling aan boekingen |
+| `PURCHASE` | – | C R U D | C R U | inkoop: inkoopposten, termijnen, betalingen aan leveranciers (V3) |
 | `PAYMENT_CORRECT` | ✓ | ✓ | – | statuscorrectie van een betaling |
 | `PAYMENT_RELINK` | ✓ | ✓ | – | betaling herkoppelen met reden |
 | `TEMPLATE` | – | C R U D | R | Word-templates, e-mailtemplates, afbeeldingenbibliotheek |
@@ -499,6 +504,7 @@ Titel: *Boeking bewerken — BK-…* (of *Boeking inzien* in alleen-lezen-modus)
 | **Activiteiten** | activiteit, datum en tijden, trefpunt, totaalprijs | toevoegen/bewerken/verwijderen |
 | **Reizigers** | naam, geslacht, geboortedatum, initialen | toevoegen/bewerken/verwijderen |
 | **Betalingen** (alleen met `PAYMENT_READ`) | omschrijving (met de soort: *Voorschot*, *Restant* of *Volledige betaling*), bedrag, status, uiterlijke betaaldatum | **Nieuwe betaling** (`PAYMENT_CREATE`); oog-icoon opent het betalingsvenster met de statushistorie. In dat venster staan *Naar andere boeking koppelen* (`PAYMENT_RELINK`) en *Correctie registreren* (`PAYMENT_CORRECT`). Een betaling bewerken (potlood, `PAYMENT_UPDATE`) kan alleen in het scherm *Betalingen*, en alleen zolang de betaling nog niet bij Mollie bestaat. |
+| **Inkoop** (alleen met `PURCHASE_READ`) | verkoop, inkoop, betaald aan leveranciers, nog te betalen (en wat te laat is), ontvangen van de boeker, **marge (vóór btw)**; drie lampjes *Boeker*, *Leveranciers* en *Dekking*; per onderdeel (verblijf, activiteit, hele boeking) de inkoopposten met hun controle (bijv. *Nog niet bevestigd*, *Bon ontbreekt*, *Te laat*). Uitklappen toont de termijnen, de betalingen met bewijs en de prijswijzigingen. | **Inkooppost** (`PURCHASE_CREATE`); **Bevestigen**, bewerken, **Betaald zetten**, termijn aanpassen of **vrijgeven**, bewijs toevoegen (`PURCHASE_UPDATE`); post of betaling verwijderen (`PURCHASE_DELETE`). Zie §6.9. |
 | **Berichten en documenten** (tijdlijn; documenten met `DOCUMENT_READ`) | e-mails aan de hoofdboeker, documenten en betalingen, nieuwste bovenaan, met filter *Alles/E-mail/Documenten/Betalingen* | **Toevoegen → E-mail aan hoofdboeker** (`EMAIL_SEND`), **Toevoegen → Document** (`DOCUMENT_CREATE`) |
 
 **Boekingsregel (accommodatie) toevoegen.** Kies een accommodatie, de leverancier, *Van datum*, *Tot datum* en de prijs. Het systeem controleert de periodes:
@@ -597,12 +603,12 @@ Sectie **ORGANISATIE BEHEER** (alleen zichtbaar met een schrijfrecht; zie §2.6)
 | Scherm | Velden | Bijzonderheden |
 |---|---|---|
 | **Accommodaties** | *Code* (key) en *Naam* verplicht | adressen (met rol), **leveranciers koppelen/ontkoppelen**; lijst toont naam, code, leverancier, adres; zoeken op naam, code of leverancier |
-| **Leveranciers** | *Code* en *Naam* verplicht, *Telefoon* | adressen, gekoppelde accommodaties; zoeken op naam of code |
+| **Leveranciers** | *Code* en *Naam* verplicht, *Telefoon* | adressen, gekoppelde accommodaties, **betaalschema** (§6.9); zoeken op naam of code. Een **losse leverancier** (aangemaakt vanuit een inkooppost) heeft het label *Losse leverancier*, geen verplichte code en staat niet in de lijst; met `SUPPLIER_CREATE` neem je hem op met *Code* + **In lijst opnemen**. |
 | **Activiteiten** | *Naam* en *Type* verplicht, *Omschrijving* | type: **tour, excursie, ticket, transfer** |
 
-De lijsten tonen alleen accommodaties en activiteiten die **in de lijst** staan; losse exemplaren (aangemaakt vanuit een boeking, zie §4.4) niet.
+De lijsten tonen alleen accommodaties, leveranciers en activiteiten die **in de lijst** staan; losse exemplaren (aangemaakt vanuit een boeking of inkooppost, zie §4.4 en §6.9) niet.
 
-Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (`409`). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.
+Verwijderen van een accommodatie of leverancier neemt de bijbehorende boekingsregels mee (waarschuwing), tenzij een boeking met documenten of betalingen eraan hangt (`409`). Een leverancier met inkoopposten of betalingen aan de leverancier is ook niet te verwijderen (`409`). Bij een activiteit worden de boekingsactiviteiten meegenomen. Adressen die nergens anders meer aan hangen worden opgeruimd.
 
 ### 4.13 Document-templates (Word)
 
@@ -792,6 +798,27 @@ medewerker                         klant (portaal)                 Mollie
 3. Verkeerde boeking? **Naar andere boeking koppelen** (doelboeking + reden).
 4. Beide acties staan met wie, wanneer en waarom in de historie; niets wordt overschreven.
 
+### 6.9 Inkoop vastleggen en leveranciers betalen (fase 1)
+
+Ontwerp en achtergrond: [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md). Alle bedragen zijn **inclusief btw**; RDS rekent geen btw uit en is geen boekhoudpakket.
+
+**Eenmalig per leverancier: het betaalschema** (`SUPPLIER_UPDATE`, kaart *Betaalschema* op de leverancier). Een lijstje regels, bijvoorbeeld *30% — Bevestigingsdatum + 14 dagen* en *de rest — Aankomstdatum − 30 dagen*. Laat bij de laatste regel het percentage leeg voor "de rest"; samen is het 100%. Ankers: bevestigingsdatum, aankomstdatum, vertrekdatum, einde van de aankomstmaand en factuurdatum. Zonder schema geldt de vaste regel **100%, 30 dagen na factuurdatum**.
+
+**Per boeking:**
+
+| Stap | Wat |
+|---|---|
+| 1 | Kaart *Inkoop* → **Inkooppost**. Kies het onderdeel (een verblijf, een activiteit of de hele boeking) en de **inkoopwijze**: *Op rekening* (afspraak met de leverancier, betalen volgens schema), *Direct gekocht* (al betaald, bijv. met de creditcard) of *Geen inkoop* (prijs € 0). Bij een verblijf stelt RDS de leverancier en omschrijving voor. |
+| 2 | Kies de leverancier **uit de lijst**, of typ een **losse leverancier** (alleen een naam; die staat daarna niet in de leverancierslijst). Vul de inkoopprijs (inclusief btw), de soort (leeg = afgeleid van het onderdeel) en bij *op rekening* de referentie van de leverancier in. Bij *direct gekocht* leg je meteen vast hoe en wanneer er betaald is, en eventueel de bon. |
+| 3 | **Bevestigen** (*op rekening*). Eerst kijkt RDS naar de **dekking**: is er minder ontvangen van de boeker dan er na deze post aan leveranciers betaald of beloofd is, dan volgt een waarschuwing. *Toch bevestigen* mag; dat wordt vastgelegd. RDS maakt dan de **termijnen** uit het schema. |
+| 4 | Ligt een vervaldatum al in het verleden (late boeking), dan vervalt hij vandaag; termijnen op dezelfde dag worden samengevoegd. Bij het anker factuurdatum staat er eerst een **verwachte** datum en *Wacht op factuur*; met **Vrijgeven** betaal je zonder factuur. |
+| 5 | **Betaald zetten** per termijn: bedrag (voorgesteld: wat nog open staat), datum, betaalwijze, notitie en eventueel het **bewijs** (pdf of foto). Een termijn kan in delen betaald worden. |
+| 6 | Afwijkende afspraak? **Termijn aanpassen**: vervaldatum en (behalve bij het laatste termijn, dat altijd de rest is) het bedrag. Een prijswijziging van de post wordt gelogd en verrekend met de open termijnen; wat overblijft wordt een nieuw restant of een tegoed. |
+
+**Controle.** De lampjes: *Boeker* (groen als de klant alles heeft betaald, anders oranje), *Leveranciers* (het slechtste onderdeel: oranje als er nog iets open staat of niet bevestigd is, rood als een termijn te laat is) en *Dekking* (rood als er al meer aan leveranciers betaald is dan er van de klant binnen is, oranje als betaald plus nog te betalen meer is dan ontvangen). Per post staat de controle erbij, zoals *Nog niet bevestigd* of *Bon ontbreekt* bij direct gekocht zonder bewijs.
+
+**Verwijderen.** Een inkooppost met betalingen is niet te verwijderen (`409`); verwijder eerst de betaling (`PURCHASE_DELETE`, alleen MANAGER). Een boeking met betalingen aan leveranciers is niet te verwijderen.
+
 ---
 
 ## 7. Templates: variabelen, tabellen en afbeeldingen
@@ -880,8 +907,9 @@ Geen geneste tabellen, maximaal 64 kolommen, afbeeldingen alleen PNG/JPEG/GIF (W
 
 Documenten en betalingen zijn de "waarheid" en mogen niet stilletjes verdwijnen. De server weigert daarom het verwijderen van:
 
-- een **boeking** met documenten, betalingen, een herkoppeling of verzonden e-mails;
-- een **boeker, accommodatie, leverancier of activiteit** die voorkomt in een boeking met documenten of betalingen;
+- een **boeking** met documenten, betalingen, een herkoppeling, verzonden e-mails of betalingen aan leveranciers;
+- een **inkooppost** met betalingen aan de leverancier (verwijder eerst de betaling);
+- een **boeker, accommodatie, leverancier of activiteit** die voorkomt in een boeking met documenten of betalingen, en een **leverancier** met inkoopposten of betalingen;
 - een **organisatie** zolang er nog gegevens van die organisatie bestaan.
 
 Melding in de UI: *"Kan niet verwijderd worden: er hangen documenten of betalingen aan. Die blijven bewaard als geschiedenis."* Betalingen en documenten kunnen nooit worden verwijderd (er is geen knop en geen endpoint). Een boeking die een document of betaling heeft, blijft dus altijd beschermd. De controle zit in de services en is dus niet te omzeilen via de API. Wat **niet** geblokkeerd wordt: een boeking of stamgegeven zonder documenten of betalingen; die verdwijnt met de gekoppelde regels en activiteiten (database-cascade).
@@ -1096,6 +1124,9 @@ curl -X POST "$BASE/api/email-templates/<id>/send?bookerId=<id>"    -H "Authoriz
 | POST | `/api/suppliers` | `SUPPLIER_CREATE` | Aanmaken |
 | PUT | `/api/suppliers/{id}` | `SUPPLIER_UPDATE` | Wijzigen |
 | DELETE | `/api/suppliers/{id}` | `SUPPLIER_DELETE` | Verwijderen |
+| PUT | `/api/suppliers/{id}/listed` | `SUPPLIER_CREATE` | Losse leverancier opnemen in de lijst (body `{ key }`) |
+| GET | `/api/suppliers/{id}/payment-rules` | `SUPPLIER_READ` | Betaalschema (`{ rules: [...] }`) |
+| PUT | `/api/suppliers/{id}/payment-rules` | `SUPPLIER_UPDATE` | Betaalschema vervangen (max. 6 regels; `400` als het niet klopt) |
 | GET | `/api/supplier-addresses` | `SUPPLIER_READ` | Lijst |
 | GET | `/api/supplier-addresses/{supplierId}/{addressId}` | `SUPPLIER_READ` | Eén opvragen |
 | POST | `/api/supplier-addresses` | `SUPPLIER_CREATE` | Aanmaken |
@@ -1142,6 +1173,25 @@ curl -X POST "$BASE/api/email-templates/<id>/send?bookerId=<id>"    -H "Authoriz
 | GET | `/api/email-images` | `TEMPLATE_CREATE` of `TEMPLATE_UPDATE` | Bibliotheek van de eigen organisatie |
 | DELETE | `/api/email-images/{id}` | `TEMPLATE_DELETE` | Verwijderen |
 | GET | `/api/public/email-images/{id}` | – | Afbeelding uitleveren (voor mailclients) |
+
+#### Inkoop (V3)
+
+| Methode | Pad | Authority | Omschrijving |
+|---|---|---|---|
+| GET | `/api/bookings/{bookingId}/purchase-summary` | `PURCHASE_READ` | Controle-overzicht: totalen, marge, lampjes, onderdelen met posten |
+| GET | `/api/booking-costs?bookingId=` | `PURCHASE_READ` | Inkoopposten van een boeking, met termijnen, betalingen en prijswijzigingen |
+| GET | `/api/booking-costs/{id}` | `PURCHASE_READ` | Eén opvragen |
+| POST | `/api/booking-costs` | `PURCHASE_CREATE` | Aanmaken (`supplierId` of `newSupplierName`; bij `direct` met `directPayment`) |
+| PUT | `/api/booking-costs/{id}` | `PURCHASE_UPDATE` | Wijzigen (prijswijziging wordt gelogd en verrekend) |
+| DELETE | `/api/booking-costs/{id}` | `PURCHASE_DELETE` | Verwijderen (`409` met betalingen) |
+| GET | `/api/booking-costs/{id}/coverage-check` | `PURCHASE_READ` | Dekking vóór bevestigen |
+| PUT | `/api/booking-costs/{id}/confirm?acknowledgeCoverage=` | `PURCHASE_UPDATE` | Bevestigen en termijnen maken (`409` bij te weinig dekking zonder akkoord) |
+| PUT | `/api/booking-cost-installments/{id}` | `PURCHASE_UPDATE` | Termijn aanpassen (`dueDate`, `amount`) |
+| PUT | `/api/booking-cost-installments/{id}/release` | `PURCHASE_UPDATE` | Vrijgeven zonder factuur |
+| POST | `/api/booking-cost-installments/{id}/payments` | `PURCHASE_UPDATE` | Betaling vastleggen (`201`) |
+| PUT | `/api/supplier-payments/{id}/receipt` | `PURCHASE_UPDATE` | Bewijs toevoegen (multipart `file`: pdf, jpeg, png, webp) |
+| GET | `/api/supplier-payments/{id}/receipt` | `PURCHASE_READ` | Bewijs downloaden |
+| DELETE | `/api/supplier-payments/{id}` | `PURCHASE_DELETE` | Betaling verwijderen |
 
 #### Betalingen (Mollie)
 
@@ -1212,6 +1262,7 @@ Eerlijke lijst van wat nu niet af of risicovol is. Volledige lijst: [open-items.
 | **Statusovergangen van een boeking zijn vrij** | geen toestandsmachine; statussen volgen niet automatisch op betalingen. |
 | **Wachtwoordregel verschilt** | de interface eist minimaal 8 tekens, de server accepteert bij *wachtwoord wijzigen* minimaal 6. |
 | **Employee-dashboard** | is nog een plaatshouder. |
+| **Inkoop: alleen fase 1** | facturen van leveranciers, betaalbestanden, bulk-inkoop over boekingen en het herberekenen van termijnen bij gewijzigde reisdatums of annulering zijn nog niet gebouwd (zie [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md)). Een termijn annuleren kan nog niet. |
 | **Documenten zijn niet te verwijderen** | een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (*Zichtbaar in het boekerportaal* uit). |
 | **E-mail** | synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking. |
 | **Token in browseropslag** | geen intrekking/refresh; een gestolen token is tot 1 uur geldig. |

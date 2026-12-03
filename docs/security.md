@@ -72,6 +72,7 @@ Seed vóór V24 (V2, V6, V10, V12; V16 haalt `DOCUMENT_DELETE` weg) — letters 
 | ACCOMMODATION, SUPPLIER, ACTIVITY | – | CRUD | R |
 | DOCUMENT (geen verwijderen: een document wordt nooit verwijderd) | – | C R U | C R U |
 | PAYMENT | – | CRUD\* | C R |
+| PURCHASE (inkoop: inkoopposten, termijnen, betalingen aan leveranciers, V3) | – | CRUD | C R U |
 | TEMPLATE (Word + e-mail + afbeeldingen) | – | CRUD | R |
 | EMAIL_SEND | – | S | S |
 | ORGANIZATION_THEME | – | CRUD | – |
@@ -79,6 +80,7 @@ Seed vóór V24 (V2, V6, V10, V12; V16 haalt `DOCUMENT_DELETE` weg) — letters 
 
 \* `PAYMENT_DELETE` bestaat als authority (en zit bij MANAGER), maar geen enkel endpoint gebruikt het: betalingen worden nooit verwijderd. `PAYMENT_UPDATE` werkt alleen zolang een betaling nog niet bij Mollie bestaat.
 
+- **Inkoop (V3)**: `PURCHASE_READ` vereist `BOOKING_READ`; `PURCHASE_CREATE/UPDATE/DELETE` vereisen `PURCHASE_READ`. Een medewerker legt inkoop vast en zet termijnen op betaald, maar verwijdert geen inkooppost of betaling (`PURCHASE_DELETE` alleen MANAGER). Het betaalschema van een leverancier valt onder `SUPPLIER_READ/UPDATE`; een losse leverancier opnemen in de lijst onder `SUPPLIER_CREATE`. Inkoop van een andere organisatie lezen geeft `404`, wijzigen `403`; ADMIN heeft geen `PURCHASE_*` en krijgt `403`.
 - **ADMIN = systeembeheer**: bewust geen boekings-, template- of e-mailrechten. Vandaar `403` voor ADMIN op die endpoints (ook in de tests). ADMIN heeft wel `PAYMENT_CORRECT` en `PAYMENT_RELINK`, maar niet `PAYMENT_READ`: die twee rechten zijn in de praktijk voor MANAGER bedoeld.
 - **Nieuwe authority:** een Flyway-migratie die hem toevoegt (met `domain`, `tenant_assignable`, `introduced_at` en zo nodig `authority_requires`), in `system_role_template` zet bij de systeemrollen die hem krijgen, en daarna `SELECT sync_system_roles();` aanroept. Eigen rollen van klanten krijgen hem niet vanzelf.
 - **Frontend:** componenten, menu-items en routes worden getoond of toegelaten op basis van authorities, nooit rollen (`core/auth/access.ts`, `authorityGuard`; zie [frontend.md](frontend.md)). Dat is gemak, geen beveiliging: de backend controleert zelf.

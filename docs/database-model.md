@@ -1,6 +1,6 @@
 # Database Model
 
-Dit document beschrijft het volledige databasemodel per tabel/entiteit (stand: basismigratie **V1** = oude V1–V30, 01-12-2026). Onderaan staan relatiediagrammen per module.
+Dit document beschrijft het volledige databasemodel per tabel/entiteit (stand: basismigratie **V1** = oude V1–V30, 01-12-2026, plus **V3** inkoop vastleggen, 03-12-2026). Onderaan staan relatiediagrammen per module.
 Gebruik dit als referentie bij het aanvragen van database-wijzigingen die doorgevoerd moeten worden in alle lagen (Entity, DTO, Mapper, Service, Repository, Controller en frontend).
 
 De waarheid is het Flyway-schema in `src/main/resources/db/migration`. Sinds 01-12-2026 is dat één basismigratie **`V1__baseline.sql`**: het schema zoals het na de oude migraties V1–V30 was, plus de vaste gegevens (authorities, `authority_requires`, `system_role_template`, de platformorganisatie *RDS Platform* met de ADMIN-rol en de gebruiker `admin`). Daarnaast:
@@ -493,9 +493,10 @@ Leverancier. Multi-tenant.
 | Kolom | Type | Constraints | Omschrijving |
 |-------|------|-------------|--------------|
 | supplier_id | UUID | PK, auto-generated | |
-| key | VARCHAR | NOT NULL | Unieke sleutel |
+| key | VARCHAR | (V3: nullable) | Code; verplicht zodra `listed` (CHECK `supplier_listed_key_check`) |
 | name | VARCHAR | NOT NULL | Naam |
 | telephone | VARCHAR(50) | (V30) | Telefoonnummer |
+| listed | BOOLEAN | NOT NULL, default TRUE (V3) | In de leverancierslijst. FALSE = **losse leverancier**, aangemaakt vanuit een inkooppost; staat niet in `GET /api/suppliers`. Opnemen in de lijst: `PUT /api/suppliers/{id}/listed` met een code (`SUPPLIER_CREATE`) |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
 | created_by | UUID | immutable | |
@@ -515,7 +516,8 @@ Leverancier. Multi-tenant.
 - Model: `frontend-employee/src/app/shared/models/supplier.model.ts`
 - Service: `frontend-employee/src/app/features/suppliers/supplier.service.ts`
 - Components:
-  - `frontend-employee/src/app/features/suppliers/supplier-list.component.ts` *(placeholder)*
+  - `frontend-employee/src/app/features/suppliers/supplier-list.component.ts`
+  - `frontend-employee/src/app/features/suppliers/supplier-detail.component.ts` (gegevens, losse leverancier opnemen in de lijst, adressen, accommodaties, betaalschema)
   - `frontend-employee/src/app/features/accommodations/accommodation-list.component.ts` (leveranciernaam bij accommodatie)
   - `frontend-employee/src/app/features/accommodations/accommodation-detail.component.ts` (leverancier-details)
 
@@ -956,6 +958,105 @@ Triggers: `forbid_relink_change` (UPDATE/DELETE/TRUNCATE), `forbid_payment_link_
 
 ---
 
+## Inkoop Module *(V3, fase 1 van [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md))*
+
+Wat de organisatie inkoopt voor een boeking, wanneer dat betaald moet worden en wat er al betaald is. Alle bedragen in euro's **inclusief btw**; RDS rekent geen btw uit. Pakket `nl.puurkroatie.rds.purchase` (entity, dto, mapper, repository, service, controller). Rechten: `PURCHASE_READ/CREATE/UPDATE/DELETE` (zie [security.md](security.md)); het betaalschema valt onder `SUPPLIER_READ/UPDATE`.
+
+### supplier_payment_rule
+
+Het betaalschema van een leverancier: maximaal 6 regels, in volgorde. Geen regels = de vaste regel **100%, 30 dagen na factuurdatum**. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| supplier_payment_rule_id | UUID | PK | |
+| supplier_id | UUID | FK → supplier, NOT NULL, ON DELETE CASCADE | |
+| sequence | INT | NOT NULL, UNIQUE (supplier_id, sequence) | volgorde |
+| percentage | NUMERIC(5,2) | CHECK 0 < p ≤ 100 | NULL = **de rest** (alleen de laatste regel) |
+| anchor | VARCHAR(20) | NOT NULL, CHECK | `CONFIRMATION`, `ARRIVAL`, `DEPARTURE`, `END_OF_MONTH` (laatste dag van de aankomstmaand), `INVOICE_DATE` |
+| offset_days | INT | NOT NULL, default 0 | dagen ervoor (negatief) of erna |
+| tenant_organization + audit | | | |
+
+### booking_cost
+
+Een inkooppost: wat er voor (een onderdeel van) een boeking is ingekocht. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| booking_cost_id | UUID | PK | |
+| booking_id | UUID | FK → booking, ON DELETE CASCADE | NULL = algemene kosten (later) |
+| booking_line_id | UUID | FK → booking_line, ON DELETE SET NULL | het verblijf waar de post bij hoort |
+| booking_activity_id | UUID | FK → booking_activity, ON DELETE SET NULL | of de activiteit; nooit allebei |
+| supplier_id | UUID | FK → supplier, ON DELETE RESTRICT | verplicht bij `ON_ACCOUNT` |
+| description | VARCHAR(255) | NOT NULL | |
+| purchase_method | VARCHAR(20) | NOT NULL, CHECK | `ON_ACCOUNT` (op rekening), `DIRECT` (direct gekocht), `NONE` (geen inkoop, prijs 0) |
+| category | VARCHAR(30) | NOT NULL, CHECK | `ACCOMMODATIE`, `TOUR`, `EXCURSIE`, `TICKET`, `TRANSFER`, `TOERISTENBELASTING`, `ALGEMEEN`; leeg bij aanmaken = afgeleid van het onderdeel |
+| purchase_price | NUMERIC(12,2) | NOT NULL, ≥ 0 | inclusief btw |
+| price_status | VARCHAR(20) | NOT NULL, CHECK | `ESTIMATED` (nog niet bevestigd), `CONFIRMED` |
+| supplier_reference | VARCHAR(100) | | reserveringsnummer bij de leverancier |
+| confirmed_at, confirmed_by | TIMESTAMP, UUID | | bevestigd: toen zijn de termijnen gemaakt |
+| default_schedule_used | BOOLEAN | NOT NULL | de leverancier had geen eigen schema |
+| coverage_acknowledged_at, _by | TIMESTAMP, UUID | | toch bevestigd ondanks de dekkingswaarschuwing |
+| created_from_invoice | BOOLEAN | NOT NULL | voor fase 2 (factuurregel) |
+| tenant_organization + audit | | | |
+
+### booking_cost_installment
+
+Een termijn van een inkooppost. "Betaald" wordt niet opgeslagen maar berekend uit de toewijzingen van betaalde betalingen. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| booking_cost_installment_id | UUID | PK | |
+| booking_cost_id | UUID | FK → booking_cost, ON DELETE CASCADE | |
+| sequence | INT | NOT NULL, UNIQUE (booking_cost_id, sequence) | |
+| kind | VARCHAR(20) | NOT NULL, CHECK | `DEPOSIT`, `BALANCE`, `FULL`, `CANCELLATION_FEE`, `CREDIT` (negatief bedrag) |
+| amount | NUMERIC(12,2) | NOT NULL, CHECK (negatief alleen bij `CREDIT`) | |
+| due_date | DATE | NOT NULL | bij anker factuurdatum eerst de **verwachte** datum (vertrek) |
+| awaiting_invoice | BOOLEAN | NOT NULL | wacht op de factuur; vervaldatum = factuurdatum + `invoice_offset_days` |
+| invoice_offset_days | INT | | |
+| released_at, released_by | TIMESTAMP, UUID | | vrijgegeven om te betalen zonder factuur |
+| cancelled | BOOLEAN | NOT NULL | |
+| tenant_organization + audit | | | |
+
+### booking_cost_price_change
+
+Logboek van prijswijzigingen van een inkooppost (alleen toevoegen). Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| booking_cost_price_change_id | UUID | PK | |
+| booking_cost_id | UUID | FK → booking_cost, ON DELETE CASCADE | |
+| old_price, new_price | NUMERIC(12,2) | NOT NULL | |
+| reason | VARCHAR(20) | NOT NULL, CHECK | `INVOICE`, `PAID_AMOUNT`, `MANUAL` (fase 1: alleen `MANUAL`) |
+| automatic | BOOLEAN | NOT NULL | |
+| tenant_organization + audit | | | |
+
+### supplier_payment
+
+Een betaling aan een leverancier. Fase 1: handmatig vastgelegd met status `PAID`, eventueel met een bewijs (pdf, jpeg, png of webp). Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| supplier_payment_id | UUID | PK | |
+| supplier_id | UUID | FK → supplier, ON DELETE RESTRICT | leeg bij direct gekocht zonder leverancier |
+| payment_method | VARCHAR(20) | NOT NULL, CHECK | `TRANSFER`, `CREDIT_CARD`, `IDEAL`, `PIN`, `CASH`, `ADVANCED` (voorgeschoten) |
+| amount | NUMERIC(12,2) | NOT NULL | |
+| payment_date | DATE | | |
+| status | VARCHAR(20) | NOT NULL, CHECK | `PREPARED`, `SENT`, `PAID`, `FAILED` (fase 1: `PAID`) |
+| note | VARCHAR(255) | | |
+| receipt_file, receipt_file_name, receipt_content_type | BYTEA, VARCHAR | | het bewijs (bon, orderbevestiging) |
+| tenant_organization + audit | | | |
+
+### supplier_payment_allocation *(koppeltabel)*
+
+Welk deel van een betaling bij welk termijn hoort. PK (`supplier_payment_id`, `booking_cost_installment_id`). Betaling verwijderen neemt de toewijzingen mee (CASCADE); een termijn met een toewijzing is niet weg te halen (RESTRICT), en een inkooppost met betalingen ook niet (`409`).
+
+**Frontend bestanden:**
+- Model: `frontend-employee/src/app/shared/models/purchase.model.ts`
+- Service: `frontend-employee/src/app/features/purchases/purchase.service.ts`
+- Components (`features/purchases/`): `booking-purchase-card` (kaart *Inkoop* op de boeking), `booking-cost-dialog`, `installment-payment-dialog`, `installment-edit-dialog`, `supplier-payment-schedule-card` (kaart *Betaalschema* op de leverancier)
+
+---
+
 ## Mollie Module
 
 ### mollie_payment
@@ -1117,6 +1218,14 @@ Afbeelding voor templates (e-mail **en** Word-templates; de naam is historisch).
 | AddressRole | WOON, FACTUUR, ACCOMMODATIE, LEVERANCIER | address.addressrole |
 | ActivityType | TOUR, EXCURSIE, TICKET, TRANSFER | activity.activity_type |
 | MolliePaymentStatus | OPEN, PENDING, AUTHORIZED, PAID, FAILED, CANCELED, EXPIRED | mollie_payment.status, mollie_payment_status_entry.status |
+| PurchaseMethod | ON_ACCOUNT, DIRECT, NONE | booking_cost.purchase_method |
+| CostCategory | ACCOMMODATIE, TOUR, EXCURSIE, TICKET, TRANSFER, TOERISTENBELASTING, ALGEMEEN | booking_cost.category |
+| PriceStatus | ESTIMATED, CONFIRMED | booking_cost.price_status |
+| PaymentAnchor | CONFIRMATION, ARRIVAL, DEPARTURE, END_OF_MONTH, INVOICE_DATE | supplier_payment_rule.anchor |
+| InstallmentKind | DEPOSIT, BALANCE, FULL, CANCELLATION_FEE, CREDIT | booking_cost_installment.kind |
+| PriceChangeReason | INVOICE, PAID_AMOUNT, MANUAL | booking_cost_price_change.reason |
+| SupplierPaymentMethod | TRANSFER, CREDIT_CARD, IDEAL, PIN, CASH, ADVANCED | supplier_payment.payment_method |
+| SupplierPaymentStatus | PREPARED, SENT, PAID, FAILED | supplier_payment.status |
 | MolliePaymentMethod | IDEAL, CREDITCARD, BANCONTACT, SOFORT, BANKTRANSFER, PAYPAL, BELFIUS, KBC, EPS, GIROPAY, PRZELEWY24, APPLEPAY, GOOGLEPAY, IN3, KLARNA, RIVERTY | mollie_payment.method |
 
 Alle enums worden als `STRING` (naam in hoofdletters) opgeslagen en serialiseren naar lowercase in JSON (`@JsonValue toValue()`); invoer wordt hoofdletterongevoelig geparsed (`EnumValues.parse`). In het template-model voor documenten en e-mail is een enum de hoofdletter-naam.

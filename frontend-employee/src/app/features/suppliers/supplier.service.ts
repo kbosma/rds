@@ -23,6 +23,11 @@ export class SupplierService {
     return this.api.update<Supplier>(this.endpoint, id, supplier);
   }
 
+  /** Neemt een losse leverancier (aangemaakt vanuit een inkooppost) op in de lijst; een code is dan verplicht. */
+  addToList(id: string, key: string) {
+    return this.api.update<Supplier>(this.endpoint, `${id}/listed`, { key });
+  }
+
   delete(id: string) {
     return this.api.delete(this.endpoint, id);
   }

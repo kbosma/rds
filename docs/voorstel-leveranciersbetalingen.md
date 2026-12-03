@@ -1,7 +1,9 @@
 # Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
 
-Status: **voorstel, nog niet gebouwd** (02-12-2026, bijgewerkt 03-12-2026). Alle open punten zijn besloten; de
-besluiten staan in §18.
+Status: **fase 1 (inkoop vastleggen) gebouwd** (03-12-2026, branch `feature/implementatie-leveranciersbetalingen`);
+fase 2–4 nog niet. Alle open punten zijn besloten; de besluiten staan in §18. Nog niet in fase 1: bulk-inkoop verdeeld
+over boekingen, termijnen herberekenen bij gewijzigde reisdatums of annulering, een termijn annuleren en het lampje
+*Facturen* (fase 2). Gebruik: [handleiding.md](handleiding.md) §6.9.
 
 Samengevat:
 

@@ -1,5 +1,6 @@
 package nl.puurkroatie.rds.booking.controller;
 
+import nl.puurkroatie.rds.booking.dto.ListSupplierDto;
 import nl.puurkroatie.rds.booking.dto.SupplierDto;
 import nl.puurkroatie.rds.booking.service.SupplierService;
 import org.springframework.http.HttpStatus;
@@ -47,6 +48,13 @@ public class SupplierController {
     public ResponseEntity<SupplierDto> create(@RequestBody @Valid SupplierDto dto) {
         SupplierDto created = supplierService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /** Een losse leverancier opnemen in de lijst (met code). Alleen wie leveranciers mag toevoegen. */
+    @PutMapping("/{id}/listed")
+    @PreAuthorize("hasAuthority('SUPPLIER_CREATE')")
+    public ResponseEntity<SupplierDto> addToList(@PathVariable UUID id, @RequestBody @Valid ListSupplierDto dto) {
+        return ResponseEntity.ok(supplierService.addToList(id, dto.key()));
     }
 
     @PutMapping("/{id}")

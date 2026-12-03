@@ -23,6 +23,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { MatDialog } from '@angular/material/dialog';
 import { QuickCreateDialogComponent, QuickCreateResult } from '../../shared/components/quick-create-dialog.component';
 import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../shared/models';
+import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-payment-schedule-card.component';
 
 /**
  * Een leverancier: gegevens (code + naam), adressen en de accommodaties die er aan gekoppeld zijn.
@@ -43,6 +44,7 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
+    SupplierPaymentScheduleCardComponent,
   ],
   template: `
     <a routerLink="/suppliers" class="back-link">
@@ -65,6 +67,18 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
           <mat-card-title>{{ 'suppliers.details' | translate }}</mat-card-title>
         </mat-card-header>
         <mat-card-content>
+          @if (unlisted()) {
+            <div class="unlisted-banner">
+              <span class="badge badge-warning unlisted-badge">{{ 'purchase.unlisted' | translate }}</span>
+              <span class="muted">{{ 'purchase.unlistedSupplierHint' | translate }}</span>
+              @if (canAddToList()) {
+                <button mat-stroked-button type="button" class="act-create add-to-list-btn" (click)="addToList()"
+                        [disabled]="!supplierForm.controls.key.value?.trim()">
+                  <mat-icon>playlist_add</mat-icon> {{ 'purchase.addToList' | translate }}
+                </button>
+              }
+            </div>
+          }
           <form [formGroup]="supplierForm" (ngSubmit)="onSaveSupplier()" [class.readonly-view]="supplierForm.disabled">
             <div class="row">
               <mat-form-field appearance="outline" class="flex-1">
@@ -225,6 +239,10 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
             }
           </mat-card-content>
         </mat-card>
+
+        @if (canReadSchedule()) {
+          <app-supplier-payment-schedule-card [supplierId]="supplierIdValue()" [readOnly]="readOnly()" />
+        }
       }
     }
   `,
@@ -233,6 +251,8 @@ import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../s
     .address-form h4 { margin: 0 0 12px; font-size: 15px; font-weight: 500; color: var(--ui-text-muted); }
     .list-item { display: flex; justify-content: space-between; align-items: center; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 16px; margin-bottom: 10px; }
     .item-info { display: flex; flex-direction: column; gap: 2px; }
+    .unlisted-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .muted { color: var(--ui-text-muted); }
   `],
 })
 export class SupplierDetailComponent implements OnInit {
@@ -279,6 +299,13 @@ export class SupplierDetailComponent implements OnInit {
     && this.authService.hasAuthority('ACCOMMODATION_CREATE')
     && this.authService.hasAuthority('ACCOMMODATION_DELETE'));
 
+  /** Losse leverancier: aangemaakt vanuit een inkooppost, (nog) niet in de lijst; de code is dan optioneel. */
+  unlisted = signal(false);
+  /** In de lijst opnemen: SUPPLIER_CREATE (zoals de API). */
+  canAddToList = computed(() => !this.readOnly() && this.authService.hasAuthority('SUPPLIER_CREATE'));
+  canReadSchedule = computed(() => this.authService.hasAuthority('SUPPLIER_READ'));
+  supplierIdValue = signal('');
+
   private supplierId: string | null = null;
   private supplier: Supplier | null = null;
 
@@ -303,6 +330,7 @@ export class SupplierDetailComponent implements OnInit {
     if (id && id !== 'new') {
       this.isNew.set(false);
       this.supplierId = id;
+      this.supplierIdValue.set(id);
       this.readOnly.set(this.route.snapshot.queryParamMap.get('readonly') === 'true');
       if (this.readOnly()) {
         this.supplierForm.disable();
@@ -321,8 +349,7 @@ export class SupplierDetailComponent implements OnInit {
       accommodations: this.accommodationService.getAll(),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ supplier, supAddresses, addresses, accSuppliers, accommodations }) => {
-        this.supplier = supplier;
-        this.currentName.set(supplier.name);
+        this.setSupplier(supplier);
         this.supplierForm.patchValue({ key: supplier.key, name: supplier.name, telephone: supplier.telephone ?? '' });
         this.setAddresses(supAddresses, addresses);
         this.allAccommodations.set(accommodations);
@@ -343,7 +370,7 @@ export class SupplierDetailComponent implements OnInit {
     if (this.readOnly() || this.supplierForm.invalid || this.saving()) return;
     this.saving.set(true);
     const { key, name, telephone } = this.supplierForm.getRawValue();
-    const payload: Partial<Supplier> = { key: key!, name: name!, telephone: telephone?.trim() || null };
+    const payload: Partial<Supplier> = { key: key?.trim() || null, name: name!, telephone: telephone?.trim() || null };
 
     if (this.isNew()) {
       this.supplierService.create(payload)
@@ -362,13 +389,37 @@ export class SupplierDetailComponent implements OnInit {
         .subscribe({
           next: (updated) => {
             this.saving.set(false);
-            this.supplier = updated;
-            this.currentName.set(updated.name);
+            this.setSupplier(updated);
             this.notify('suppliers.saved');
           },
           error: () => this.fail('suppliers.saveError', () => this.saving.set(false)),
         });
     }
+  }
+
+  /** Neemt een losse leverancier op in de lijst, met de ingevulde code. */
+  addToList() {
+    const key = this.supplierForm.controls.key.value?.trim();
+    if (!this.canAddToList() || !this.supplierId || !key) return;
+    this.supplierService.addToList(this.supplierId, key)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.setSupplier(updated);
+          this.notify('suppliers.addedToList');
+        },
+        error: () => this.fail('suppliers.addToListError'),
+      });
+  }
+
+  private setSupplier(supplier: Supplier) {
+    this.supplier = supplier;
+    this.currentName.set(supplier.name);
+    this.unlisted.set(supplier.listed === false);
+    // Een losse leverancier heeft (nog) geen code nodig; in de lijst is die verplicht.
+    const key = this.supplierForm.controls.key;
+    key.setValidators(supplier.listed === false ? [Validators.maxLength(255)] : [Validators.required, Validators.maxLength(255)]);
+    key.updateValueAndValidity();
   }
 
   // ----- adressen -----

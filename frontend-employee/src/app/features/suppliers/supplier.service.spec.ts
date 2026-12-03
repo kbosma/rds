@@ -58,4 +58,10 @@ describe('SupplierService', () => {
     service.delete('s-1').subscribe();
     expect(apiSpy.delete).toHaveBeenCalledWith('suppliers', 's-1');
   });
+
+  it('addToList() neemt een losse leverancier op met een code', () => {
+    apiSpy.update.and.returnValue(of(mock));
+    service.addToList('s-1', 'SUP-NEW').subscribe();
+    expect(apiSpy.update).toHaveBeenCalledWith('suppliers', 's-1/listed', { key: 'SUP-NEW' });
+  });
 });

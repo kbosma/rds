@@ -809,7 +809,9 @@
     "deleteCascadeWarning": "Boekingsregels die naar deze leverancier verwijzen worden ook verwijderd.",
     "newAccommodation": "Nieuwe accommodatie",
     "accommodationCreatedAndLinked": "Accommodatie aangemaakt en gekoppeld",
-    "emptyState": "Nog geen leveranciers. Voeg er een toe om accommodaties aan te koppelen."
+    "emptyState": "Nog geen leveranciers. Voeg er een toe om accommodaties aan te koppelen.",
+    "addedToList": "Leverancier opgenomen in de lijst",
+    "addToListError": "Opnemen in de lijst is mislukt"
   },
   "documents": {
     "displayname": "Documentnaam",
@@ -1066,7 +1068,8 @@
     "ORGANIZATION_SETTINGS": "Instellingen",
     "ORGANIZATION": "Organisaties",
     "PLATFORM": "Platformbeheer",
-    "BOOKER_PORTAL": "Reisportaal"
+    "BOOKER_PORTAL": "Reisportaal",
+    "PURCHASE": "Inkoop"
   },
   "authorityNames": {
     "BOOKING_COMPLETE": "Afronden",
@@ -1079,5 +1082,184 @@
     "PAYMENT_OVERVIEW": "Overzicht van alle betalingen",
     "USER_SCOPE_ORGANIZATION": "Hele organisatie",
     "PLATFORM_ADMIN": "Over organisaties heen"
+  },
+  "purchase": {
+    "title": "Inkoop",
+    "intro": "Wat deze boeking ons kost, wat de marge is en wat nog aan leveranciers betaald moet worden. Alle bedragen inclusief btw.",
+    "add": "Inkooppost",
+    "addTitle": "Inkooppost toevoegen",
+    "editTitle": "Inkooppost wijzigen",
+    "empty": "Nog geen inkoop vastgelegd.",
+    "noCostsForPart": "Nog geen inkoop vastgelegd",
+    "wholeBooking": "Hele boeking",
+    "sales": "Verkoop",
+    "purchase": "Inkoop",
+    "paidToSuppliers": "Betaald aan leveranciers",
+    "open": "Nog te betalen",
+    "overdue": "Waarvan te laat",
+    "received": "Ontvangen van boeker",
+    "margin": "Marge (vóór btw)",
+    "marginHint": "Over deze marge betaalt de organisatie nog btw volgens de margeregeling; dat rekent de boekhouder uit.",
+    "lights": {
+      "booker": "Boeker",
+      "suppliers": "Leveranciers",
+      "coverage": "Dekking"
+    },
+    "lightHints": {
+      "booker": {
+        "green": "De boeker heeft alles betaald.",
+        "orange": "De boeker heeft nog niet alles betaald.",
+        "red": ""
+      },
+      "suppliers": {
+        "green": "Alles betaald wat betaald moet worden.",
+        "orange": "Nog open, op tijd (of nog niet bevestigd, of een bon ontbreekt).",
+        "red": "Een termijn is over de vervaldatum."
+      },
+      "coverage": {
+        "green": "Ontvangen van de boeker is minstens wat we aan leveranciers betaalden.",
+        "orange": "Er staan bevestigde posten open terwijl de boeker minder heeft betaald.",
+        "red": "We hebben leveranciers meer betaald dan de boeker ons: we schieten geld voor."
+      }
+    },
+    "part": "Onderdeel",
+    "supplier": "Leverancier",
+    "newSupplier": "Nieuwe losse leverancier",
+    "newSupplierName": "Naam losse leverancier",
+    "unlistedSupplier": "los",
+    "chooseSupplier": "Kies een leverancier",
+    "supplierSource": "Leverancier",
+    "fromList": "Uit de lijst",
+    "unlisted": "Losse leverancier",
+    "description": "Omschrijving",
+    "method": "Inkoopwijze",
+    "methods": {
+      "on_account": "Op rekening",
+      "direct": "Direct gekocht",
+      "none": "Geen inkoop"
+    },
+    "methodHints": {
+      "on_account": "Er is een afspraak met de leverancier; we betalen later volgens het betaalschema.",
+      "direct": "We kopen het zelf en betalen meteen; leg vast hoe en wanneer, met de bon erbij.",
+      "none": "Het kost ons niets."
+    },
+    "category": "Soort",
+    "categoryDerived": "Vanzelf (uit het onderdeel)",
+    "categories": {
+      "accommodatie": "Accommodatie",
+      "tour": "Tour",
+      "excursie": "Excursie",
+      "ticket": "Ticket",
+      "transfer": "Transfer",
+      "toeristenbelasting": "Toeristenbelasting",
+      "algemeen": "Algemeen"
+    },
+    "price": "Inkoopprijs",
+    "priceHint": "Inclusief btw: wat de leverancier vraagt.",
+    "reference": "Referentie leverancier",
+    "referenceHint": "Reserveringsnummer bij de leverancier; staat later vaak op de factuur.",
+    "priceStatus": {
+      "estimated": "Geschat",
+      "confirmed": "Bevestigd"
+    },
+    "paymentMethod": "Betaald met",
+    "paymentMethods": {
+      "transfer": "Overboeking",
+      "credit_card": "Creditcard",
+      "ideal": "iDEAL",
+      "pin": "Pin",
+      "cash": "Contant",
+      "advanced": "Voorgeschoten door medewerker"
+    },
+    "paymentDate": "Betaald op",
+    "note": "Notitie",
+    "receipt": "Bewijs",
+    "receiptHint": "Bon, orderbevestiging of afschrift (pdf of foto)",
+    "uploadReceipt": "Bewijs toevoegen",
+    "viewReceipt": "Bewijs bekijken",
+    "receiptAdded": "Bewijs toegevoegd",
+    "receiptError": "Bewijs toevoegen is mislukt (alleen pdf, jpg, png of webp, tot 2 MB)",
+    "confirm": "Bevestigen",
+    "confirmed": "Bevestigd: de termijnen staan klaar",
+    "confirmHint": "De leverancier heeft het bevestigd: RDS maakt de termijnen uit het betaalschema.",
+    "coverageTitle": "De boeker heeft nog niet genoeg betaald",
+    "coverageMessage": "Ontvangen van de boeker: {{received}}. Aan leveranciers na deze bevestiging: {{after}}. Je schiet dan mogelijk geld voor. Toch bevestigen?",
+    "coverageConfirm": "Toch bevestigen",
+    "coverageAcknowledged": "Bevestigd ondanks de dekkingswaarschuwing",
+    "defaultScheduleUsed": "Deze leverancier heeft geen eigen betaalschema; 30 dagen na factuurdatum is gebruikt.",
+    "installments": "Termijnen",
+    "installment": "Termijn",
+    "kinds": {
+      "deposit": "Voorschot",
+      "balance": "Restant",
+      "full": "Alles",
+      "cancellation_fee": "Annuleringskosten",
+      "credit": "Tegoed"
+    },
+    "statuses": {
+      "open": "Open",
+      "awaiting_invoice": "Wacht op factuur",
+      "released": "Vrijgegeven",
+      "partially_paid": "Deels betaald",
+      "paid": "Betaald",
+      "cancelled": "Vervallen"
+    },
+    "dueDate": "Vervalt",
+    "expectedDate": "Verwacht rond",
+    "awaitingInvoiceHint": "De echte vervaldatum volgt uit de factuur: factuurdatum + {{days}} dagen.",
+    "overdueBadge": "te laat",
+    "paidOfAmount": "{{paid}} van {{amount}} betaald",
+    "release": "Vrijgeven",
+    "released": "Vrijgegeven om te betalen",
+    "registerPayment": "Betaald zetten",
+    "registerPaymentTitle": "Betaling vastleggen",
+    "paymentRegistered": "Betaling vastgelegd",
+    "deletePayment": "Betaling verwijderen",
+    "deletePaymentConfirm": "Deze vastgelegde betaling verwijderen? Doe dit alleen bij een vergissing.",
+    "editInstallment": "Termijn aanpassen",
+    "editInstallmentHint": "Een ander bedrag gaat ten koste van het laatste termijn, zodat het totaal blijft kloppen. Het laatste termijn is altijd de rest.",
+    "amountOpen": "Nog open: {{open}}",
+    "priceChanges": "Logboek prijswijzigingen",
+    "reasons": {
+      "invoice": "Aangepast op factuur",
+      "paid_amount": "Aangepast op betaald bedrag",
+      "manual": "Handmatig aangepast"
+    },
+    "automatic": "automatisch",
+    "deleteConfirm": "Inkooppost \"{{name}}\" verwijderen?",
+    "deleteBlocked": "Kan niet verwijderd worden: er is al iets aan de leverancier betaald. Dat blijft bewaard als geschiedenis.",
+    "checks": {
+      "nothing_to_pay": "Geen inkoop",
+      "receipt_present": "Bon aanwezig",
+      "receipt_missing": "Bon ontbreekt",
+      "not_confirmed": "Nog niet bevestigd",
+      "paid": "Betaald",
+      "overdue": "Te laat",
+      "open": "Nog open, op tijd"
+    },
+    "error": "Er ging iets mis bij de inkoop",
+    "schedule": {
+      "title": "Betaalschema",
+      "intro": "De betaalvoorwaarden van deze leverancier. Bij het bevestigen van een inkooppost maakt RDS hieruit de termijnen.",
+      "empty": "Geen eigen schema: dan geldt 100%, 30 dagen na factuurdatum.",
+      "addRule": "Regel toevoegen",
+      "percentage": "Percentage",
+      "rest": "De rest",
+      "restHint": "Laat bij de laatste regel het percentage leeg voor \"de rest\".",
+      "anchor": "Vanaf",
+      "anchors": {
+        "confirmation": "Bevestigingsdatum",
+        "arrival": "Aankomstdatum",
+        "departure": "Vertrekdatum",
+        "end_of_month": "Einde maand van aankomst",
+        "invoice_date": "Factuurdatum"
+      },
+      "offsetDays": "Dagen",
+      "offsetHint": "Dagen: negatief = ervoor, positief = erna.",
+      "saved": "Betaalschema opgeslagen",
+      "invalid": "Het schema klopt niet: samen 100%, of de laatste regel is de rest."
+    },
+    "addToList": "In lijst opnemen",
+    "unlistedSupplierHint": "Alleen aangemaakt vanuit een inkooppost. Vul een code in om hem in de lijst op te nemen."
   }
 }

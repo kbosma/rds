@@ -18,7 +18,8 @@ import java.util.UUID;
  *   <li>een booker, accommodatie, leverancier of activiteit die voorkomt in een boeking met documenten of
  *       betalingen.</li>
  * </ul>
- * Ook verzonden e-mails aan de hoofdboeker (tabel sent_email, V14) tellen als geschiedenis.
+ * Ook verzonden e-mails aan de hoofdboeker (tabel sent_email, V14) en betalingen aan leveranciers voor een inkooppost
+ * van de boeking (V3) tellen als geschiedenis. Een leverancier met inkoopposten of betalingen blijft altijd bestaan.
  *
  * Het gaat om de bestaande boekingen in de database; de tenant-controle gebeurt door de aanroepende service.
  */
@@ -29,7 +30,9 @@ public class DeletionGuard {
             "(exists (select d.documentId from Document d where d.booking = b)"
                     + " or exists (select p.booking from BookingMolliePayment p where p.booking = b)"
                     + " or exists (select r.relinkId from BookingMolliePaymentRelink r where r.fromBooking = b or r.toBooking = b)"
-                    + " or exists (select e.sentEmailId from SentEmail e where e.booking = b))";
+                    + " or exists (select e.sentEmailId from SentEmail e where e.booking = b)"
+                    + " or exists (select a.amount from SupplierPaymentAllocation a"
+                    + " where a.installment.bookingCost.booking = b))";
 
     private final EntityManager entityManager;
 
@@ -51,6 +54,18 @@ public class DeletionGuard {
     }
 
     public void verifySupplierDeletable(UUID supplierId) {
+        Long purchases = entityManager.createQuery(
+                        "select count(c) from BookingCost c where c.supplier.supplierId = :id", Long.class)
+                .setParameter("id", supplierId)
+                .getSingleResult()
+                + entityManager.createQuery(
+                        "select count(p) from SupplierPayment p where p.supplier.supplierId = :id", Long.class)
+                .setParameter("id", supplierId)
+                .getSingleResult();
+        if (purchases > 0) {
+            throw new DeletionBlockedException("This supplier cannot be deleted: it has purchase items or payments,"
+                    + " which must be kept as history.");
+        }
         verify("exists (select l.bookingLineId from BookingLine l where l.booking = b"
                 + " and l.supplier.supplierId = :id)", supplierId, "supplier");
     }

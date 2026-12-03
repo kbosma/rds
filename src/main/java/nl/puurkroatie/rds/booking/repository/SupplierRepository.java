@@ -9,4 +9,9 @@ import java.util.UUID;
 public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
 
     List<Supplier> findByTenantOrganization(UUID tenantOrganization);
+
+    /** Leveranciers in de lijst (zonder losse leveranciers). */
+    List<Supplier> findByTenantOrganizationAndListedTrue(UUID tenantOrganization);
+
+    List<Supplier> findByListedTrue();
 }

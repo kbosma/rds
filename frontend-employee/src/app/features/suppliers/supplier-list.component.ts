@@ -202,7 +202,7 @@ export class SupplierListComponent implements OnInit {
       this.filtered.set(
         this.allViews().filter(v =>
           v.supplier.name.toLowerCase().includes(value)
-          || v.supplier.key.toLowerCase().includes(value)
+          || (v.supplier.key ?? '').toLowerCase().includes(value)
         )
       );
     }

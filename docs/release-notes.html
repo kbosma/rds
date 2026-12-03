@@ -46,6 +46,16 @@
 <body>
 <h1>Release notes</h1>
 <p>Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrollen ze automatisch krijgen. Eigen rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als <em>Nieuw</em> tot een manager op <em>Gezien</em> klikt. Zie <a href="voorstel-eigen-rollen.html">voorstel-eigen-rollen.md</a>, §7.2.</p>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</a></li><li><a href="#h-18-11-2026">18-11-2026</a></li><li><a href="#h-17-11-2026">17-11-2026</a></li></ul></nav>
+<h2 id="h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>
+<tr><th scope="row"><code>PURCHASE_READ</code></th><td>De inkoop van een boeking bekijken: kaart <em>Inkoop</em> met inkoopposten, termijnen, betalingen aan leveranciers en het controle-overzicht. Vereist <code>BOOKING_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_CREATE</code></th><td>Een inkooppost toevoegen. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_UPDATE</code></th><td>Een inkooppost wijzigen en bevestigen, termijnen aanpassen of vrijgeven, een betaling vastleggen en een bewijs toevoegen. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_DELETE</code></th><td>Een inkooppost of een betaling aan een leverancier verwijderen. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+</tbody></table></div>
+<p><strong>Gevolg voor bestaande rollen.</strong> Het betaalschema van een leverancier valt onder de bestaande rechten <code>SUPPLIER_READ</code> en <code>SUPPLIER_UPDATE</code>; een losse leverancier opnemen in de lijst onder <code>SUPPLIER_CREATE</code>. Een eigen rol ziet de kaart <em>Inkoop</em> pas als een manager <code>PURCHASE_READ</code> aanvinkt.</p>
 <h2 id="h-18-11-2026">18-11-2026</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>

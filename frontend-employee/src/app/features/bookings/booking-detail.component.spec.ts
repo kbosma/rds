@@ -14,6 +14,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Booking, Booker, Traveler, BookingLine, MolliePayment } from '../../shared/models';
 import { MolliePaymentService } from '../mollie/mollie-payment.service';
 import { DocumentService } from '../documents/document.service';
+import { PurchaseService } from '../purchases/purchase.service';
 
 describe('BookingDetailComponent', () => {
   let component: BookingDetailComponent;
@@ -93,6 +94,7 @@ describe('BookingDetailComponent', () => {
         { provide: TravelerService, useValue: travelerServiceSpy },
         { provide: MatSnackBar, useValue: snackBarSpy },
         { provide: ConfirmService, useValue: confirmServiceSpy },
+        { provide: PurchaseService, useValue: { getSummary: () => of(null), getByBooking: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => routeId }, queryParamMap: { get: (k: string) => (k === 'readonly' ? queryReadonly : queryBookerId) } } } },
       ],
     }).compileComponents();

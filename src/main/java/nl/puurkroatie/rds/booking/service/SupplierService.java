@@ -17,4 +17,7 @@ public interface SupplierService {
     List<SupplierDto> findAll();
 
     Optional<SupplierDto> findById(UUID id);
+
+    /** Een losse leverancier opnemen in de lijst, met code. Doet niets als hij er al in staat. */
+    SupplierDto addToList(UUID id, String key);
 }

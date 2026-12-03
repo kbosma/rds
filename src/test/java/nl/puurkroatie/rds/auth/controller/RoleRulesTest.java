@@ -376,12 +376,13 @@ class RoleRulesTest extends AbstractAuthControllerTest {
     @Test
     void newAuthorities_areShownUntilTheOrganizationMarksThemSeen() throws Exception {
         String manager = managerToken();
-        // TechPartner bestaat sinds 2026-01-01; USER_SCOPE_ORGANIZATION kwam op 2026-11-17 en PAYMENT_OVERVIEW op
-        // 2026-11-18 (PLATFORM_ADMIN is niet uitdeelbaar).
+        // TechPartner bestaat sinds 2026-01-01; USER_SCOPE_ORGANIZATION kwam op 2026-11-17, PAYMENT_OVERVIEW op
+        // 2026-11-18 en PURCHASE_* (inkoop, V3) op 2026-12-03 (PLATFORM_ADMIN is niet uitdeelbaar).
         mockMvc.perform(get("/api/roles/new-authorities").header("Authorization", bearer(manager)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].description").value(org.hamcrest.Matchers.containsInAnyOrder(
-                        "USER_SCOPE_ORGANIZATION", "PAYMENT_OVERVIEW")));
+                        "USER_SCOPE_ORGANIZATION", "PAYMENT_OVERVIEW",
+                        "PURCHASE_READ", "PURCHASE_CREATE", "PURCHASE_UPDATE", "PURCHASE_DELETE")));
 
         mockMvc.perform(post("/api/roles/new-authorities/seen").header("Authorization", bearer(manager)))
                 .andExpect(status().isNoContent());

@@ -809,7 +809,9 @@
     "deleteCascadeWarning": "Booking lines that refer to this supplier are deleted too.",
     "newAccommodation": "New accommodation",
     "accommodationCreatedAndLinked": "Accommodation created and linked",
-    "emptyState": "No suppliers yet. Add one to link accommodations to it."
+    "emptyState": "No suppliers yet. Add one to link accommodations to it.",
+    "addedToList": "Supplier added to the list",
+    "addToListError": "Adding to the list failed"
   },
   "documents": {
     "displayname": "Document name",
@@ -865,8 +867,8 @@
     "emptyState": "No document templates yet. Add a Word template for quotes and confirmations."
   },
   "totp": {
-    "stepScan": "Step 1 \u2014 Link your authenticator app",
-    "stepCode": "Step 2 \u2014 Enter the code",
+    "stepScan": "Step 1 — Link your authenticator app",
+    "stepCode": "Step 2 — Enter the code",
     "codeHint": "The 6 digits your app shows right now",
     "codeInvalid": "Enter exactly 6 digits",
     "invalidCode": "Invalid code. Please try again.",
@@ -1066,7 +1068,8 @@
     "ORGANIZATION_SETTINGS": "Settings",
     "ORGANIZATION": "Organizations",
     "PLATFORM": "Platform administration",
-    "BOOKER_PORTAL": "Travel portal"
+    "BOOKER_PORTAL": "Travel portal",
+    "PURCHASE": "Purchasing"
   },
   "authorityNames": {
     "BOOKING_COMPLETE": "Complete",
@@ -1079,5 +1082,184 @@
     "PAYMENT_OVERVIEW": "Overview of all payments",
     "USER_SCOPE_ORGANIZATION": "Whole organization",
     "PLATFORM_ADMIN": "Across organizations"
+  },
+  "purchase": {
+    "title": "Purchasing",
+    "intro": "What this booking costs us, the margin and what still has to be paid to suppliers. All amounts include VAT.",
+    "add": "Purchase item",
+    "addTitle": "Add purchase item",
+    "editTitle": "Edit purchase item",
+    "empty": "No purchases recorded yet.",
+    "noCostsForPart": "No purchases recorded yet",
+    "wholeBooking": "Whole booking",
+    "sales": "Sales",
+    "purchase": "Purchase",
+    "paidToSuppliers": "Paid to suppliers",
+    "open": "Still to pay",
+    "overdue": "Of which overdue",
+    "received": "Received from booker",
+    "margin": "Margin (before VAT)",
+    "marginHint": "The organization still pays VAT on this margin under the margin scheme; the accountant calculates that.",
+    "lights": {
+      "booker": "Booker",
+      "suppliers": "Suppliers",
+      "coverage": "Coverage"
+    },
+    "lightHints": {
+      "booker": {
+        "green": "The booker has paid everything.",
+        "orange": "The booker has not paid everything yet.",
+        "red": ""
+      },
+      "suppliers": {
+        "green": "Everything that is due has been paid.",
+        "orange": "Still open, on time (or not confirmed yet, or a receipt is missing).",
+        "red": "An installment is overdue."
+      },
+      "coverage": {
+        "green": "Received from the booker is at least what we paid suppliers.",
+        "orange": "Confirmed items are open while the booker has paid less.",
+        "red": "We paid suppliers more than the booker paid us: we are advancing money."
+      }
+    },
+    "part": "Part",
+    "supplier": "Supplier",
+    "newSupplier": "New one-off supplier",
+    "newSupplierName": "One-off supplier name",
+    "unlistedSupplier": "one-off",
+    "chooseSupplier": "Choose a supplier",
+    "supplierSource": "Supplier",
+    "fromList": "From the list",
+    "unlisted": "One-off supplier",
+    "description": "Description",
+    "method": "Purchase method",
+    "methods": {
+      "on_account": "On account",
+      "direct": "Bought directly",
+      "none": "No purchase"
+    },
+    "methodHints": {
+      "on_account": "There is an agreement with the supplier; we pay later according to the payment schedule.",
+      "direct": "We buy it ourselves and pay right away; record how and when, with the receipt.",
+      "none": "It costs us nothing."
+    },
+    "category": "Type",
+    "categoryDerived": "Automatic (from the part)",
+    "categories": {
+      "accommodatie": "Accommodation",
+      "tour": "Tour",
+      "excursie": "Excursion",
+      "ticket": "Ticket",
+      "transfer": "Transfer",
+      "toeristenbelasting": "Tourist tax",
+      "algemeen": "General"
+    },
+    "price": "Purchase price",
+    "priceHint": "Including VAT: what the supplier charges.",
+    "reference": "Supplier reference",
+    "referenceHint": "Reservation number at the supplier; often on the invoice later.",
+    "priceStatus": {
+      "estimated": "Estimated",
+      "confirmed": "Confirmed"
+    },
+    "paymentMethod": "Paid with",
+    "paymentMethods": {
+      "transfer": "Bank transfer",
+      "credit_card": "Credit card",
+      "ideal": "iDEAL",
+      "pin": "Debit card",
+      "cash": "Cash",
+      "advanced": "Advanced by employee"
+    },
+    "paymentDate": "Paid on",
+    "note": "Note",
+    "receipt": "Proof",
+    "receiptHint": "Receipt, order confirmation or statement (pdf or photo)",
+    "uploadReceipt": "Add proof",
+    "viewReceipt": "View proof",
+    "receiptAdded": "Proof added",
+    "receiptError": "Adding proof failed (pdf, jpg, png or webp only, up to 2 MB)",
+    "confirm": "Confirm",
+    "confirmed": "Confirmed: the installments are ready",
+    "confirmHint": "The supplier has confirmed it: RDS creates the installments from the payment schedule.",
+    "coverageTitle": "The booker has not paid enough yet",
+    "coverageMessage": "Received from the booker: {{received}}. To suppliers after this confirmation: {{after}}. You may be advancing money. Confirm anyway?",
+    "coverageConfirm": "Confirm anyway",
+    "coverageAcknowledged": "Confirmed despite the coverage warning",
+    "defaultScheduleUsed": "This supplier has no payment schedule of its own; 30 days after invoice date was used.",
+    "installments": "Installments",
+    "installment": "Installment",
+    "kinds": {
+      "deposit": "Deposit",
+      "balance": "Balance",
+      "full": "Full",
+      "cancellation_fee": "Cancellation fee",
+      "credit": "Credit"
+    },
+    "statuses": {
+      "open": "Open",
+      "awaiting_invoice": "Awaiting invoice",
+      "released": "Released",
+      "partially_paid": "Partially paid",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "dueDate": "Due",
+    "expectedDate": "Expected around",
+    "awaitingInvoiceHint": "The actual due date follows from the invoice: invoice date + {{days}} days.",
+    "overdueBadge": "overdue",
+    "paidOfAmount": "{{paid}} of {{amount}} paid",
+    "release": "Release",
+    "released": "Released for payment",
+    "registerPayment": "Mark as paid",
+    "registerPaymentTitle": "Record payment",
+    "paymentRegistered": "Payment recorded",
+    "deletePayment": "Delete payment",
+    "deletePaymentConfirm": "Delete this recorded payment? Only do this if it was a mistake.",
+    "editInstallment": "Adjust installment",
+    "editInstallmentHint": "A different amount comes off the last installment, so the total stays right. The last installment is always the rest.",
+    "amountOpen": "Still open: {{open}}",
+    "priceChanges": "Price change log",
+    "reasons": {
+      "invoice": "Adjusted to invoice",
+      "paid_amount": "Adjusted to amount paid",
+      "manual": "Adjusted manually"
+    },
+    "automatic": "automatic",
+    "deleteConfirm": "Delete purchase item \"{{name}}\"?",
+    "deleteBlocked": "Cannot be deleted: something has already been paid to the supplier. That is kept as history.",
+    "checks": {
+      "nothing_to_pay": "No purchase",
+      "receipt_present": "Receipt present",
+      "receipt_missing": "Receipt missing",
+      "not_confirmed": "Not confirmed yet",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "open": "Open, on time"
+    },
+    "error": "Something went wrong with purchasing",
+    "schedule": {
+      "title": "Payment schedule",
+      "intro": "This supplier's payment terms. When a purchase item is confirmed, RDS creates the installments from it.",
+      "empty": "No schedule of its own: then 100%, 30 days after invoice date applies.",
+      "addRule": "Add rule",
+      "percentage": "Percentage",
+      "rest": "The rest",
+      "restHint": "Leave the percentage of the last rule empty for \"the rest\".",
+      "anchor": "From",
+      "anchors": {
+        "confirmation": "Confirmation date",
+        "arrival": "Arrival date",
+        "departure": "Departure date",
+        "end_of_month": "End of month of arrival",
+        "invoice_date": "Invoice date"
+      },
+      "offsetDays": "Days",
+      "offsetHint": "Days: negative = before, positive = after.",
+      "saved": "Payment schedule saved",
+      "invalid": "The schedule does not add up: 100% in total, or the last rule is the rest."
+    },
+    "addToList": "Add to list",
+    "unlistedSupplierHint": "Only created from a purchase item. Enter a code to add it to the list."
   }
 }

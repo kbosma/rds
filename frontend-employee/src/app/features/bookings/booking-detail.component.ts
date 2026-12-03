@@ -26,6 +26,7 @@ import { BookingActivityDialogComponent, BookingActivityDialogData } from './boo
 import { BookingEditDialogComponent, BookingEditDialogData } from './booking-edit-dialog.component';
 import { BookingStatusRevertDialogComponent, BookingStatusRevertDialogData } from './booking-status-revert-dialog.component';
 import { BookingStatusHistoryDialogComponent, BookingStatusHistoryDialogData } from './booking-status-history-dialog.component';
+import { BookingPurchaseCardComponent } from '../purchases/booking-purchase-card.component';
 import { NotificationsCardComponent } from '../notifications/notifications-card.component';
 import { BookerDialogComponent, BookerDialogData } from '../bookers/booker-dialog.component';
 import { BookerSelectDialogComponent } from '../bookers/booker-select-dialog.component';
@@ -61,6 +62,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     RouterLink,
     BookingMessagesCardComponent,
     NotificationsCardComponent,
+    BookingPurchaseCardComponent,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -379,6 +381,10 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             </mat-card>
           }
       }
+        @if (!isNew() && bookingId && authService.hasAuthority('PURCHASE_READ')) {
+          <!-- Inkoop: wat de boeking kost, marge en wat nog aan leveranciers betaald moet worden (nooit in het portaal) -->
+          <app-booking-purchase-card [bookingId]="bookingId" [lines]="bookingLines()" [activities]="bookingActivities()" />
+        }
         </div>
 
         <div class="column">
