@@ -145,7 +145,7 @@ flowchart TD
 <tr><th scope="row">Leverancier</th><td>Wie we betalen. Mag een <em>losse</em> leverancier zijn (zie §4.4).</td><td>Ja bij op rekening; optioneel bij direct gekocht</td></tr>
 <tr><th scope="row">Inkoopprijs</th><td>Wat we betalen</td><td>Ja (bij geen inkoop: € 0)</td></tr>
 <tr><th scope="row">Prijsstatus</th><td><strong>Geschat</strong> (uit prijslijst of offerte) of <strong>Bevestigd</strong> (de leverancier heeft het bevestigd)</td><td>Ja</td></tr>
-<tr><th scope="row">Referentie leverancier</th><td>Het reserveringsnummer bij de leverancier. Staat later op de factuur; is hij uniek, dan koppelt RDS de factuurregel zelf (§6.2).</td><td>Nee, maar sterk aangeraden</td></tr>
+<tr><th scope="row">Referentie leverancier</th><td>Het reserveringsnummer bij de leverancier. Staat later vaak op de factuur: handig om te zoeken bij het invoeren (§6.2), en bij e-facturen koppelt RDS er zelf op (§6.7).</td><td>Nee, maar sterk aangeraden</td></tr>
 <tr><th scope="row">Bevestigd op / door</th><td>Wanneer en door wie de bevestiging is vastgelegd</td><td>Bij bevestigen</td></tr>
 </tbody></table></div>
 <h3 id="h-4-4-losse-leveranciers">4.4 Losse leveranciers</h3>
@@ -278,33 +278,58 @@ stateDiagram-v2
 <tr><th scope="row">De <strong>marge</strong> tonen</th><td>Al bij het samenstellen van de reis, niet pas achteraf</td></tr>
 </tbody></table></div>
 <p>Een gewoon boekhoudpakket werkt andersom: daar ontstaat een kostenpost pas als de factuur binnenkomt. Dan zie je alleen achteraf wat iets kostte en kun je niets controleren. Voor de uitzonderingen waarbij een factuurregel tóch een inkooppost maakt, zie §6.6.</p>
-<h3 id="h-6-2-een-verzamelfactuur-koppelen">6.2 Een verzamelfactuur koppelen</h3>
-<p>Een verzamelfactuur heeft regels voor veel boekingen. Elke regel wordt aan een inkooppost gekoppeld. RDS zoekt in deze volgorde:</p>
+<h3 id="h-6-2-een-factuur-invoeren-aanvinken-in-plaats-van-overtypen">6.2 Een factuur invoeren: aanvinken in plaats van overtypen</h3>
+<p>Je typt de regels van een factuur niet over om ze daarna te koppelen. RDS toont wat het al verwacht, en jij <strong>vinkt aan</strong> wat er op de factuur staat. Aanvinken ís koppelen. Dat werkt ook bij leveranciers die geen referentie- of boekingsnummers op hun factuur zetten.</p>
+<p><strong>Stap 1: de kop van de factuur.</strong></p>
 <div class="tablewrap"><table>
-<thead><tr><th>#</th><th>RDS zoekt op</th><th>Wat er gebeurt</th></tr></thead><tbody>
-<tr><th scope="row">1</th><td>De <strong>referentie van de leverancier</strong> (§4.3), en die past bij precies één inkooppost van deze leverancier</td><td>RDS koppelt <strong>zelf</strong>, zonder te vragen. De medewerker ziet "automatisch gekoppeld" en kan het nog wijzigen.</td></tr>
-<tr><th scope="row">2</th><td><strong>Ons boekingsnummer</strong> in de omschrijving van de regel</td><td>RDS stelt de inkooppost(en) van die boeking bij deze leverancier voor; de medewerker bevestigt</td></tr>
-<tr><th scope="row">3</th><td><strong>Naam van de gast en datum</strong></td><td>RDS stelt voor; de medewerker bevestigt</td></tr>
-<tr><th scope="row">—</th><td>Niets gevonden</td><td>De medewerker koppelt zelf, of maakt een inkooppost aan vanuit de regel (§6.6)</td></tr>
+<thead><tr><th>RDS vraagt</th><th>Waarom</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Leverancier</strong> (kiezen uit de lijst)</th><td>Daarna zoekt RDS alleen nog in de open inkoopposten van deze leverancier</td></tr>
+<tr><th scope="row"><strong>Factuurnummer</strong></th><td>Controle op dubbel invoeren</td></tr>
+<tr><th scope="row"><strong>Factuurdatum</strong></th><td>Vervaldatum van termijnen met "30 dagen na factuurdatum" (§5.1), en de standaardperiode van de lijst</td></tr>
+<tr><th scope="row"><strong>Totaalbedrag</strong> (inclusief btw)</th><td>Controle: de regels moeten samen precies dit bedrag zijn</td></tr>
+<tr><th scope="row"><strong>Pdf</strong></th><td>Het bewijs; staat tijdens het invoeren naast de lijst</td></tr>
 </tbody></table></div>
-<p>Om stap 1 en 2 zo vaak mogelijk te laten slagen:</p>
-<ul><li>Leg bij het bevestigen de <strong>referentie van de leverancier</strong> vast.</li><li>Zet <strong>ons boekingsnummer</strong> in de reserveringsaanvraag aan de leverancier, en vraag de leverancier dat nummer op de factuur te vermelden. Het boekingsnummer is al beschikbaar in de e-mail- en documenttemplates. Veel leveranciers doen dit als je erom vraagt; het koppelen wordt dan bijna altijd exact.</li></ul>
-<p><strong>Voorbeeld:</strong> maandfactuur juni van Plavi Tours, € 1.015.</p>
+<p><strong>Stap 2: aanvinken uit de verwachte posten.</strong> RDS toont de inkoopposten van de leverancier die nog niet (helemaal) gefactureerd zijn:</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Factuurregel</th><th>Bedrag</th><th>Gekoppeld aan</th><th>Afgesproken</th><th>Verschil</th></tr></thead><tbody>
-<tr><th scope="row">Boottocht Jansen 17-06, ref. PT-4410</th><td>€ 240</td><td>Boeking 2027-041, boottocht</td><td>€ 240</td><td>—</td></tr>
-<tr><th scope="row">Boottocht De Vries 19-06, ref. PT-4432</th><td>€ 480</td><td>Boeking 2027-047, boottocht</td><td>€ 480</td><td>—</td></tr>
-<tr><th scope="row">Jeeptour Bakker 24-06, ref. PT-4470</th><td>€ 280</td><td>Boeking 2027-052, jeeptour</td><td>€ 260</td><td><strong>+€ 20</strong></td></tr>
-<tr><th scope="row">Administratiekosten</th><td>€ 15</td><td>Algemene kosten (geen boeking)</td><td>—</td><td>—</td></tr>
-<tr><th scope="row"><strong>Totaal</strong></th><td><strong>€ 1.015</strong></td><td></td><td></td><td></td></tr>
+<thead><tr><th>☐</th><th>Datum</th><th>Boeking</th><th>Reizigers</th><th>Omschrijving</th><th>Ref. leverancier</th><th>Afgesproken</th><th>Gefactureerd</th></tr></thead><tbody>
+<tr><th scope="row">☑</th><td>17-06</td><td>2027-041</td><td>Jansen (4)</td><td>Boottocht</td><td>PT-4410</td><td>€ 240</td><td>€ 240</td></tr>
+<tr><th scope="row">☑</th><td>19-06</td><td>2027-047</td><td>De Vries (2)</td><td>Boottocht</td><td></td><td>€ 480</td><td>€ 480</td></tr>
+<tr><th scope="row">☑</th><td>24-06</td><td>2027-052</td><td>Bakker (3)</td><td>Jeeptour</td><td></td><td>€ 260</td><td><strong>€ 280</strong></td></tr>
+<tr><th scope="row">☐</th><td>02-07</td><td>2027-058</td><td>Smit (2)</td><td>Boottocht</td><td></td><td>€ 180</td><td></td></tr>
 </tbody></table></div>
-<p>Een verschil (zoals de +€ 20) moet een medewerker beoordelen voordat de factuur goedgekeurd kan worden:</p>
+<p>Het gefactureerde bedrag is vooraf ingevuld met het afgesproken bedrag; alleen bij een afwijking pas je het aan.</p>
+<p><strong>Zo vind je snel de juiste post, ook zonder nummers:</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>Hulpmiddel</th><th>Hoe het werkt</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Kleine lijst vooraf</strong></th><td>Alleen open posten van deze leverancier, standaard met een datum in de periode vóór de factuurdatum (bijvoorbeeld de maand van een maandfactuur); de periode is te verruimen. Gesorteerd op datum, gegroepeerd per boeking.</td></tr>
+<tr><th scope="row"><strong>Eén zoekveld voor alles</strong></th><td>Wat je op de factuur ziet, typ je in:</td></tr>
+<tr><th scope="row">— een naam, ook deels of anders gespeld</th><td>Zoekt in de hoofdboeker <strong>en alle reizigers</strong> (hotels gebruiken vaak de naam van wie incheckt); "Janssen" vindt ook "Jansen"</td></tr>
+<tr><th scope="row">— een datum ("17-06", "17 juni", "17.6.")</th><td>Posten op die dag, of een verblijf dat die dag beslaat</td></tr>
+<tr><th scope="row">— een bedrag ("240")</th><td>Posten met dat afgesproken bedrag, of binnen de tolerantie ervan</td></tr>
+<tr><th scope="row">— een woord ("boot")</th><td>Omschrijving, activiteit of accommodatie</td></tr>
+<tr><th scope="row">— een nummer</th><td>Referentie van de leverancier of ons boekingsnummer, als het er tóch op staat</td></tr>
+<tr><th scope="row"><strong>Herkenbare regels</strong></th><td>Elke regel toont datum of periode, alle namen van de reizigers, het aantal personen, de omschrijving en het afgesproken bedrag; één klik opent de boeking</td></tr>
+<tr><th scope="row"><strong>Restbedrag wijst de weg</strong></th><td>Een lopende telling: "Factuur € 1.015, aangevinkt € 720, nog € 295 te verdelen". Is er een open post, of een paar posten, van precies dat bedrag, dan markeert RDS die als <strong>waarschijnlijk</strong>.</td></tr>
+<tr><th scope="row"><strong>Vangnet: andere leveranciers</strong></th><td>"Zoek ook bij andere leveranciers", voor een post die onder een andere naam van dezelfde partij is vastgelegd (bijvoorbeeld "Plavi Tours" en "Plavi d.o.o.")</td></tr>
+<tr><th scope="row"><strong>Vangnet: losse regel</strong></th><td>Staat er iets op de factuur dat niet in de lijst staat (administratiekosten, een extra bed, iets wat vergeten was), dan voeg je een losse regel toe; daaruit ontstaat een inkooppost (§6.6)</td></tr>
+</tbody></table></div>
+<p><strong>Voorbeeld van een factuur zonder één nummer.</strong> Op de factuur staat: <em>"17.06 boat trip, Janssen, 4 pax, € 240"</em>.</p>
+<ol><li>Leverancier Plavi Tours kiezen: de lijst toont 18 open posten in juni.</li><li>"jans" typen: er blijft één post over, boeking 2027-041, Jansen, 4 reizigers, 17-06, boottocht, € 240.</li><li>Aanvinken; het bedrag staat al ingevuld.</li></ol>
+<p><strong>Stap 3: RDS controleert.</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>Controle</th><th>Voorbeeld (maandfactuur juni van Plavi Tours, € 1.015)</th></tr></thead><tbody>
+<tr><th scope="row">Regels samen = totaalbedrag?</th><td>€ 240 + € 480 + € 280 + € 15 = € 1.015 ✅. Klopt het niet, dan meldt RDS: "Verschil € 20: ontbreekt er een regel?"</td></tr>
+<tr><th scope="row">Elke regel binnen de tolerantie?</th><td>€ 280 tegen € 260 is +€ 20, boven de grens: een mens beslist (§6.5)</td></tr>
+<tr><th scope="row">Regels zonder afspraak?</th><td>De administratiekosten € 15: gemarkeerd als "ontstaan uit factuur" (§6.6)</td></tr>
+</tbody></table></div>
+<p>Een verschil boven de tolerantie (zoals de +€ 20) moet een medewerker beoordelen voordat de factuur goedgekeurd kan worden:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Keuze</th><th>Wat er gebeurt</th></tr></thead><tbody>
 <tr><th scope="row">Inkoopprijs aanpassen</th><td>De inkoopprijs wordt € 280; het open restant-termijn groeit mee. De marge daalt.</td></tr>
 <tr><th scope="row">Factuur afkeuren</th><td>De factuur gaat terug naar de leverancier; er wordt niets vrijgegeven.</td></tr>
 </tbody></table></div>
-<p>Verschillen binnen de <strong>tolerantie</strong> worden automatisch geaccepteerd (§6.5).</p>
+<p><strong>Nummers helpen wel.</strong> Ze zijn niet nodig, maar maken zoeken nog sneller en zijn onmisbaar voor e-facturen (§6.7):</p>
+<ul><li>Leg bij het bevestigen de <strong>referentie van de leverancier</strong> vast (§4.3).</li><li>Zet <strong>ons boekingsnummer</strong> in de reserveringsaanvraag aan de leverancier, en vraag de leverancier dat nummer op de factuur te vermelden. Het boekingsnummer is al beschikbaar in de e-mail- en documenttemplates.</li></ul>
 <h3 id="h-6-3-van-factuur-tot-vrijgave">6.3 Van factuur tot vrijgave</h3>
 <figure class="diagram"><pre class="mermaid">
 sequenceDiagram
@@ -314,9 +339,10 @@ sequenceDiagram
 
     M-&gt;&gt;S: Factuur invoeren, pdf uploaden
     S-&gt;&gt;S: Controle: factuurnummer niet eerder ingevoerd bij deze leverancier
-    S-&gt;&gt;S: Regels met een unieke referentie van de leverancier zelf koppelen
-    S--&gt;&gt;M: Voorstellen voor de rest: ons boekingsnummer, naam en datum
-    M-&gt;&gt;S: Voorstellen bevestigen, rest zelf koppelen of inkooppost maken
+    S--&gt;&gt;M: Open inkoopposten van deze leverancier in de periode
+    M-&gt;&gt;S: Zoeken op naam, datum, bedrag of nummer en aanvinken
+    S--&gt;&gt;M: Lopende telling en waarschijnlijke posten voor het restbedrag
+    M-&gt;&gt;S: Losse regels toevoegen voor wat niet in de lijst staat
     S-&gt;&gt;S: Per regel vergelijken met afgesproken bedrag
     alt Verschil boven tolerantie
         S--&gt;&gt;M: Afwijking tonen
@@ -385,11 +411,18 @@ flowchart TD
 <p>Zo'n inkooppost krijgt het kenmerk <strong>"ontstaan uit factuur"</strong>. RDS toont daarbij: "Er was geen afspraak om deze factuurregel tegen te controleren." Het bedrag van de factuurregel wordt de inkoopprijs; de tolerantie (§6.5) speelt dus geen rol. Bij twee of meer goedkeurders keurt een tweede persoon zo'n factuur goed, net als bij een afwijking (§11.2).</p>
 <p>De termijnen volgen het schema van de leverancier, of de vaste regel van 30 dagen na factuurdatum (§5.2).</p>
 <h3 id="h-6-7-e-facturen-inlezen-later">6.7 E-facturen inlezen (later)</h3>
-<p>Het grootste handwerk bij facturen is het overnemen van kop en regels van de pdf. Een leverancier die een <strong>e-factuur</strong> stuurt (UBL, het Europese standaardformaat), levert die gegevens al als data mee. RDS kan zo'n factuur dan zelf inlezen: leverancier herkennen aan IBAN of naam, kop en regels overnemen, en daarna automatisch koppelen zoals in §6.2.</p>
+<p>Het grootste handwerk bij facturen is het overnemen van kop en regels van de pdf. Een leverancier die een <strong>e-factuur</strong> stuurt (UBL, het Europese standaardformaat), levert die gegevens al als data mee. RDS kan zo'n factuur dan zelf inlezen: leverancier herkennen aan IBAN of naam, en kop en regels overnemen. Daarna koppelt RDS de regels <strong>automatisch</strong>, in deze volgorde:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>RDS zoekt op</th><th>Wat er gebeurt</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>De <strong>referentie van de leverancier</strong>, en die past bij precies één open inkooppost</td><td>RDS koppelt zelf</td></tr>
+<tr><th scope="row">2</th><td><strong>Ons boekingsnummer</strong> in de omschrijving</td><td>RDS koppelt zelf als er bij die boeking precies één open post van deze leverancier is; anders een voorstel</td></tr>
+<tr><th scope="row">3</th><td><strong>Datum en bedrag</strong> (en naam, als die erin staat)</td><td>Voorstel</td></tr>
+<tr><th scope="row">—</th><td>Niets gevonden</td><td>De medewerker vinkt aan of voegt een losse regel toe, zoals in §6.2</td></tr>
+</tbody></table></div>
 <div class="tablewrap"><table>
 <thead><tr><th></th><th>Pdf-factuur</th><th>E-factuur (UBL)</th></tr></thead><tbody>
-<tr><th scope="row">Kop en regels</th><td>Medewerker neemt over</td><td>RDS leest in</td></tr>
-<tr><th scope="row">Koppelen</th><td>Automatisch waar mogelijk (§6.2)</td><td>Hetzelfde</td></tr>
+<tr><th scope="row">Kop invoeren</th><td>Medewerker neemt over van de pdf</td><td>RDS leest in</td></tr>
+<tr><th scope="row">Kop en regels koppelen</th><td>Medewerker vinkt aan uit de verwachte posten (§6.2)</td><td>RDS koppelt automatisch waar mogelijk; de rest vinkt de medewerker aan</td></tr>
 <tr><th scope="row">Controle en goedkeuren</th><td>Hetzelfde</td><td>Hetzelfde</td></tr>
 </tbody></table></div>
 <p>Dit hoort bij fase 4 (§17), naast de UBL-export naar de boekhouding. Facturen lezen uit een pdf (OCR) blijft buiten scope (§19).</p>
@@ -951,7 +984,7 @@ CREATE TABLE purchase_invoice_line (
     purchase_invoice_line_id UUID PRIMARY KEY,
     purchase_invoice_id UUID NOT NULL REFERENCES purchase_invoice ON DELETE CASCADE,
     booking_cost_id     UUID REFERENCES booking_cost,     -- NULL = nog niet gekoppeld
-    matched_by          VARCHAR(20),                      -- AUTOMATIC (unieke referentie) | SUGGESTION | MANUAL (§6.2)
+    matched_by          VARCHAR(20),                      -- SELECTED (aangevinkt, §6.2) | AUTOMATIC (e-factuur, §6.7) | NEW_COST (losse regel, §6.6)
     description         VARCHAR(255)  NOT NULL,
     amount              NUMERIC(12,2) NOT NULL
 );
@@ -1059,7 +1092,7 @@ CREATE TABLE accounting_export_item (
 --   pay_via_rds         BOOLEAN  (§13.2)
 -- De andere instelling is de betaalrekening(en): tabel organization_bank_account.</pre>
 <p>Opmerkingen:</p>
-<ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Leveranciers buiten de euro werken met een geschat en daarna het echte eurobedrag (§7.6); echte meerdere munten kunnen later met extra kolommen.</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket; pas dan komt er een keuze per organisatie.</li></ul>
+<ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Leveranciers buiten de euro werken met een geschat en daarna het echte eurobedrag (§7.6); echte meerdere munten kunnen later met extra kolommen.</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>Het zoekveld bij het invoeren van facturen (§6.2) vindt namen ook bij afwijkende spelling. Daarvoor gebruiken we de PostgreSQL-extensie <code>pg_trgm</code> ("lijkt op") met een index op de namen van boekers en reizigers. Er zijn geen nieuwe velden nodig: alles wat het zoekveld doorzoekt, staat al in de boeking, bij de reizigers, de regels, de activiteiten en de inkooppost.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket; pas dan komt er een keuze per organisatie.</li></ul>
 <h2 id="h-15-api-schets">15. API (schets)</h2>
 <p>Volgens de REST-conventies van het project. Alle endpoints vereisen de genoemde authority en zijn tenant-gefilterd.</p>
 <div class="tablewrap"><table>
@@ -1072,7 +1105,7 @@ CREATE TABLE accounting_export_item (
 <tr><th scope="row"><code>GET /api/bookings/{id}/purchase-summary</code></th><td><code>PURCHASE_READ</code></td><td>Controle-overzicht per boeking (§12.1)</td></tr>
 <tr><th scope="row"><code>GET/POST/PUT /api/purchase-invoices</code></th><td><code>PURCHASE_INVOICE_*</code></td><td>Inkoopfacturen</td></tr>
 <tr><th scope="row"><code>PUT /api/purchase-invoices/{id}/approve</code></th><td><code>PURCHASE_INVOICE_APPROVE</code></td><td>Goedkeuren en termijnen vrijgeven</td></tr>
-<tr><th scope="row"><code>GET /api/purchase-invoices/{id}/match-suggestions</code></th><td><code>PURCHASE_INVOICE_UPDATE</code></td><td>Voorstellen voor koppelen</td></tr>
+<tr><th scope="row"><code>GET /api/booking-costs/open?supplierId=&amp;from=&amp;until=&amp;q=&amp;otherSuppliers=</code></th><td><code>PURCHASE_INVOICE_UPDATE</code></td><td>Open inkoopposten om aan te vinken, met het zoekveld (§6.2)</td></tr>
 <tr><th scope="row"><code>POST /api/payment-batches</code></th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Betaalrun maken</td></tr>
 <tr><th scope="row"><code>PUT /api/payment-batches/{id}/approve</code></th><td><code>SUPPLIER_PAYMENT_APPROVE</code></td><td>Goedkeuren</td></tr>
 <tr><th scope="row"><code>GET /api/payment-batches/{id}/pain001</code></th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Betaalbestand downloaden</td></tr>
@@ -1089,7 +1122,7 @@ CREATE TABLE accounting_export_item (
 <thead><tr><th>Scherm</th><th>Wat je er doet</th></tr></thead><tbody>
 <tr><th scope="row">Boeking → tab <strong>Inkoop</strong></th><td>Inkoopposten per regel en activiteit, termijnen, de vier stoplichten en de marge (vóór btw)</td></tr>
 <tr><th scope="row"><strong>Leverancier</strong> (uitbreiding)</th><td>Bankgegevens, betaalschema, openstaand saldo</td></tr>
-<tr><th scope="row"><strong>Inkoopfacturen</strong></th><td>Lijst met filter op status; factuur invoeren met de pdf naast de regels om te koppelen</td></tr>
+<tr><th scope="row"><strong>Inkoopfacturen</strong></th><td>Lijst met filter op status; factuur invoeren met de pdf naast de lijst van verwachte posten om aan te vinken, met zoekveld, lopende telling en losse regels (§6.2)</td></tr>
 <tr><th scope="row"><strong>Betaalruns</strong></th><td>Nieuwe run, controleren, goedkeuren, bestand downloaden, afschrift uploaden</td></tr>
 <tr><th scope="row"><strong>Nog te koppelen</strong></th><td>Bankregels zonder bekend betaalkenmerk</td></tr>
 <tr><th scope="row"><strong>Rapportage inkoop</strong></th><td>Per leverancier en per periode</td></tr>
@@ -1101,7 +1134,7 @@ CREATE TABLE accounting_export_item (
 <div class="tablewrap"><table>
 <thead><tr><th>Fase</th><th>Inhoud</th><th>Wat je er dan aan hebt</th></tr></thead><tbody>
 <tr><th scope="row"><strong>1. Inkoop vastleggen</strong></th><td>Inkoopposten (drie inkoopwijzen, losse leveranciers, soort), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking</td><td>Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden</td></tr>
-<tr><th scope="row"><strong>2. Facturen en betaalrun</strong></th><td>Inkoopfacturen en verzamelfacturen koppelen (automatisch bij een unieke referentie, voorstellen op boekingsnummer en naam), inkooppost maken vanuit een factuurregel, goedkeuren, instelling <em>betalen via RDS</em>, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring</td><td>Je betaalt leveranciers in één keer per week, gecontroleerd</td></tr>
+<tr><th scope="row"><strong>2. Facturen en betaalrun</strong></th><td>Inkoopfacturen en verzamelfacturen invoeren door aan te vinken uit de verwachte posten, met zoekveld en lopende telling, inkooppost maken vanuit een factuurregel, goedkeuren, instelling <em>betalen via RDS</em>, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring</td><td>Je betaalt leveranciers in één keer per week, gecontroleerd</td></tr>
 <tr><th scope="row"><strong>3. Afletteren en boekhouding</strong></th><td>camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, generieke export (CSV + pdf's)</td><td>Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip</td></tr>
 <tr><th scope="row"><strong>4. Optioneel</strong></th><td>E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen</td><td>Minder downloaden en uploaden</td></tr>
 </tbody></table></div>
