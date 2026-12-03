@@ -45,11 +45,11 @@
 </head>
 <body>
 <h1>Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers</h1>
-<p>Status: <strong>voorstel, nog niet gebouwd</strong> (02-12-2026; bijgewerkt met de grens tussen RDS en de boekhouding, §13). Nog te beslissen punten staan in §18.</p>
+<p>Status: <strong>voorstel, nog niet gebouwd</strong> (02-12-2026, bijgewerkt 03-12-2026). Alle open punten zijn besloten; de besluiten staan in §18.</p>
 <p>Samengevat:</p>
 <ul><li>Het reisdossier weet nu wat de <strong>boeker</strong> betaalt (verkoopprijs, Mollie). Dit voorstel voegt de andere kant toe: wat <strong>wij aan leveranciers</strong> betalen, en of dat al gebeurd is.</li><li>Alles wat we inkopen wordt een <strong>inkooppost</strong>: een overnachting bij een villa, een boottocht, museumkaartjes, de toeristenbelasting. Het maakt niet uit of het een accommodatie of een activiteit is.</li><li>Er zijn <strong>drie manieren van inkopen</strong>: <em>op rekening</em> (leverancier stuurt een factuur), <em>direct gekocht</em> (zelf betaald met bijvoorbeeld de creditcard, er komt geen factuur) en <em>geen inkoop</em> (het kost ons niets).</li><li>Bij <em>op rekening</em> betalen we volgens het <strong>betaalschema</strong> van de leverancier in <strong>termijnen</strong> (voorschot en restant).</li><li>Facturen, ook <strong>verzamelfacturen</strong> met regels voor veel boekingen, worden regel voor regel aan inkoopposten gekoppeld en gecontroleerd tegen wat we hebben afgesproken.</li><li>Eén keer per week (of wanneer je wilt) maak je een <strong>betaalrun</strong>: alles wat betaald moet worden, opgeteld tot <strong>één overboeking per leverancier</strong>. Het systeem maakt daar een bestand van dat je in je bankomgeving uploadt; daar teken je zoals je gewend bent. Het reisdossier kan zelf nooit geld overmaken.</li><li>Het <strong>bankafschrift</strong> bevestigt dat er echt betaald is.</li><li>Per boeking zie je in één overzicht: <strong>verkocht, ontvangen, ingekocht, gefactureerd, betaald en de marge</strong> (§12).</li><li>RDS is <strong>geen boekhoudpakket</strong>. Elke organisatie kiest zelf haar boekhouder en pakket. RDS geeft de gegevens pakket-onafhankelijk door via een generieke export. Wat de boekhouder daarmee doet, valt buiten RDS (§13).</li><li><strong>Weinig instellingen.</strong> RDS werkt met vaste, verstandige regels. Een organisatie stelt alleen in of ze <strong>via RDS betaalt</strong> en <strong>van welke rekening</strong>; al het andere ligt vast (§13.5).</li></ul>
 <p>Verwante documenten: <a href="mollie.html">mollie.md</a>, <a href="database-model.html">database-model.md</a>, <a href="domain.html">domain.md</a>, <a href="security.html">security.md</a>.</p>
-<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-1-het-hele-plaatje">1. Het hele plaatje</a></li><li><a href="#h-2-woordenlijst-zonder-boekhoudtaal">2. Woordenlijst (zonder boekhoudtaal)</a></li><li><a href="#h-3-drie-manieren-van-inkopen">3. Drie manieren van inkopen</a></li><li><a href="#h-4-de-inkooppost">4. De inkooppost</a></li><li><a href="#h-5-betaalschema-en-termijnen">5. Betaalschema en termijnen</a></li><li><a href="#h-6-inkoopfacturen-en-verzamelfacturen">6. Inkoopfacturen en verzamelfacturen</a></li><li><a href="#h-7-de-betaalrun">7. De betaalrun</a></li><li><a href="#h-8-direct-gekocht">8. Direct gekocht</a></li><li><a href="#h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</a></li><li><a href="#h-10-wijzigingen-en-annuleringen">10. Wijzigingen en annuleringen</a></li><li><a href="#h-11-rechten-en-beveiliging">11. Rechten en beveiliging</a></li><li><a href="#h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</a></li><li><a href="#h-13-rds-en-de-boekhouding">13. RDS en de boekhouding</a></li><li><a href="#h-14-datamodel">14. Datamodel</a></li><li><a href="#h-15-api-schets">15. API (schets)</a></li><li><a href="#h-16-schermen-medewerkersapp">16. Schermen (medewerkersapp)</a></li><li><a href="#h-17-fasering">17. Fasering</a></li><li><a href="#h-18-nog-te-beslissen">18. Nog te beslissen</a></li><li><a href="#h-19-buiten-scope">19. Buiten scope</a></li></ul></nav>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-1-het-hele-plaatje">1. Het hele plaatje</a></li><li><a href="#h-2-woordenlijst-zonder-boekhoudtaal">2. Woordenlijst (zonder boekhoudtaal)</a></li><li><a href="#h-3-drie-manieren-van-inkopen">3. Drie manieren van inkopen</a></li><li><a href="#h-4-de-inkooppost">4. De inkooppost</a></li><li><a href="#h-5-betaalschema-en-termijnen">5. Betaalschema en termijnen</a></li><li><a href="#h-6-inkoopfacturen-en-verzamelfacturen">6. Inkoopfacturen en verzamelfacturen</a></li><li><a href="#h-7-de-betaalrun">7. De betaalrun</a></li><li><a href="#h-8-direct-gekocht">8. Direct gekocht</a></li><li><a href="#h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</a></li><li><a href="#h-10-wijzigingen-en-annuleringen">10. Wijzigingen en annuleringen</a></li><li><a href="#h-11-rechten-en-beveiliging">11. Rechten en beveiliging</a></li><li><a href="#h-12-klopt-het-het-controle-overzicht">12. Klopt het? Het controle-overzicht</a></li><li><a href="#h-13-rds-en-de-boekhouding">13. RDS en de boekhouding</a></li><li><a href="#h-14-datamodel">14. Datamodel</a></li><li><a href="#h-15-api-schets">15. API (schets)</a></li><li><a href="#h-16-schermen-medewerkersapp">16. Schermen (medewerkersapp)</a></li><li><a href="#h-17-fasering">17. Fasering</a></li><li><a href="#h-18-besluiten">18. Besluiten</a></li><li><a href="#h-19-buiten-scope">19. Buiten scope</a></li></ul></nav>
 <h2 id="h-1-het-hele-plaatje">1. Het hele plaatje</h2>
 <p>Er lopen twee geldstromen door een boeking. De linkerkant bestaat al, de rechterkant is nieuw.</p>
 <figure class="diagram"><pre class="mermaid">
@@ -563,6 +563,14 @@ sequenceDiagram
 <tr><th scope="row">Voorgeschoten door medewerker</th><td>Bon</td><td>Declaratie aan de medewerker (buiten scope, §19)</td></tr>
 </tbody></table></div>
 <p><strong>Kaartjes in bulk.</strong> Koop je 40 kaartjes in één keer en verdeel je ze over 12 boekingen, dan maak je één betaling die over 12 inkoopposten wordt verdeeld. Elke boeking krijgt zo zijn eigen deel van de kosten.</p>
+<p>Hoe het bedrag verdeeld wordt, beslist de organisatie zelf, <strong>per aankoop</strong>, op het moment van verdelen. Het is geen instelling. RDS biedt twee hulpjes en laat elk bedrag aanpassen:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Hulpje</th><th>Voorbeeld: 40 kaartjes voor € 600</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Per stuk</strong>: totaal gedeeld door het aantal kaartjes, maal het aantal per boeking</th><td>Een boeking met 4 kaartjes krijgt € 60</td></tr>
+<tr><th scope="row"><strong>Gelijk over de boekingen</strong></th><td>Elke boeking krijgt € 50</td></tr>
+<tr><th scope="row"><strong>Zelf invullen</strong></th><td>De medewerker typt per boeking een bedrag</td></tr>
+</tbody></table></div>
+<p>De enige regel: de verdeelde bedragen zijn samen precies het betaalde bedrag. Het laatste bedrag vangt de afronding op.</p>
 <h2 id="h-9-afletteren-met-het-bankafschrift">9. Afletteren met het bankafschrift</h2>
 <div class="callout"><strong>In gewone woorden:</strong> afletteren is het vinkje zetten. "Deze afschrijving van € 2.150 op 15 juni is onze<br>overboeking aan Villa Maslina." Pas daarna geldt een termijn als betaald.</div>
 <div class="tablewrap"><table>
@@ -791,7 +799,7 @@ flowchart LR
 </pre></figure>
 <p>Zolang er alleen de generieke export is, valt er niets te kiezen. Pas als er een tweede stekker komt, kiest een organisatie welke ze gebruikt.</p>
 <h3 id="h-13-2-betalen-via-rds-een-keuze-per-organisatie">13.2 Betalen via RDS: een keuze per organisatie</h3>
-<p>De ene boekhouder wil dat RDS de betaalrun doet, de andere betaalt liever zelf vanuit het boekhoudpakket. Daarom is <strong>betalen via RDS</strong> een instelling per organisatie.</p>
+<p>De ene boekhouder wil dat RDS de betaalrun doet, de andere betaalt liever zelf vanuit het boekhoudpakket. Daarom is <strong>betalen via RDS</strong> een instelling per organisatie. Die wordt bepaald bij het <strong>inrichten</strong> van de organisatie en staat standaard <strong>aan</strong>. Zolang er nog geen betaalrekening is vastgelegd, toont de betaalrun: "Leg eerst een betaalrekening vast" (§7.5).</p>
 <div class="tablewrap"><table>
 <thead><tr><th></th><th>Betalen via RDS: aan</th><th>Betalen via RDS: uit</th></tr></thead><tbody>
 <tr><th scope="row">Inkoopposten, termijnen, facturen koppelen</th><td>Ja</td><td>Ja</td></tr>
@@ -851,7 +859,7 @@ sequenceDiagram
 <p><strong>Wat een organisatie instelt (twee dingen):</strong></p>
 <div class="tablewrap"><table>
 <thead><tr><th>Instelling</th><th>Waarom geen vaste regel</th></tr></thead><tbody>
-<tr><th scope="row"><strong>Betalen via RDS</strong> aan of uit (§13.2)</th><td>Een wezenlijke keuze van de organisatie en haar boekhouder</td></tr>
+<tr><th scope="row"><strong>Betalen via RDS</strong> aan of uit (§13.2); bepaald bij het inrichten, standaard aan</th><td>Een wezenlijke keuze van de organisatie en haar boekhouder</td></tr>
 <tr><th scope="row"><strong>Betaalrekening(en)</strong>: IBAN, BIC, naam (§7.5)</th><td>Een feit: zonder rekening geen betaalbestand</td></tr>
 </tbody></table></div>
 <p><strong>Wat vastligt:</strong></p>
@@ -1089,7 +1097,7 @@ CREATE TABLE accounting_export_item (
 );
 
 -- De enige nieuwe instelling per organisatie (bestaande instellingen uitbreiden):
---   pay_via_rds         BOOLEAN  (§13.2)
+--   pay_via_rds         BOOLEAN NOT NULL DEFAULT TRUE  (§13.2; bepaald bij het inrichten)
 -- De andere instelling is de betaalrekening(en): tabel organization_bank_account.</pre>
 <p>Opmerkingen:</p>
 <ul><li>Facturen en bonnen staan <strong>niet</strong> in de bestaande tabel <code>document</code>: die vereist een <code>booking_id</code>, en een verzamelfactuur hoort bij veel boekingen. Ze krijgen daarom hun eigen bestandskolom.</li><li>Bedragen zijn <code>NUMERIC(12,2)</code> in euro's. Leveranciers buiten de euro werken met een geschat en daarna het echte eurobedrag (§7.6); echte meerdere munten kunnen later met extra kolommen.</li><li><em>Betaald</em> wordt niet opgeslagen maar berekend uit de allocaties van betalingen met status <code>PAID</code>. Zo kan het nooit uit de pas lopen.</li><li><code>booking_cost.booking_id</code> mag leeg zijn voor algemene kosten van een verzamelfactuur (de administratiekosten uit §6.2). Die tellen niet mee in de marge van een boeking.</li><li>Het zoekveld bij het invoeren van facturen (§6.2) vindt namen ook bij afwijkende spelling. Daarvoor gebruiken we de PostgreSQL-extensie <code>pg_trgm</code> ("lijkt op") met een index op de namen van boekers en reizigers. Er zijn geen nieuwe velden nodig: alles wat het zoekveld doorzoekt, staat al in de boeking, bij de reizigers, de regels, de activiteiten en de inkooppost.</li><li>De soorten (<code>category</code>) zijn een enum in de code. De soort van een verkoopbedrag wordt niet opgeslagen maar afgeleid: een boekingsregel is <code>ACCOMMODATIE</code>, een activiteit krijgt de soort van haar type.</li><li>In de backend is de overdracht een interface (bijvoorbeeld <code>AccountingExporter</code>) met als eerste uitvoering de CSV-zip. Een pakketkoppeling is later een extra uitvoering in een eigen pakket; pas dan komt er een keuze per organisatie.</li></ul>
@@ -1142,10 +1150,10 @@ CREATE TABLE accounting_export_item (
 flowchart LR
     F1[&quot;Fase 1: inkoop vastleggen&quot;] --&gt; F2[&quot;Fase 2: facturen en betaalrun&quot;] --&gt; F3[&quot;Fase 3: afletteren en export boekhouding&quot;] --&gt; F4[&quot;Fase 4: UBL, pakketkoppelingen, bank-API&quot;]
 </pre></figure>
-<h2 id="h-18-nog-te-beslissen">18. Nog te beslissen</h2>
+<h2 id="h-18-besluiten">18. Besluiten</h2>
 <p>Bij elk besluit geldt het uitgangspunt uit §13.5: een vaste regel, tenzij organisaties echt anders werken en het zonder instelling niet kan.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>#</th><th>Vraag</th><th>Voorstel</th></tr></thead><tbody>
+<thead><tr><th>#</th><th>Vraag</th><th>Besluit</th></tr></thead><tbody>
 <tr><th scope="row">1</th><td>Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken.</td><td><strong>Besloten:</strong> alleen pain.001.001.09, geen keuze. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5).</td></tr>
 <tr><th scope="row">2</th><td>Welk boekhoudpakket?</td><td><strong>Besloten:</strong> RDS kiest geen pakket; generieke export (§13).</td></tr>
 <tr><th scope="row">3</th><td>Alleen euro?</td><td><strong>Besloten:</strong> RDS kent alleen euro's; de bank rekent om. Leveranciers buiten de euro krijgen een kenmerk, blijven buiten de betaalrun en worden met het echte eurobedrag van het afschrift op betaald gezet; de aanpassing komt in het logboek van prijswijzigingen (§7.6, §10).</td></tr>
@@ -1154,11 +1162,11 @@ flowchart LR
 <tr><th scope="row">6</th><td>Mag je een leverancier betalen voordat de boeker heeft betaald?</td><td><strong>Besloten:</strong> ja, met een gewone waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade, geen instelling (§12.4).</td></tr>
 <tr><th scope="row">7</th><td>Vier ogen verplicht?</td><td><strong>Besloten:</strong> automatisch per handeling, geen instelling (§11.2). Met twee of meer goedkeurders een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon bij IBAN telefonische controle, 24 uur wachttijd en een mail.</td></tr>
 <tr><th scope="row">8</th><td>Btw per factuurregel vastleggen?</td><td><strong>Besloten:</strong> geen btw in RDS. Alle bedragen zijn inclusief btw; de boekhouder haalt de btw van de pdf (later uit UBL). De marge heet "marge (vóór btw)" (§12.5).</td></tr>
-<tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td>Per stuk (aantal kaartjes per boeking).</td></tr>
-<tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td>Met <code>PURCHASE_UPDATE</code>, maar de betaalrun moet toch nog door een tweede persoon.</td></tr>
-<tr><th scope="row">11</th><td>Staat <em>betalen via RDS</em> standaard aan of uit voor een nieuwe organisatie?</td><td>Uit. Een organisatie zet het bewust aan, samen met haar bankgegevens.</td></tr>
-<tr><th scope="row">12</th><td>Is de lijst soorten compleet?</td><td>Voorleggen aan een paar organisaties voordat fase 3 begint (§13.3).</td></tr>
-<tr><th scope="row">13</th><td>Welke kolommen staan precies in de CSV-export?</td><td>Uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties.</td></tr>
+<tr><th scope="row">9</th><td>Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen?</td><td><strong>Besloten:</strong> de organisatie beslist zelf, per aankoop bij het verdelen; geen instelling. RDS biedt "per stuk" en "gelijk" als hulp, elk bedrag is aan te passen, en samen moeten ze het betaalde bedrag zijn (§8).</td></tr>
+<tr><th scope="row">10</th><td>Mag een medewerker met <code>PURCHASE_UPDATE</code> een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht?</td><td><strong>Besloten:</strong> met <code>PURCHASE_UPDATE</code>; de betaalrun gaat bij twee of meer goedkeurders toch nog door een tweede persoon (§11.2).</td></tr>
+<tr><th scope="row">11</th><td>Staat <em>betalen via RDS</em> standaard aan of uit voor een nieuwe organisatie?</td><td><strong>Besloten:</strong> bepaald bij het inrichten van de organisatie; standaard aan (§13.2).</td></tr>
+<tr><th scope="row">12</th><td>Is de lijst soorten compleet?</td><td><strong>Besloten:</strong> voorlopig wel. Nieuwe soorten komen erbij als de praktijk erom vraagt (§13.3).</td></tr>
+<tr><th scope="row">13</th><td>Welke kolommen staan precies in de CSV-export?</td><td><strong>Besloten:</strong> uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties.</td></tr>
 </tbody></table></div>
 <h2 id="h-19-buiten-scope">19. Buiten scope</h2>
 <div class="tablewrap"><table>

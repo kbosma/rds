@@ -1,7 +1,7 @@
 # Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
 
-Status: **voorstel, nog niet gebouwd** (02-12-2026; bijgewerkt met de grens tussen RDS en de boekhouding, §13). Nog
-te beslissen punten staan in §18.
+Status: **voorstel, nog niet gebouwd** (02-12-2026, bijgewerkt 03-12-2026). Alle open punten zijn besloten; de
+besluiten staan in §18.
 
 Samengevat:
 
@@ -718,6 +718,18 @@ sequenceDiagram
 **Kaartjes in bulk.** Koop je 40 kaartjes in één keer en verdeel je ze over 12 boekingen, dan maak je één betaling
 die over 12 inkoopposten wordt verdeeld. Elke boeking krijgt zo zijn eigen deel van de kosten.
 
+Hoe het bedrag verdeeld wordt, beslist de organisatie zelf, **per aankoop**, op het moment van verdelen. Het is
+geen instelling. RDS biedt twee hulpjes en laat elk bedrag aanpassen:
+
+| Hulpje | Voorbeeld: 40 kaartjes voor € 600 |
+|---|---|
+| **Per stuk**: totaal gedeeld door het aantal kaartjes, maal het aantal per boeking | Een boeking met 4 kaartjes krijgt € 60 |
+| **Gelijk over de boekingen** | Elke boeking krijgt € 50 |
+| **Zelf invullen** | De medewerker typt per boeking een bedrag |
+
+De enige regel: de verdeelde bedragen zijn samen precies het betaalde bedrag. Het laatste bedrag vangt de afronding
+op.
+
 ---
 
 ## 9. Afletteren met het bankafschrift
@@ -1045,7 +1057,9 @@ organisatie welke ze gebruikt.
 ### 13.2 Betalen via RDS: een keuze per organisatie
 
 De ene boekhouder wil dat RDS de betaalrun doet, de andere betaalt liever zelf vanuit het boekhoudpakket. Daarom is
-**betalen via RDS** een instelling per organisatie.
+**betalen via RDS** een instelling per organisatie. Die wordt bepaald bij het **inrichten** van de organisatie en
+staat standaard **aan**. Zolang er nog geen betaalrekening is vastgelegd, toont de betaalrun: "Leg eerst een
+betaalrekening vast" (§7.5).
 
 | | Betalen via RDS: aan | Betalen via RDS: uit |
 |---|---|---|
@@ -1121,7 +1135,7 @@ organisaties echt anders werken én het zonder instelling niet kan. Geen "instel
 
 | Instelling | Waarom geen vaste regel |
 |---|---|
-| **Betalen via RDS** aan of uit (§13.2) | Een wezenlijke keuze van de organisatie en haar boekhouder |
+| **Betalen via RDS** aan of uit (§13.2); bepaald bij het inrichten, standaard aan | Een wezenlijke keuze van de organisatie en haar boekhouder |
 | **Betaalrekening(en)**: IBAN, BIC, naam (§7.5) | Een feit: zonder rekening geen betaalbestand |
 
 **Wat vastligt:**
@@ -1374,7 +1388,7 @@ CREATE TABLE accounting_export_item (
 );
 
 -- De enige nieuwe instelling per organisatie (bestaande instellingen uitbreiden):
---   pay_via_rds         BOOLEAN  (§13.2)
+--   pay_via_rds         BOOLEAN NOT NULL DEFAULT TRUE  (§13.2; bepaald bij het inrichten)
 -- De andere instelling is de betaalrekening(en): tabel organization_bank_account.
 ```
 
@@ -1461,12 +1475,12 @@ flowchart LR
 
 ---
 
-## 18. Nog te beslissen
+## 18. Besluiten
 
 Bij elk besluit geldt het uitgangspunt uit §13.5: een vaste regel, tenzij organisaties echt anders werken en het
 zonder instelling niet kan.
 
-| # | Vraag | Voorstel |
+| # | Vraag | Besluit |
 |---|---|---|
 | 1 | Welke pain.001-versie maken we? Organisaties zitten bij verschillende banken. | **Besloten:** alleen pain.001.001.09, geen keuze. Losse afschrijvingen, tekens omzetten, adres alleen gestructureerd, betaalrekening per organisatie, eerstvolgende werkdag, geen directe overboeking, testen bij de eerste banken (§7.5). |
 | 2 | Welk boekhoudpakket? | **Besloten:** RDS kiest geen pakket; generieke export (§13). |
@@ -1476,11 +1490,11 @@ zonder instelling niet kan.
 | 6 | Mag je een leverancier betalen voordat de boeker heeft betaald? | **Besloten:** ja, met een gewone waarschuwing bij het bevestigen van een inkooppost én in de betaalrun; nooit een blokkade, geen instelling (§12.4). |
 | 7 | Vier ogen verplicht? | **Besloten:** automatisch per handeling, geen instelling (§11.2). Met twee of meer goedkeurders een tweede persoon bij IBAN, betaalrun en afwijkende facturen. Met één persoon bij IBAN telefonische controle, 24 uur wachttijd en een mail. |
 | 8 | Btw per factuurregel vastleggen? | **Besloten:** geen btw in RDS. Alle bedragen zijn inclusief btw; de boekhouder haalt de btw van de pdf (later uit UBL). De marge heet "marge (vóór btw)" (§12.5). |
-| 9 | Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen? | Per stuk (aantal kaartjes per boeking). |
-| 10 | Mag een medewerker met `PURCHASE_UPDATE` een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht? | Met `PURCHASE_UPDATE`, maar de betaalrun moet toch nog door een tweede persoon. |
-| 11 | Staat *betalen via RDS* standaard aan of uit voor een nieuwe organisatie? | Uit. Een organisatie zet het bewust aan, samen met haar bankgegevens. |
-| 12 | Is de lijst soorten compleet? | Voorleggen aan een paar organisaties voordat fase 3 begint (§13.3). |
-| 13 | Welke kolommen staan precies in de CSV-export? | Uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. |
+| 9 | Kaartjes in bulk: kosten verdelen per stuk of gelijk over boekingen? | **Besloten:** de organisatie beslist zelf, per aankoop bij het verdelen; geen instelling. RDS biedt "per stuk" en "gelijk" als hulp, elk bedrag is aan te passen, en samen moeten ze het betaalde bedrag zijn (§8). |
+| 10 | Mag een medewerker met `PURCHASE_UPDATE` een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht? | **Besloten:** met `PURCHASE_UPDATE`; de betaalrun gaat bij twee of meer goedkeurders toch nog door een tweede persoon (§11.2). |
+| 11 | Staat *betalen via RDS* standaard aan of uit voor een nieuwe organisatie? | **Besloten:** bepaald bij het inrichten van de organisatie; standaard aan (§13.2). |
+| 12 | Is de lijst soorten compleet? | **Besloten:** voorlopig wel. Nieuwe soorten komen erbij als de praktijk erom vraagt (§13.3). |
+| 13 | Welke kolommen staan precies in de CSV-export? | **Besloten:** uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. |
 
 ---
 
