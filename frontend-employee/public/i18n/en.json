@@ -1100,7 +1100,10 @@
     "PAYMENT_RELINK": "Relink",
     "PAYMENT_OVERVIEW": "Overview of all payments",
     "USER_SCOPE_ORGANIZATION": "Whole organization",
-    "PLATFORM_ADMIN": "Across organizations"
+    "PLATFORM_ADMIN": "Across organizations",
+    "PURCHASE_INVOICE_APPROVE": "Approve",
+    "SUPPLIER_PAYMENT_APPROVE": "Approve",
+    "SUPPLIER_BANK_UPDATE": "Change bank details"
   },
   "purchase": {
     "title": "Purchasing",

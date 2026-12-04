@@ -1100,7 +1100,10 @@
     "PAYMENT_RELINK": "Opnieuw koppelen",
     "PAYMENT_OVERVIEW": "Overzicht van alle betalingen",
     "USER_SCOPE_ORGANIZATION": "Hele organisatie",
-    "PLATFORM_ADMIN": "Over organisaties heen"
+    "PLATFORM_ADMIN": "Over organisaties heen",
+    "PURCHASE_INVOICE_APPROVE": "Goedkeuren",
+    "SUPPLIER_PAYMENT_APPROVE": "Goedkeuren",
+    "SUPPLIER_BANK_UPDATE": "Bankgegevens wijzigen"
   },
   "purchase": {
     "title": "Inkoop",
