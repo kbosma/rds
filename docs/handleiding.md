@@ -453,13 +453,15 @@ Zie §4.15 (Accounts). Een beheerder kan een account vergrendelen, een wachtwoor
 - **Linkermenu** (donker, kleur volgt de huisstijl): alleen de items waarvoor je authorities hebt (§2.6).
 - **Bovenbalk:** titel, je naam (organisatie), taalwisselaar, uitloggen.
 - **Werkgebied:** het geopende scherm.
-- **Lijsten** (Boekingen, Boekers, Prospects, Betalingen, Accommodaties, Leveranciers, Activiteiten, Templates, E-mailtemplates, Personen, Accounts, Organisaties, Rollen, Rechten) gebruiken allemaal hetzelfde grid met één kolom **Acties** met iconen. **Klikken op de hele regel doet niets**; alleen de iconen werken:
+- **Lijsten** (Boekingen, Boekers, Prospects, Betalingen, Inkoopfacturen, Betaalruns, Bankafschrift (tabblad *Gekoppeld*), Export boekhouding, Accommodaties, Leveranciers, Activiteiten, Templates, E-mailtemplates, Personen, Accounts, Organisaties, Rollen, Rechten) gebruiken allemaal hetzelfde grid met één kolom **Acties** met iconen. **Klikken op de hele regel doet niets**; alleen de iconen werken:
 
 | Icoon | Kleur | Betekenis | Vereist |
 |---|---|---|---|
 | oog | blauw | **Inzien** (alleen lezen): geen risico | het `*_READ`-recht van de lijst |
 | potlood | violet | **Bewerken**: middel risico, je wijzigt bestaande gegevens | het `*_UPDATE`-recht |
 | prullenbak | rood | **Verwijderen** (altijd met bevestigingsvenster): hoog risico | het `*_DELETE`-recht |
+
+Bij de inkoop volgen de iconen de status. Een inkoopfactuur bewerk of verwijder je tot ze is goedgekeurd (`PURCHASE_INVOICE_UPDATE`). Een betaalrun bewerk je alleen als concept; annuleren (rood verbodsbord) kan tot het betaalbestand gemaakt is (`SUPPLIER_PAYMENT_CREATE`). *Inzien* opent de factuur of run zonder knoppen die iets wijzigen. Op het bankafschrift opent het oog de betaalrun waaruit de overboeking kwam; daarnaast staan *Ontkoppelen* en, bij een opzijgezette regel, *Terugzetten*. Bij de export staat het downloadicoon in de kolom *Acties*.
 
 De kleur van een icoon laat zien hoe riskant de actie is, zodat je het onderscheid ook ziet voordat je klikt. De kleuren zijn bewust rustig (met een grijze waas), zodat ze niet knallen. Dezelfde kleuren gelden voor de iconen én voor de knoppen met een rand in de kaarten (zoals *Bewerken*, *Toevoegen* en *Verwijderen* bij een boeking):
 

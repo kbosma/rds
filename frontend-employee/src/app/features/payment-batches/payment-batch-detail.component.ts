@@ -215,7 +215,9 @@ export class PaymentBatchDetailComponent implements OnInit {
   batch = signal<PaymentBatch | null>(null);
 
   private status = computed(() => this.batch()?.status);
-  private can = (a: string) => !!this.auth.currentUser() && this.auth.hasAuthority(a);
+  /** Inzien vanuit de lijst (`?readonly=true`): geen enkele knop die iets wijzigt (ook downloaden niet, dat zet de status door). */
+  readOnly = signal(this.route.snapshot.queryParamMap.get('readonly') === 'true');
+  private can = (a: string) => !this.readOnly() && !!this.auth.currentUser() && this.auth.hasAuthority(a);
   canEdit = computed(() => this.status() === 'draft' && this.can('SUPPLIER_PAYMENT_CREATE'));
   canApprove = computed(() => this.status() === 'draft' && this.can('SUPPLIER_PAYMENT_APPROVE'));
   canDownload = computed(() => (this.status() === 'approved' || this.status() === 'file_created') && this.can('SUPPLIER_PAYMENT_CREATE'));

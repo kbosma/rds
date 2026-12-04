@@ -1,12 +1,12 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { isSatisfied } from '../../core/auth/access';
-import { AccountingExportPreview, BankTransaction, LinkableInstallment, PeriodReport, SupplierReport } from '../../shared/models';
+import { AccountingExport, AccountingExportPreview, BankTransaction, LinkableInstallment, PeriodReport, SupplierReport } from '../../shared/models';
 import { SupplierService } from '../suppliers/supplier.service';
 import { AccountingExportComponent } from './accounting-export.component';
 import { BankStatementComponent } from './bank-statement.component';
@@ -45,10 +45,11 @@ describe('Afletteren, rapportage en export (schermen)', () => {
   describe('BankStatementComponent', () => {
     let service: jasmine.SpyObj<BankStatementService>;
 
-    function setup(open: BankTransaction[]) {
+    function setup(open: BankTransaction[], handled: BankTransaction[] = []) {
       service = jasmine.createSpyObj('BankStatementService', ['getOpen', 'getHandled', 'upload', 'link', 'unlink', 'ignore']);
       service.getOpen.and.returnValue(of(open));
-      service.getHandled.and.returnValue(of([]));
+      service.getHandled.and.returnValue(of(handled));
+      service.unlink.and.returnValue(of(tx()));
       service.link.and.returnValue(of(tx()));
       service.ignore.and.returnValue(of(tx({ ignored: true })));
       TestBed.configureTestingModule({
@@ -60,6 +61,49 @@ describe('Afletteren, rapportage en export (schermen)', () => {
       fixture.detectChanges();
       return { fixture, el: fixture.nativeElement as HTMLElement };
     }
+
+    /** Opent het tabblad Gekoppeld (laadt de lijst pas dan). */
+    function showHandled(fixture: ReturnType<typeof setup>['fixture']) {
+      (fixture.nativeElement.querySelectorAll('[role="tab"]')[1] as HTMLElement).click();
+      fixture.detectChanges();
+      tick(500);
+      fixture.detectChanges();
+    }
+
+    const handled = () => [
+      tx({ bankTransactionId: 'h-1', matchType: 'automatic', supplierPaymentId: 'p-1', paymentBatchId: 'pb-1', suggestions: [] }),
+      tx({ bankTransactionId: 'h-2', amount: -3.75, ignored: true, supplierId: null, supplierName: null, suggestions: [] }),
+    ];
+
+    it('gekoppeld: actiekolom met naar betaalrun en ontkoppelen, terugzetten bij een opzijgezette regel', fakeAsync(() => {
+      const { fixture, el } = setup([], handled());
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigate').and.resolveTo(true);
+      showHandled(fixture);
+
+      const [linked, ignored] = Array.from(el.querySelectorAll<HTMLElement>('.handled-row'));
+      expect(el.querySelector('.handled-table th.actions-header')?.textContent).toContain('Acties');
+      expect(linked.querySelector('.unlink-btn')).not.toBeNull();
+      expect(linked.querySelector('.unignore-btn')).toBeNull();
+      expect(ignored.querySelector('.unlink-btn')).toBeNull();
+      expect(ignored.querySelector('.to-run-btn')).toBeNull();
+
+      (linked.querySelector('.to-run-btn') as HTMLButtonElement).click();
+      expect(router.navigate).toHaveBeenCalledWith(['/payment-batches', 'pb-1'], { queryParams: { readonly: 'true' } });
+      (linked.querySelector('.unlink-btn') as HTMLButtonElement).click();
+      expect(service.unlink).toHaveBeenCalledWith('h-1');
+      (ignored.querySelector('.unignore-btn') as HTMLButtonElement).click();
+      expect(service.ignore).toHaveBeenCalledWith('h-2', false);
+    }));
+
+    it('gekoppeld zonder SUPPLIER_PAYMENT_CREATE: alleen naar de betaalrun', fakeAsync(() => {
+      authorities = ['SUPPLIER_PAYMENT_READ'];
+      const { fixture, el } = setup([], handled());
+      showHandled(fixture);
+      expect(el.querySelector('.to-run-btn')).not.toBeNull();
+      expect(el.querySelector('.unlink-btn')).toBeNull();
+      expect(el.querySelector('.unignore-btn')).toBeNull();
+    }));
 
     it('toont de te koppelen afschrijving met voorstel en koppelt aan de overboeking', () => {
       const { el } = setup([tx()]);
@@ -201,9 +245,15 @@ describe('Afletteren, rapportage en export (schermen)', () => {
     });
     let service: jasmine.SpyObj<BookkeepingService>;
 
-    function setup(items: number) {
+    const earlier: AccountingExport = {
+      accountingExportId: 'e-1', periodFrom: '2026-10-01', periodUntil: '2026-10-31', format: 'csv_zip',
+      fileName: 'export.zip', itemCount: 4, correctionCount: 0, createdAt: '2026-11-02T09:00:00', createdBy: null,
+      createdByName: 'Kees',
+    };
+
+    function setup(items: number, exports: AccountingExport[] = []) {
       service = jasmine.createSpyObj('BookkeepingService', ['getExports', 'preview', 'createExport', 'download']);
-      service.getExports.and.returnValue(of([]));
+      service.getExports.and.returnValue(of(exports));
       service.preview.and.returnValue(of(preview(items)));
       TestBed.configureTestingModule({
         imports: [AccountingExportComponent, NoopAnimationsModule],
@@ -235,6 +285,12 @@ describe('Afletteren, rapportage en export (schermen)', () => {
       fixture.detectChanges();
       expect((el.querySelector('.create-btn') as HTMLButtonElement).disabled).toBeTrue();
     }));
+
+    it('eerdere export: downloaden in de actiekolom', () => {
+      const { el } = setup(0, [earlier]);
+      expect(el.querySelector('.export-table th.actions-header')?.textContent).toContain('Acties');
+      expect(el.querySelector('.export-row .actions-cell .download-btn')).not.toBeNull();
+    });
 
     it('zonder ACCOUNTING_EXPORT_CREATE alleen de lijst', () => {
       authorities = ['ACCOUNTING_EXPORT_READ'];

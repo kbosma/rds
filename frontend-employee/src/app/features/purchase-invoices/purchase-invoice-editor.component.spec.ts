@@ -35,7 +35,7 @@ describe('PurchaseInvoiceEditorComponent', () => {
   let service: jasmine.SpyObj<PurchaseInvoiceService>;
   let authorities: string[];
 
-  function setup(id: string | null, loaded?: PurchaseInvoice, costs: OpenCost[] = []) {
+  function setup(id: string | null, loaded?: PurchaseInvoice, costs: OpenCost[] = [], readonly = false) {
     service = jasmine.createSpyObj('PurchaseInvoiceService',
       ['getById', 'create', 'update', 'attachFile', 'file', 'submit', 'approve', 'reject', 'delete', 'openCosts']);
     service.openCosts.and.returnValue(of(costs));
@@ -47,7 +47,9 @@ describe('PurchaseInvoiceEditorComponent', () => {
       imports: [PurchaseInvoiceEditorComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: {
+          paramMap: convertToParamMap(id ? { id } : {}),
+          queryParamMap: convertToParamMap(readonly ? { readonly: 'true' } : {}) } } },
         { provide: PurchaseInvoiceService, useValue: service },
         { provide: SupplierService, useValue: { getAll: () => of([{ supplierId: 's-1', name: 'Plavi Tours', key: 'PT' }]) } },
         { provide: BookingService, useValue: { getAll: () => of([]) } },
@@ -63,6 +65,16 @@ describe('PurchaseInvoiceEditorComponent', () => {
   }
 
   beforeEach(() => (authorities = ['PURCHASE_INVOICE_READ', 'PURCHASE_INVOICE_CREATE', 'PURCHASE_INVOICE_UPDATE']));
+
+  it('inzien vanuit de lijst: alleen lezen, ook met alle rechten', () => {
+    authorities = [...authorities, 'PURCHASE_INVOICE_APPROVE'];
+    const { c, el } = setup('inv-1', invoice({ status: 'ready', canSubmit: true }), [], true);
+
+    expect(c.editable()).toBeFalse();
+    for (const btn of ['.save-btn', '.submit-btn', '.delete-btn', '.approve-btn', '.reject-btn']) {
+      expect(el.querySelector(btn)).withContext(btn).toBeNull();
+    }
+  });
 
   it('nieuwe factuur: aanvinken vult het bedrag, telt mee en markeert de post van het restbedrag als waarschijnlijk', fakeAsync(() => {
     const costs = [open('c-1', 240), open('c-2', 480), open('c-3', 260)];

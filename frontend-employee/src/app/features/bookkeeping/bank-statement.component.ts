@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,9 +11,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BankStatementResult, BankTransaction, LinkSuggestion } from '../../shared/models';
 import { BankStatementService } from './bank-statement.service';
@@ -28,8 +30,9 @@ import { LinkInstallmentsDialogComponent, LinkInstallmentsDialogData } from './l
   selector: 'app-bank-statement',
   standalone: true,
   imports: [
-    DatePipe, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, MatCheckboxModule,
-    MatDialogModule, MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe, EmptyStateComponent, MoneyPipe,
+    DatePipe, MatCardModule, MatButtonModule, MatIconModule, MatTabsModule, MatCheckboxModule,
+    MatDialogModule, MatProgressSpinnerModule, MatSnackBarModule, MatTooltipModule, TranslatePipe, EmptyStateComponent, MoneyPipe,
+    RowActionsComponent,
   ],
   template: `
     <div class="page-header">
@@ -143,7 +146,7 @@ import { LinkInstallmentsDialogComponent, LinkInstallmentsDialogData } from './l
               <th class="cell-num">{{ 'common.amount' | translate }}</th>
               <th>{{ 'bankStatements.counterparty' | translate }}</th>
               <th>{{ 'bankStatements.how' | translate }}</th>
-              <th></th>
+              <th class="actions-header">{{ 'common.actions' | translate }}</th>
             </tr></thead>
             <tbody>
               @for (t of handled(); track t.bankTransactionId) {
@@ -153,16 +156,31 @@ import { LinkInstallmentsDialogComponent, LinkInstallmentsDialogData } from './l
                   <td>{{ t.supplierName ?? t.counterpartyName }}
                     @if (t.description) { <div class="muted small">{{ t.description }}</div> }
                   </td>
-                  <td>
-                    {{ (t.ignored ? 'bankStatements.ignored' : 'bankStatements.matchTypes.' + t.matchType) | translate }}
-                    @if (t.paymentBatchId) { · <a [routerLink]="['/payment-batches', t.paymentBatchId]">{{ 'bankStatements.toRun' | translate }}</a> }
-                  </td>
-                  <td class="cell-actions">
-                    @if (canLink() && t.matchType && t.matchType !== 'reversal') {
-                      <button mat-button class="act-delete unlink-btn" (click)="unlink(t)" [disabled]="busy()">
-                        <mat-icon>link_off</mat-icon> {{ 'bankStatements.unlink' | translate }}
-                      </button>
-                    }
+                  <td>{{ (t.ignored ? 'bankStatements.ignored' : 'bankStatements.matchTypes.' + t.matchType) | translate }}</td>
+                  <td class="actions-cell">
+                    <app-row-actions>
+                      @if (t.paymentBatchId) {
+                        <button type="button" mat-icon-button class="to-run-btn act-info"
+                                [matTooltip]="'bankStatements.toRun' | translate" [attr.aria-label]="'bankStatements.toRun' | translate"
+                                (click)="viewRun(t)">
+                          <mat-icon>visibility</mat-icon>
+                        </button>
+                      }
+                      @if (canLink() && t.ignored) {
+                        <button type="button" mat-icon-button class="unignore-btn act-update"
+                                [matTooltip]="'bankStatements.unignore' | translate" [attr.aria-label]="'bankStatements.unignore' | translate"
+                                (click)="ignore(t, false)" [disabled]="busy()">
+                          <mat-icon>undo</mat-icon>
+                        </button>
+                      }
+                      @if (canLink() && t.matchType && t.matchType !== 'reversal') {
+                        <button type="button" mat-icon-button class="unlink-btn act-delete"
+                                [matTooltip]="'bankStatements.unlink' | translate" [attr.aria-label]="'bankStatements.unlink' | translate"
+                                (click)="unlink(t)" [disabled]="busy()">
+                          <mat-icon>link_off</mat-icon>
+                        </button>
+                      }
+                    </app-row-actions>
                   </td>
                 </tr>
               } @empty {
@@ -198,6 +216,7 @@ import { LinkInstallmentsDialogComponent, LinkInstallmentsDialogData } from './l
     .simple-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .simple-table th, .simple-table td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
     .simple-table .cell-num { text-align: right; }
+    .simple-table th.actions-header { text-align: right; }
     .simple-table tbody tr:nth-child(even) { background: #fafafa; }
   `],
 })
@@ -208,6 +227,7 @@ export class BankStatementComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
 
   loading = signal(true);
   uploading = signal(false);
@@ -275,6 +295,11 @@ export class BankStatementComponent implements OnInit {
 
   ignore(t: BankTransaction, ignored: boolean) {
     this.run(this.service.ignore(t.bankTransactionId, ignored), ignored ? 'bankStatements.ignoredDone' : 'bankStatements.unignoredDone');
+  }
+
+  /** De betaalrun waaruit deze overboeking kwam, alleen-lezen. */
+  viewRun(t: BankTransaction) {
+    this.router.navigate(['/payment-batches', t.paymentBatchId], { queryParams: { readonly: 'true' } });
   }
 
   unlink(t: BankTransaction) {

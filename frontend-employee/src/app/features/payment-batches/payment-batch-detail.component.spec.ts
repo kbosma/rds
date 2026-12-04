@@ -33,7 +33,7 @@ describe('PaymentBatchDetailComponent', () => {
   let service: jasmine.SpyObj<PaymentBatchService>;
   let authorities: string[];
 
-  function setup(loaded: PaymentBatch) {
+  function setup(loaded: PaymentBatch, readonly = false) {
     service = jasmine.createSpyObj('PaymentBatchService',
       ['getById', 'approve', 'removeInstallment', 'removePayment', 'cancel', 'markPaid', 'markFailed', 'markAllPaid', 'pain001']);
     service.getById.and.returnValue(of(loaded));
@@ -43,7 +43,9 @@ describe('PaymentBatchDetailComponent', () => {
       imports: [PaymentBatchDetailComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'pb-1' }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: {
+          paramMap: convertToParamMap({ id: 'pb-1' }),
+          queryParamMap: convertToParamMap(readonly ? { readonly: 'true' } : {}) } } },
         { provide: PaymentBatchService, useValue: service },
         { provide: ConfirmService, useValue: { confirm: () => Promise.resolve(true) } },
         { provide: AuthService, useValue: { hasAuthority: (a: string) => authorities.includes(a), currentUser: () => ({}) } },
@@ -81,6 +83,14 @@ describe('PaymentBatchDetailComponent', () => {
     expect(el.querySelector('.remove-payment-btn')).toBeNull();
     expect(el.querySelector('.approve-btn')).toBeNull();
   }));
+
+  it('inzien vanuit de lijst: alleen lezen, ook met alle rechten', () => {
+    const { el } = setup(batch(), true);
+    for (const btn of ['.approve-btn', '.cancel-btn', '.remove-item-btn', '.remove-payment-btn', '.download-btn']) {
+      expect(el.querySelector(btn)).withContext(btn).toBeNull();
+    }
+    expect(el.querySelectorAll('.payment-card').length).toBe(1);
+  });
 
   it('zonder goedkeurrecht geen goedkeurknop', () => {
     authorities = ['SUPPLIER_PAYMENT_READ', 'SUPPLIER_PAYMENT_CREATE'];

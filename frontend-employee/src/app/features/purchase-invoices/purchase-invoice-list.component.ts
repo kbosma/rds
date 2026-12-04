@@ -13,18 +13,21 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
+import { ConfirmService } from '../../shared/services/confirm.service';
+import { deleteErrorKey } from '../../shared/utils/delete-error';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { PURCHASE_INVOICE_STATUSES, PurchaseInvoiceListItem, PurchaseInvoiceStatus } from '../../shared/models';
 import { PurchaseInvoiceService } from './purchase-invoice.service';
 import { invoiceStatusBadge } from './invoice-status';
 
-/** Inkoopfacturen (§6, §16): lijst met filter op status; een klik opent de factuur. */
+/** Inkoopfacturen (§6, §16): lijst met filter op status; per regel inzien, bewerken en verwijderen. */
 @Component({
   selector: 'app-purchase-invoice-list',
   standalone: true,
   imports: [
     DatePipe, MatTableModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe, EmptyStateComponent, MoneyPipe,
+    MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe, EmptyStateComponent, MoneyPipe, RowActionsComponent,
   ],
   template: `
     <div class="page-header">
@@ -85,9 +88,15 @@ import { invoiceStatusBadge } from './invoice-status';
               <span class="badge {{ badge(row.status) }}">{{ 'invoices.statuses.' + row.status | translate }}</span>
             </td>
           </ng-container>
+          <ng-container matColumnDef="actions" stickyEnd>
+            <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
+            <td mat-cell *matCellDef="let row" class="actions-cell">
+              <app-row-actions [canView]="canView()" [canEdit]="canChange(row)" [canDelete]="canChange(row)"
+                               (view)="view(row)" (edit)="open(row.purchaseInvoiceId)" (remove)="remove(row)" />
+            </td>
+          </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns" class="clickable-row invoice-row"
-              (click)="open(row.purchaseInvoiceId)"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns" class="invoice-row"></tr>
           <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell" [attr.colspan]="columns.length">
               <app-empty-state icon="receipt_long" [filtered]="invoices().length > 0"
@@ -103,7 +112,6 @@ import { invoiceStatusBadge } from './invoice-status';
     .filters { display: flex; gap: 12px; flex-wrap: wrap; }
     .filter-field { flex: 1; min-width: 240px; }
     .status-field { width: 220px; }
-    .clickable-row { cursor: pointer; }
     .file-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; color: var(--ui-text-muted); }
   `],
 })
@@ -114,15 +122,18 @@ export class PurchaseInvoiceListComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private confirmService = inject(ConfirmService);
 
   readonly statuses = PURCHASE_INVOICE_STATUSES;
-  readonly columns = ['invoiceDate', 'supplier', 'invoiceNumber', 'totalAmount', 'status'];
+  readonly columns = ['invoiceDate', 'supplier', 'invoiceNumber', 'totalAmount', 'status', 'actions'];
 
   loading = signal(true);
   invoices = signal<PurchaseInvoiceListItem[]>([]);
   status = signal<PurchaseInvoiceStatus | null>(null);
   search = signal('');
   canCreate = computed(() => !!this.auth.currentUser() && this.auth.hasAuthority('PURCHASE_INVOICE_CREATE'));
+  canView = computed(() => !!this.auth.currentUser() && this.auth.hasAuthority('PURCHASE_INVOICE_READ'));
+  private canUpdate = computed(() => !!this.auth.currentUser() && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE'));
 
   visible = computed(() => {
     const q = this.search().trim().toLowerCase();
@@ -142,6 +153,30 @@ export class PurchaseInvoiceListComponent implements OnInit {
 
   open(id: string) {
     this.router.navigate(['/purchase-invoices', id]);
+  }
+
+  /** Bewerken en verwijderen kan tot de factuur is goedgekeurd (zelfde regel als in de factuur zelf). */
+  canChange(invoice: PurchaseInvoiceListItem): boolean {
+    return invoice.status !== 'approved' && this.canUpdate();
+  }
+
+  /** Inzien: de factuur alleen-lezen (geen knoppen die iets wijzigen). */
+  view(invoice: PurchaseInvoiceListItem) {
+    this.router.navigate(['/purchase-invoices', invoice.purchaseInvoiceId], { queryParams: { readonly: 'true' } });
+  }
+
+  async remove(invoice: PurchaseInvoiceListItem) {
+    const ok = await this.confirmService.confirmDelete(
+      this.translate.instant('invoices.deleteConfirm', { number: invoice.invoiceNumber }));
+    if (!ok) return;
+    this.service.delete(invoice.purchaseInvoiceId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.invoices.update((list) => list.filter((i) => i.purchaseInvoiceId !== invoice.purchaseInvoiceId));
+        this.snackBar.open(this.translate.instant('common.deleted'), this.translate.instant('common.close'), { duration: 3000 });
+      },
+      error: (err) => this.snackBar.open(err?.error?.message ?? this.translate.instant(deleteErrorKey(err)),
+        this.translate.instant('common.close'), { duration: 6000 }),
+    });
   }
 
   badge(status: PurchaseInvoiceStatus): string {

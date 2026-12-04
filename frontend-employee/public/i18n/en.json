@@ -1400,6 +1400,7 @@
     "approved": "Payment run approved",
     "download": "Download bank file",
     "cancel": "Cancel run",
+    "cancelRun": "Cancel payment run",
     "cancelConfirm": "Cancel this payment run? The instalments become available for a next run.",
     "cancelled": "Payment run cancelled",
     "allPaid": "All paid",

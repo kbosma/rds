@@ -10,8 +10,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { RowActionsComponent } from '../../shared/components/row-actions.component';
 import { AccountingExport, AccountingExportPreview } from '../../shared/models';
 import { BookkeepingService } from './bookkeeping.service';
 
@@ -24,7 +26,7 @@ import { BookkeepingService } from './bookkeeping.service';
   standalone: true,
   imports: [
     DatePipe, ReactiveFormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe,
+    MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, MatTooltipModule, TranslatePipe, RowActionsComponent,
   ],
   template: `
     <div class="page-header">
@@ -109,13 +111,15 @@ import { BookkeepingService } from './bookkeeping.service';
             <th mat-header-cell *matHeaderCellDef>{{ 'exports.by' | translate }}</th>
             <td mat-cell *matCellDef="let e">{{ e.createdByName ?? '—' }}</td>
           </ng-container>
-          <ng-container matColumnDef="download">
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let e" class="cell-num">
-              <button mat-icon-button class="download-btn" (click)="download(e)" [disabled]="busy()"
-                      [attr.aria-label]="'exports.download' | translate">
-                <mat-icon>download</mat-icon>
-              </button>
+          <ng-container matColumnDef="actions" stickyEnd>
+            <th mat-header-cell *matHeaderCellDef class="actions-header">{{ 'common.actions' | translate }}</th>
+            <td mat-cell *matCellDef="let e" class="actions-cell">
+              <app-row-actions>
+                <button type="button" mat-icon-button class="download-btn act-info" (click)="download(e)" [disabled]="busy()"
+                        [matTooltip]="'exports.download' | translate" [attr.aria-label]="'exports.download' | translate">
+                  <mat-icon>download</mat-icon>
+                </button>
+              </app-row-actions>
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
@@ -143,7 +147,7 @@ export class AccountingExportComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
 
-  readonly columns = ['createdAt', 'period', 'items', 'corrections', 'by', 'download'];
+  readonly columns = ['createdAt', 'period', 'items', 'corrections', 'by', 'actions'];
   form = this.fb.nonNullable.group({ from: ['', Validators.required], until: ['', Validators.required] });
   exports = signal<AccountingExport[]>([]);
   preview = signal<AccountingExportPreview | null>(null);

@@ -566,21 +566,23 @@ export class PurchaseInvoiceEditorComponent implements OnInit, OnDestroy {
   fileName = computed(() => this.pendingFile()?.name ?? this.invoice()?.fileName ?? null);
   badge = computed(() => (this.invoice() ? invoiceStatusBadge(this.invoice()!.status) : ''));
 
+  /** Inzien vanuit de lijst (`?readonly=true`): geen enkele knop die iets wijzigt. */
+  readOnly = signal(this.route.snapshot.queryParamMap.get('readonly') === 'true');
   /** Nieuw met CREATE; bestaand met UPDATE, en niet meer na goedkeuren. */
   editable = computed(() => {
     const inv = this.invoice();
     if (!inv) return this.auth.hasAuthority('PURCHASE_INVOICE_CREATE');
-    return inv.status !== 'approved' && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE');
+    return !this.readOnly() && inv.status !== 'approved' && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE');
   });
   private formDirty = signal(false);
   dirty = computed(() => this.formDirty() || this.linesDirty() || !!this.pendingFile());
-  canSubmit = computed(() => !!this.invoice()?.canSubmit && !this.dirty() && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE'));
-  canApprove = computed(() => this.invoice()?.status === 'ready' && !this.dirty() && this.auth.hasAuthority('PURCHASE_INVOICE_APPROVE'));
+  canSubmit = computed(() => !this.readOnly() && !!this.invoice()?.canSubmit && !this.dirty() && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE'));
+  canApprove = computed(() => !this.readOnly() && this.invoice()?.status === 'ready' && !this.dirty() && this.auth.hasAuthority('PURCHASE_INVOICE_APPROVE'));
   canReject = computed(() => {
     const s = this.invoice()?.status;
-    return (s === 'ready' || s === 'received') && !this.rejecting() && this.auth.hasAuthority('PURCHASE_INVOICE_APPROVE');
+    return !this.readOnly() && (s === 'ready' || s === 'received') && !this.rejecting() && this.auth.hasAuthority('PURCHASE_INVOICE_APPROVE');
   });
-  canDelete = computed(() => !!this.invoice() && this.invoice()!.status !== 'approved' && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE'));
+  canDelete = computed(() => !this.readOnly() && !!this.invoice() && this.invoice()!.status !== 'approved' && this.auth.hasAuthority('PURCHASE_INVOICE_UPDATE'));
 
   bookingOptions = computed(() => {
     const q = this.bookingSearch().trim().toLowerCase();

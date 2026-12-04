@@ -1400,6 +1400,7 @@
     "approved": "Betaalrun goedgekeurd",
     "download": "Betaalbestand downloaden",
     "cancel": "Annuleren",
+    "cancelRun": "Betaalrun annuleren",
     "cancelConfirm": "Deze betaalrun annuleren? De termijnen komen weer vrij voor een volgende run.",
     "cancelled": "Betaalrun geannuleerd",
     "allPaid": "Alles betaald",
