@@ -37,7 +37,10 @@ public class SupplierServiceImpl implements SupplierService {
 
     @Override
     public SupplierDto create(SupplierDto dto) {
-        Supplier entity = new Supplier(null, requireKey(dto.getKey()), dto.getName(), blankToNull(dto.getTelephone()));
+        String key = requireKey(dto.getKey());
+        String telephone = blankToNull(dto.getTelephone());
+        Supplier entity = new Supplier(null, key, dto.getName(), telephone)
+                .withDetails(key, dto.getName(), telephone, dto.isNonEuro());
         Supplier saved = supplierRepository.save(entity);
         return supplierMapper.toDto(saved);
     }
@@ -48,8 +51,8 @@ public class SupplierServiceImpl implements SupplierService {
                 .orElseThrow(() -> new RuntimeException("Supplier not found with id: " + id));
         verifyOrganization(existing.getTenantOrganization());
         String key = existing.isListed() ? requireKey(dto.getKey()) : blankToNull(dto.getKey());
-        Supplier entity = new Supplier(id, key, dto.getName(), blankToNull(dto.getTelephone()), existing.isListed());
-        Supplier saved = supplierRepository.save(entity);
+        Supplier saved = supplierRepository.save(existing.withDetails(key, dto.getName(),
+                blankToNull(dto.getTelephone()), dto.isNonEuro()));
         return supplierMapper.toDto(saved);
     }
 

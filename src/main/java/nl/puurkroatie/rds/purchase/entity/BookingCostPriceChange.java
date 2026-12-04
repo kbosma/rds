@@ -43,6 +43,11 @@ public class BookingCostPriceChange {
     @Column(name = "reason", nullable = false)
     private PriceChangeReason reason;
 
+    /** Bij reden INVOICE: de factuur waarop de prijs is aangepast. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "purchase_invoice_id")
+    private PurchaseInvoice purchaseInvoice;
+
     @Column(name = "automatic", nullable = false)
     private boolean automatic;
 
@@ -71,6 +76,15 @@ public class BookingCostPriceChange {
         this.newPrice = newPrice;
         this.reason = reason;
         this.automatic = automatic;
+    }
+
+    /** Een prijswijziging op een factuur (reden INVOICE); {@code automatic} = binnen de tolerantie, door RDS zelf. */
+    public static BookingCostPriceChange onInvoice(BookingCost bookingCost, BigDecimal oldPrice, BigDecimal newPrice,
+                                                   PurchaseInvoice invoice, boolean automatic) {
+        BookingCostPriceChange change = new BookingCostPriceChange(bookingCost, oldPrice, newPrice,
+                PriceChangeReason.INVOICE, automatic);
+        change.purchaseInvoice = invoice;
+        return change;
     }
 
     @PrePersist
@@ -104,6 +118,10 @@ public class BookingCostPriceChange {
 
     public PriceChangeReason getReason() {
         return reason;
+    }
+
+    public PurchaseInvoice getPurchaseInvoice() {
+        return purchaseInvoice;
     }
 
     public boolean isAutomatic() {

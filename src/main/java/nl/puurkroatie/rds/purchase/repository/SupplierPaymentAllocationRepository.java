@@ -22,4 +22,14 @@ public interface SupplierPaymentAllocationRepository extends JpaRepository<Suppl
 
     @Query("SELECT COUNT(a) > 0 FROM SupplierPaymentAllocation a WHERE a.installment.bookingCost.bookingCostId = :bookingCostId")
     boolean existsForBookingCost(UUID bookingCostId);
+
+    /** Allocaties van deze termijnen, met hun betaling (om te zien wat betaald of al klaargezet is). */
+    @Query("SELECT a FROM SupplierPaymentAllocation a JOIN FETCH a.supplierPayment "
+            + "WHERE a.installment.bookingCostInstallmentId IN :installmentIds")
+    List<SupplierPaymentAllocation> findByInstallmentIds(Collection<UUID> installmentIds);
+
+    /** Allocaties van de overboekingen in een betaalrun, met termijn, inkooppost en boeking. */
+    @Query("SELECT a FROM SupplierPaymentAllocation a JOIN FETCH a.supplierPayment p JOIN FETCH a.installment i "
+            + "JOIN FETCH i.bookingCost c LEFT JOIN FETCH c.booking WHERE p.paymentBatch.paymentBatchId = :batchId")
+    List<SupplierPaymentAllocation> findByBatchId(UUID batchId);
 }

@@ -61,6 +61,10 @@ public class OrganizationSettings {
     @Column(name = "dietary_change_days_before_departure", nullable = false)
     private int dietaryChangeDaysBeforeDeparture;
 
+    /** Betalen via RDS (§13.2 voorstel leveranciersbetalingen): betaalrun en pain.001. Standaard aan. */
+    @Column(name = "pay_via_rds", nullable = false)
+    private boolean payViaRds = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -96,11 +100,21 @@ public class OrganizationSettings {
                 DEFAULT_DIETARY_CHANGE_DAYS_BEFORE_DEPARTURE);
     }
 
+    /** Deze instellingen met de keuze voor betalen via RDS. */
+    public OrganizationSettings withPayViaRds(boolean newPayViaRds) {
+        OrganizationSettings updated = withChoicesOf(this);
+        updated.payViaRds = newPayViaRds;
+        updated.modifiedAt = modifiedAt;
+        updated.modifiedBy = modifiedBy;
+        return updated;
+    }
+
     /** Bijgewerkte instellingen: id en aanmaakgegevens blijven, de keuzes komen uit {@code choices}. */
     public OrganizationSettings withChoicesOf(OrganizationSettings choices) {
         OrganizationSettings updated = new OrganizationSettings(tenantOrganization, choices.quoteDocumentTemplateId,
                 choices.quoteEmailTemplateId, choices.depositPercentage, choices.depositWeeksBeforeDeparture,
                 choices.balanceWeeksBeforeDeparture, choices.paymentEmailTemplateId, choices.dietaryChangeDaysBeforeDeparture);
+        updated.payViaRds = choices.payViaRds;
         updated.organizationSettingsId = organizationSettingsId;
         updated.createdAt = createdAt;
         updated.createdBy = createdBy;
@@ -117,6 +131,10 @@ public class OrganizationSettings {
     protected void onUpdate() {
         this.modifiedAt = LocalDateTime.now();
         this.modifiedBy = TenantContext.getAccountId();
+    }
+
+    public boolean isPayViaRds() {
+        return payViaRds;
     }
 
     public UUID getOrganizationSettingsId() {

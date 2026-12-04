@@ -27,9 +27,11 @@ public class SupplierDto {
     private String telephone;
     /** {@code false} = losse leverancier (§4.4 voorstel leveranciersbetalingen). Alleen-lezen. */
     private boolean listed = true;
+    /** Betaalt niet in euro (§7.6 voorstel leveranciersbetalingen): blijft buiten de betaalrun. */
+    private boolean nonEuro;
 
     @Default
-    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization, String telephone, boolean listed) {
+    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, UUID tenantOrganization, String telephone, boolean listed, boolean nonEuro) {
         this.supplierId = supplierId;
         this.key = key;
         this.name = name;
@@ -40,10 +42,11 @@ public class SupplierDto {
         this.tenantOrganization = tenantOrganization;
         this.telephone = telephone;
         this.listed = listed;
+        this.nonEuro = nonEuro;
     }
 
     @JsonCreator
-    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, String telephone) {
+    public SupplierDto(UUID supplierId, String key, String name, LocalDateTime createdAt, UUID createdBy, LocalDateTime modifiedAt, UUID modifiedBy, String telephone, Boolean nonEuro) {
         this.supplierId = supplierId;
         this.key = key;
         this.name = name;
@@ -52,6 +55,7 @@ public class SupplierDto {
         this.modifiedAt = modifiedAt;
         this.modifiedBy = modifiedBy;
         this.telephone = telephone;
+        this.nonEuro = Boolean.TRUE.equals(nonEuro);
     }
 
     public UUID getSupplierId() {
@@ -88,6 +92,10 @@ public class SupplierDto {
 
     public String getTelephone() {
         return telephone;
+    }
+
+    public boolean isNonEuro() {
+        return nonEuro;
     }
 
     public boolean isListed() {

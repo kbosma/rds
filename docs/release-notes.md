@@ -4,6 +4,24 @@ Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrol
 rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als *Nieuw* tot een manager op *Gezien* klikt.
 Zie [voorstel-eigen-rollen.md](voorstel-eigen-rollen.md), §7.2.
 
+## 04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)
+
+| Recht | Betekenis | MANAGER | EMPLOYEE |
+|---|---|:--:|:--:|
+| `PURCHASE_INVOICE_READ` | Menu *Inkoopfacturen*: facturen van leveranciers bekijken. Vereist `PURCHASE_READ`. | ✓ automatisch | ✓ automatisch |
+| `PURCHASE_INVOICE_CREATE` | Een inkoopfactuur invoeren door open inkoopposten aan te vinken. Vereist `PURCHASE_INVOICE_READ`. | ✓ automatisch | ✓ automatisch |
+| `PURCHASE_INVOICE_UPDATE` | Een factuur wijzigen, de pdf toevoegen, klaar voor goedkeuring zetten of verwijderen. Vereist `PURCHASE_INVOICE_READ`. | ✓ automatisch | ✓ automatisch |
+| `PURCHASE_INVOICE_APPROVE` | Een factuur goedkeuren (geeft de termijnen vrij) of afkeuren. Vereist `PURCHASE_INVOICE_READ`. | ✓ automatisch | – |
+| `SUPPLIER_PAYMENT_READ` | Menu *Betaalruns*: betaalruns bekijken. Vereist `PURCHASE_READ`. | ✓ automatisch | ✓ automatisch |
+| `SUPPLIER_PAYMENT_CREATE` | Een betaalrun maken, aanpassen, annuleren, het betaalbestand downloaden en overboekingen op betaald of mislukt zetten. Vereist `SUPPLIER_PAYMENT_READ`. | ✓ automatisch | – |
+| `SUPPLIER_PAYMENT_APPROVE` | Een betaalrun goedkeuren (vier ogen). Vereist `SUPPLIER_PAYMENT_READ`. | ✓ automatisch | – |
+| `SUPPLIER_BANK_UPDATE` | Het IBAN van een leverancier wijzigen en wijzigingen goedkeuren of afwijzen. Vereist `SUPPLIER_UPDATE`. | ✓ automatisch | – |
+
+**Gevolg voor bestaande rollen.** De bankgegevens van een leverancier zijn met `SUPPLIER_READ` te zien. De
+betaalrekeningen staan bij de organisatie-instellingen (`ORGANIZATION_SETTINGS_READ/UPDATE`). Een eigen rol ziet
+*Inkoopfacturen* of *Betaalruns* pas als een manager het recht aanvinkt. *Betalen via RDS* staat voor elke organisatie
+aan; zet het uit onder *Instellingen → Inkoop en betalen* als de boekhouder zelf betaalt.
+
 ## 03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)
 
 | Recht | Betekenis | MANAGER | EMPLOYEE |

@@ -24,6 +24,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { QuickCreateDialogComponent, QuickCreateResult } from '../../shared/components/quick-create-dialog.component';
 import { Accommodation, AccommodationSupplier, Address, Supplier } from '../../shared/models';
 import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-payment-schedule-card.component';
+import { SupplierBankCardComponent } from './supplier-bank-card.component';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 /**
  * Een leverancier: gegevens (code + naam), adressen en de accommodaties die er aan gekoppeld zijn.
@@ -45,6 +47,8 @@ import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-paym
     MatSnackBarModule,
     TranslatePipe,
     SupplierPaymentScheduleCardComponent,
+    SupplierBankCardComponent,
+    MatCheckboxModule,
   ],
   template: `
     <a routerLink="/suppliers" class="back-link">
@@ -94,6 +98,8 @@ import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-paym
               <mat-label>{{ 'suppliers.telephone' | translate }}</mat-label>
               <input matInput formControlName="telephone" type="tel" autocomplete="tel" />
             </mat-form-field>
+            <mat-checkbox formControlName="nonEuro" class="non-euro">{{ 'suppliers.nonEuro' | translate }}</mat-checkbox>
+            <p class="muted non-euro-hint">{{ 'suppliers.nonEuroHint' | translate }}</p>
             <div class="actions">
               <a mat-button routerLink="/suppliers">{{ (readOnly() ? 'common.close' : 'common.cancel') | translate }}</a>
               @if (!readOnly()) {
@@ -242,6 +248,7 @@ import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-paym
 
         @if (canReadSchedule()) {
           <app-supplier-payment-schedule-card [supplierId]="supplierIdValue()" [readOnly]="readOnly()" />
+          <app-supplier-bank-card [supplierId]="supplierIdValue()" [readOnly]="readOnly()" />
         }
       }
     }
@@ -253,6 +260,7 @@ import { SupplierPaymentScheduleCardComponent } from '../purchases/supplier-paym
     .item-info { display: flex; flex-direction: column; gap: 2px; }
     .unlisted-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .muted { color: var(--ui-text-muted); }
+    .non-euro-hint { font-size: 12px; margin: 0 0 8px; }
   `],
 })
 export class SupplierDetailComponent implements OnInit {
@@ -313,6 +321,7 @@ export class SupplierDetailComponent implements OnInit {
     key: ['', [Validators.required, Validators.maxLength(255)]],
     name: ['', [Validators.required, Validators.maxLength(255)]],
     telephone: ['', Validators.maxLength(50)],
+    nonEuro: [false],
   });
 
   addressForm = this.fb.group({
@@ -350,7 +359,7 @@ export class SupplierDetailComponent implements OnInit {
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ supplier, supAddresses, addresses, accSuppliers, accommodations }) => {
         this.setSupplier(supplier);
-        this.supplierForm.patchValue({ key: supplier.key, name: supplier.name, telephone: supplier.telephone ?? '' });
+        this.supplierForm.patchValue({ key: supplier.key, name: supplier.name, telephone: supplier.telephone ?? '', nonEuro: !!supplier.nonEuro });
         this.setAddresses(supAddresses, addresses);
         this.allAccommodations.set(accommodations);
         this.setLinkedAccommodations(accSuppliers, accommodations);
@@ -369,8 +378,8 @@ export class SupplierDetailComponent implements OnInit {
   onSaveSupplier() {
     if (this.readOnly() || this.supplierForm.invalid || this.saving()) return;
     this.saving.set(true);
-    const { key, name, telephone } = this.supplierForm.getRawValue();
-    const payload: Partial<Supplier> = { key: key?.trim() || null, name: name!, telephone: telephone?.trim() || null };
+    const { key, name, telephone, nonEuro } = this.supplierForm.getRawValue();
+    const payload: Partial<Supplier> = { key: key?.trim() || null, name: name!, telephone: telephone?.trim() || null, nonEuro: !!nonEuro };
 
     if (this.isNew()) {
       this.supplierService.create(payload)

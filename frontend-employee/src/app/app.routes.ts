@@ -117,6 +117,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'purchase-invoices',
+        canActivate: [authorityGuard],
+        data: { access: ACCESS.purchaseInvoices },
+        loadChildren: () =>
+          import('./features/purchase-invoices/purchase-invoice.routes').then(
+            (m) => m.purchaseInvoiceRoutes
+          ),
+      },
+      {
+        path: 'payment-batches',
+        canActivate: [authorityGuard],
+        data: { access: ACCESS.paymentBatches },
+        loadChildren: () =>
+          import('./features/payment-batches/payment-batch.routes').then(
+            (m) => m.paymentBatchRoutes
+          ),
+      },
+      {
         path: 'admin/organizations',
         canActivate: [authorityGuard],
         data: { access: ACCESS.organizations },

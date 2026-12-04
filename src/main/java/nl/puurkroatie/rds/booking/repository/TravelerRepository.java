@@ -24,4 +24,7 @@ public interface TravelerRepository extends JpaRepository<Traveler, UUID> {
               and (select max(l.untilDate) from BookingLine l where l.booking = t.booking) < :endedBefore
             """)
     List<Traveler> findWithDietaryOfTripsEndedBefore(@Param("endedBefore") LocalDate endedBefore);
+
+    @Query("SELECT t FROM Traveler t WHERE t.booking.bookingId IN :bookingIds")
+    List<Traveler> findByBookingIds(@Param("bookingIds") java.util.Collection<UUID> bookingIds);
 }

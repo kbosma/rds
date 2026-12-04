@@ -41,6 +41,27 @@ public class Supplier {
     @Column(name = "listed", nullable = false)
     private boolean listed = true;
 
+    /**
+     * Bankgegevens (§11.3). Alleen te wijzigen via een goedgekeurde IBAN-wijziging, nooit via het gewone
+     * leveranciersformulier en nooit van een factuur. {@code bankEffectiveFrom}: vanaf wanneer het IBAN in een betaalrun
+     * mag (bij één goedkeurder: 24 uur na de goedkeuring).
+     */
+    @Column(name = "iban")
+    private String iban;
+
+    @Column(name = "bic")
+    private String bic;
+
+    @Column(name = "account_holder_name")
+    private String accountHolderName;
+
+    @Column(name = "bank_effective_from")
+    private LocalDateTime bankEffectiveFrom;
+
+    /** Betaalt niet in euro (§7.6): buiten de betaalrun, met het echte eurobedrag op betaald zetten. */
+    @Column(name = "non_euro", nullable = false)
+    private boolean nonEuro;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -82,11 +103,45 @@ public class Supplier {
 
     /** Deze (losse) leverancier, opgenomen in de lijst met de gegeven code; aanmaakgegevens en organisatie blijven. */
     public Supplier listedAs(String newKey) {
-        Supplier listedCopy = new Supplier(supplierId, newKey, name, telephone, true);
-        listedCopy.createdAt = createdAt;
-        listedCopy.createdBy = createdBy;
-        listedCopy.tenantOrganization = tenantOrganization;
+        Supplier listedCopy = copy();
+        listedCopy.key = newKey;
+        listedCopy.listed = true;
         return listedCopy;
+    }
+
+    /** Deze leverancier met gewijzigde gegevens uit het leveranciersformulier; bankgegevens blijven zoals ze zijn. */
+    public Supplier withDetails(String newKey, String newName, String newTelephone, boolean newNonEuro) {
+        Supplier copy = copy();
+        copy.key = newKey;
+        copy.name = newName;
+        copy.telephone = newTelephone;
+        copy.nonEuro = newNonEuro;
+        return copy;
+    }
+
+    /** Deze leverancier met nieuwe (goedgekeurde) bankgegevens, te gebruiken vanaf {@code effectiveFrom}. */
+    public Supplier withBank(String newIban, String newBic, String newAccountHolderName, LocalDateTime effectiveFrom) {
+        Supplier copy = copy();
+        copy.iban = newIban;
+        copy.bic = newBic;
+        copy.accountHolderName = newAccountHolderName;
+        copy.bankEffectiveFrom = effectiveFrom;
+        return copy;
+    }
+
+    private Supplier copy() {
+        Supplier copy = new Supplier(supplierId, key, name, telephone, listed);
+        copy.iban = iban;
+        copy.bic = bic;
+        copy.accountHolderName = accountHolderName;
+        copy.bankEffectiveFrom = bankEffectiveFrom;
+        copy.nonEuro = nonEuro;
+        copy.createdAt = createdAt;
+        copy.createdBy = createdBy;
+        copy.modifiedAt = modifiedAt;
+        copy.modifiedBy = modifiedBy;
+        copy.tenantOrganization = tenantOrganization;
+        return copy;
     }
 
     @Default
@@ -114,6 +169,26 @@ public class Supplier {
 
     public String getKey() {
         return key;
+    }
+
+    public String getIban() {
+        return iban;
+    }
+
+    public String getBic() {
+        return bic;
+    }
+
+    public String getAccountHolderName() {
+        return accountHolderName;
+    }
+
+    public LocalDateTime getBankEffectiveFrom() {
+        return bankEffectiveFrom;
+    }
+
+    public boolean isNonEuro() {
+        return nonEuro;
     }
 
     public String getName() {

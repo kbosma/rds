@@ -46,7 +46,20 @@
 <body>
 <h1>Release notes</h1>
 <p>Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrollen ze automatisch krijgen. Eigen rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als <em>Nieuw</em> tot een manager op <em>Gezien</em> klikt. Zie <a href="voorstel-eigen-rollen.html">voorstel-eigen-rollen.md</a>, §7.2.</p>
-<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</a></li><li><a href="#h-18-11-2026">18-11-2026</a></li><li><a href="#h-17-11-2026">17-11-2026</a></li></ul></nav>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</a></li><li><a href="#h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</a></li><li><a href="#h-18-11-2026">18-11-2026</a></li><li><a href="#h-17-11-2026">17-11-2026</a></li></ul></nav>
+<h2 id="h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>
+<tr><th scope="row"><code>PURCHASE_INVOICE_READ</code></th><td>Menu <em>Inkoopfacturen</em>: facturen van leveranciers bekijken. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_CREATE</code></th><td>Een inkoopfactuur invoeren door open inkoopposten aan te vinken. Vereist <code>PURCHASE_INVOICE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_UPDATE</code></th><td>Een factuur wijzigen, de pdf toevoegen, klaar voor goedkeuring zetten of verwijderen. Vereist <code>PURCHASE_INVOICE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>PURCHASE_INVOICE_APPROVE</code></th><td>Een factuur goedkeuren (geeft de termijnen vrij) of afkeuren. Vereist <code>PURCHASE_INVOICE_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_READ</code></th><td>Menu <em>Betaalruns</em>: betaalruns bekijken. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>✓ automatisch</td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_CREATE</code></th><td>Een betaalrun maken, aanpassen, annuleren, het betaalbestand downloaden en overboekingen op betaald of mislukt zetten. Vereist <code>SUPPLIER_PAYMENT_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+<tr><th scope="row"><code>SUPPLIER_PAYMENT_APPROVE</code></th><td>Een betaalrun goedkeuren (vier ogen). Vereist <code>SUPPLIER_PAYMENT_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+<tr><th scope="row"><code>SUPPLIER_BANK_UPDATE</code></th><td>Het IBAN van een leverancier wijzigen en wijzigingen goedkeuren of afwijzen. Vereist <code>SUPPLIER_UPDATE</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+</tbody></table></div>
+<p><strong>Gevolg voor bestaande rollen.</strong> De bankgegevens van een leverancier zijn met <code>SUPPLIER_READ</code> te zien. De betaalrekeningen staan bij de organisatie-instellingen (<code>ORGANIZATION_SETTINGS_READ/UPDATE</code>). Een eigen rol ziet <em>Inkoopfacturen</em> of <em>Betaalruns</em> pas als een manager het recht aanvinkt. <em>Betalen via RDS</em> staat voor elke organisatie aan; zet het uit onder <em>Instellingen → Inkoop en betalen</em> als de boekhouder zelf betaalt.</p>
 <h2 id="h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>

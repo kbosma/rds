@@ -10,6 +10,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { ACCESS, Access } from '../../core/auth/access';
 import { ThemeService } from '../admin/theme.service';
+import { PayViaRdsService } from '../organization-settings/pay-via-rds.service';
 import { LanguageSwitcherComponent } from '../../shared/components/language-switcher.component';
 
 interface NavItem {
@@ -18,6 +19,8 @@ interface NavItem {
   icon: string;
   access?: Access;
   sectionKey?: string;
+  /** Alleen als de organisatie betaalt via RDS (§13.2). */
+  payViaRds?: boolean;
 }
 
 @Component({
@@ -215,6 +218,7 @@ interface NavItem {
 export class LayoutComponent {
   auth = inject(AuthService);
   private themeService = inject(ThemeService);
+  private payViaRds = inject(PayViaRdsService);
 
   /** Ingeklapte zijbalk (alleen iconen). De keuze wordt per browser onthouden; zonder opslag start hij uitgeklapt. */
   collapsed = signal(LayoutComponent.readCollapsed());
@@ -225,6 +229,7 @@ export class LayoutComponent {
     if (this.auth.hasAuthority('ORGANIZATION_THEME_READ')) {
       this.themeService.loadAndApplyTheme();
     }
+    this.payViaRds.load();
   }
 
   toggleCollapsed() {
@@ -252,6 +257,8 @@ export class LayoutComponent {
     { labelKey: 'nav.bookers', route: '/bookers', icon: 'person', access: ACCESS.bookers },
     { labelKey: 'nav.prospects', route: '/prospects', icon: 'person_add', access: ACCESS.prospects },
     { labelKey: 'nav.payments', route: '/payments', icon: 'payment', access: ACCESS.payments },
+    { labelKey: 'nav.purchaseInvoices', route: '/purchase-invoices', icon: 'receipt_long', access: ACCESS.purchaseInvoices },
+    { labelKey: 'nav.paymentBatches', route: '/payment-batches', icon: 'account_balance', access: ACCESS.paymentBatches, payViaRds: true },
     { labelKey: 'nav.organizations', route: '/admin/organizations', icon: 'corporate_fare', access: ACCESS.organizations, sectionKey: 'nav.admin' },
     { labelKey: 'nav.accommodations', route: '/accommodations', icon: 'hotel', access: ACCESS.accommodations, sectionKey: 'nav.bookingAdmin' },
     { labelKey: 'nav.suppliers', route: '/suppliers', icon: 'business', access: ACCESS.suppliers },
@@ -272,7 +279,8 @@ export class LayoutComponent {
   visibleNavItems = computed(() => {
     const user = this.auth.currentUser();
     if (!user) return [];
-    return this.allNavItems.filter((item) => this.auth.can(item.access));
+    const payViaRds = this.payViaRds.enabled();
+    return this.allNavItems.filter((item) => this.auth.can(item.access) && (!item.payViaRds || payViaRds));
   });
 
   userName = computed(() => {

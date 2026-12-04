@@ -22,6 +22,8 @@ public record OrganizationSettingsDto(
         UUID paymentEmailTemplateId,
         /** Optioneel bij bijwerken: ontbreekt het, dan blijft de huidige waarde staan. */
         @Min(0) @Max(365) Integer dietaryChangeDaysBeforeDeparture,
+        /** Betalen via RDS (betaalrun en pain.001). Optioneel bij bijwerken: ontbreekt het, dan blijft de huidige waarde. */
+        Boolean payViaRds,
         LocalDateTime modifiedAt,
         UUID modifiedBy) {
 }

@@ -149,7 +149,7 @@ Gebruik ALLEEN indien nodig:
 - Ontwerp boekerportaal-dashboard (gebouwd) → docs/voorstel-booker-dashboard.md
 - Ontwerp eigen rollen per organisatie (nog niet gebouwd) → docs/voorstel-eigen-rollen.md
 - Ontwerp diëten en intoleranties per reiziger (gebouwd, fase 1–3) → docs/voorstel-dieten-intoleranties.md
-- Ontwerp inkoop, leveranciersfacturen en betalingen aan leveranciers (fase 1 inkoop vastleggen gebouwd, fase 2–4 nog niet) → docs/voorstel-leveranciersbetalingen.md
+- Ontwerp inkoop, leveranciersfacturen en betalingen aan leveranciers (fase 1 inkoop vastleggen en fase 2 facturen en betaalrun gebouwd, fase 3–4 nog niet) → docs/voorstel-leveranciersbetalingen.md
 - Security details → docs/security.md
 - Domain details → docs/domain.md
 - Mollie payments → docs/mollie.md

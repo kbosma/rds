@@ -22,9 +22,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Eén betaling aan een leverancier: een overboeking of een directe aankoop (§14). In fase 1 alleen handmatig vastgelegd
- * (status PAID), met optioneel een bewijs (bon, orderbevestiging, afschrift). Welk deel bij welk termijn hoort, staat in
- * {@link SupplierPaymentAllocation}.
+ * Eén betaling aan een leverancier: een overboeking of een directe aankoop (§14). Handmatig vastgelegd (status PAID, met
+ * optioneel een bewijs), of klaargezet in een betaalrun (PREPARED → SENT → PAID / FAILED, §7.4). Welk deel bij welk
+ * termijn hoort, staat in {@link SupplierPaymentAllocation}.
  */
 @Entity
 @Table(name = "supplier_payment")
@@ -38,6 +38,11 @@ public class SupplierPayment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "supplier_id")
     private Supplier supplier;
+
+    /** De betaalrun waarin deze overboeking zit; leeg bij een handmatig vastgelegde betaling. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_batch_id")
+    private PaymentBatch paymentBatch;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false)
@@ -55,6 +60,24 @@ public class SupplierPayment {
 
     @Column(name = "note")
     private String note;
+
+    /** Betaalkenmerk (EndToEndId) in het betaalbestand en op het bankafschrift. */
+    @Column(name = "end_to_end_id")
+    private String endToEndId;
+
+    /** IBAN, BIC en tenaamstelling zoals ze waren toen de overboeking werd klaargezet (§11.3). */
+    @Column(name = "iban_snapshot")
+    private String ibanSnapshot;
+
+    @Column(name = "bic_snapshot")
+    private String bicSnapshot;
+
+    @Column(name = "account_holder_snapshot")
+    private String accountHolderSnapshot;
+
+    /** Omschrijving van de overboeking, hooguit 140 tekens. */
+    @Column(name = "remittance_info")
+    private String remittanceInfo;
 
     @Column(name = "receipt_file", columnDefinition = "bytea")
     private byte[] receiptFile;
@@ -96,14 +119,80 @@ public class SupplierPayment {
         return payment;
     }
 
+    /**
+     * Een overboeking in een betaalrun (status PREPARED), met een snapshot van de bankgegevens van de leverancier.
+     * De uitvoeringsdatum van de run is de verwachte betaaldatum.
+     */
+    public static SupplierPayment prepared(PaymentBatch batch, Supplier supplier, BigDecimal amount, String endToEndId,
+                                           String remittanceInfo) {
+        SupplierPayment payment = new SupplierPayment();
+        payment.paymentBatch = batch;
+        payment.supplier = supplier;
+        payment.paymentMethod = SupplierPaymentMethod.TRANSFER;
+        payment.amount = amount;
+        payment.paymentDate = batch.getExecutionDate();
+        payment.status = SupplierPaymentStatus.PREPARED;
+        payment.endToEndId = endToEndId;
+        payment.ibanSnapshot = supplier.getIban();
+        payment.bicSnapshot = supplier.getBic();
+        payment.accountHolderSnapshot = supplier.getAccountHolderName();
+        payment.remittanceInfo = remittanceInfo;
+        return payment;
+    }
+
     /** Deze betaling met een (nieuw) bewijs. */
     public SupplierPayment withReceipt(byte[] file, String fileName, String contentType) {
-        SupplierPayment copy = paid(supplier, paymentMethod, amount, paymentDate, note);
-        copy.status = status;
-        copy.supplierPaymentId = supplierPaymentId;
+        SupplierPayment copy = copy();
         copy.receiptFile = file;
         copy.receiptFileName = fileName;
         copy.receiptContentType = contentType;
+        return copy;
+    }
+
+    /** Deze overboeking met een ander bedrag en omschrijving (na het weghalen van een post uit de betaalrun). */
+    public SupplierPayment withAmount(BigDecimal newAmount, String newRemittanceInfo) {
+        SupplierPayment copy = copy();
+        copy.amount = newAmount;
+        copy.remittanceInfo = newRemittanceInfo;
+        return copy;
+    }
+
+    /** Deze overboeking met een nieuwe status; bij PAID met de betaaldatum. */
+    public SupplierPayment withStatus(SupplierPaymentStatus newStatus, LocalDate newPaymentDate, String newNote) {
+        SupplierPayment copy = copy();
+        copy.status = newStatus;
+        if (newPaymentDate != null) {
+            copy.paymentDate = newPaymentDate;
+        }
+        if (newNote != null) {
+            copy.note = newNote;
+        }
+        return copy;
+    }
+
+    /** Klaargezet of verstuurd: het geld is (nog) niet weg, maar het termijn mag niet nog eens worden betaald. */
+    public boolean isPending() {
+        return status == SupplierPaymentStatus.PREPARED || status == SupplierPaymentStatus.SENT;
+    }
+
+    private SupplierPayment copy() {
+        SupplierPayment copy = new SupplierPayment();
+        copy.supplierPaymentId = supplierPaymentId;
+        copy.supplier = supplier;
+        copy.paymentBatch = paymentBatch;
+        copy.paymentMethod = paymentMethod;
+        copy.amount = amount;
+        copy.paymentDate = paymentDate;
+        copy.status = status;
+        copy.note = note;
+        copy.endToEndId = endToEndId;
+        copy.ibanSnapshot = ibanSnapshot;
+        copy.bicSnapshot = bicSnapshot;
+        copy.accountHolderSnapshot = accountHolderSnapshot;
+        copy.remittanceInfo = remittanceInfo;
+        copy.receiptFile = receiptFile;
+        copy.receiptFileName = receiptFileName;
+        copy.receiptContentType = receiptContentType;
         copy.createdAt = createdAt;
         copy.createdBy = createdBy;
         copy.modifiedAt = modifiedAt;
@@ -135,6 +224,30 @@ public class SupplierPayment {
 
     public Supplier getSupplier() {
         return supplier;
+    }
+
+    public PaymentBatch getPaymentBatch() {
+        return paymentBatch;
+    }
+
+    public String getEndToEndId() {
+        return endToEndId;
+    }
+
+    public String getIbanSnapshot() {
+        return ibanSnapshot;
+    }
+
+    public String getBicSnapshot() {
+        return bicSnapshot;
+    }
+
+    public String getAccountHolderSnapshot() {
+        return accountHolderSnapshot;
+    }
+
+    public String getRemittanceInfo() {
+        return remittanceInfo;
     }
 
     public SupplierPaymentMethod getPaymentMethod() {

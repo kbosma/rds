@@ -95,6 +95,7 @@ Instellingen per organisatie (één rij per organisatie), nodig om het systeem z
 | balance_weeks_before_departure | INTEGER | NOT NULL, default 6, CHECK ≥ 0 en < deposit_weeks (V19) | restant vervalt zoveel weken voor vertrek |
 | payment_email_template_id | UUID | FK → email_template ON DELETE SET NULL (V19) | betaalmail aan de hoofdboeker; leeg = geen mail |
 | dietary_change_days_before_departure | INTEGER | NOT NULL, default 14, CHECK 0–365 (V29) | de boeker kan dieetwensen wijzigen t/m vertrek − (dit + 1) dagen |
+| pay_via_rds | BOOLEAN | NOT NULL, default TRUE (V4 inkoop) | **betalen via RDS**: RDS maakt de betaalrun en het betaalbestand; uit = de boekhouder betaalt zelf |
 | created_at / created_by / modified_at / modified_by | | | audit |
 
 **Bestanden:** `settings/entity/OrganizationSettings.java`, `OrganizationSettingsService(+Impl)`, `OrganizationSettingsController` (`GET`/`PUT /api/organization-settings/mine`); frontend `features/organization-settings/*`. Gebruikt door `quote/service/QuoteService` (offerte versturen).
@@ -496,6 +497,9 @@ Leverancier. Multi-tenant.
 | key | VARCHAR | (V3: nullable) | Code; verplicht zodra `listed` (CHECK `supplier_listed_key_check`) |
 | name | VARCHAR | NOT NULL | Naam |
 | telephone | VARCHAR(50) | (V30) | Telefoonnummer |
+| iban, bic, account_holder_name | VARCHAR(34), VARCHAR(11), VARCHAR(140) | (V4) | Bankgegevens; alleen te wijzigen via een goedgekeurde `supplier_bank_change` |
+| bank_effective_from | TIMESTAMP | (V4) | vanaf wanneer het IBAN in een betaalrun mag (bij één goedkeurder: goedkeuring + 24 uur) |
+| non_euro | BOOLEAN | NOT NULL, default FALSE (V4) | betaalt niet in euro's: buiten de betaalrun |
 | listed | BOOLEAN | NOT NULL, default TRUE (V3) | In de leverancierslijst. FALSE = **losse leverancier**, aangemaakt vanuit een inkooppost; staat niet in `GET /api/suppliers`. Opnemen in de lijst: `PUT /api/suppliers/{id}/listed` met een code (`SUPPLIER_CREATE`) |
 | tenant_organization | UUID | NOT NULL, immutable | Tenant |
 | created_at | TIMESTAMP | NOT NULL, immutable | |
@@ -958,7 +962,7 @@ Triggers: `forbid_relink_change` (UPDATE/DELETE/TRUNCATE), `forbid_payment_link_
 
 ---
 
-## Inkoop Module *(V3, fase 1 van [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md))*
+## Inkoop Module *(V3 fase 1 en V4 fase 2 van [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md))*
 
 Wat de organisatie inkoopt voor een boeking, wanneer dat betaald moet worden en wat er al betaald is. Alle bedragen in euro's **inclusief btw**; RDS rekent geen btw uit. Pakket `nl.puurkroatie.rds.purchase` (entity, dto, mapper, repository, service, controller). Rechten: `PURCHASE_READ/CREATE/UPDATE/DELETE` (zie [security.md](security.md)); het betaalschema valt onder `SUPPLIER_READ/UPDATE`.
 
@@ -996,7 +1000,7 @@ Een inkooppost: wat er voor (een onderdeel van) een boeking is ingekocht. Multi-
 | confirmed_at, confirmed_by | TIMESTAMP, UUID | | bevestigd: toen zijn de termijnen gemaakt |
 | default_schedule_used | BOOLEAN | NOT NULL | de leverancier had geen eigen schema |
 | coverage_acknowledged_at, _by | TIMESTAMP, UUID | | toch bevestigd ondanks de dekkingswaarschuwing |
-| created_from_invoice | BOOLEAN | NOT NULL | voor fase 2 (factuurregel) |
+| created_from_invoice | BOOLEAN | NOT NULL | ontstaan uit een losse factuurregel (V4: fase 2) |
 | tenant_organization + audit | | | |
 
 ### booking_cost_installment
@@ -1026,13 +1030,14 @@ Logboek van prijswijzigingen van een inkooppost (alleen toevoegen). Multi-tenant
 | booking_cost_price_change_id | UUID | PK | |
 | booking_cost_id | UUID | FK → booking_cost, ON DELETE CASCADE | |
 | old_price, new_price | NUMERIC(12,2) | NOT NULL | |
-| reason | VARCHAR(20) | NOT NULL, CHECK | `INVOICE`, `PAID_AMOUNT`, `MANUAL` (fase 1: alleen `MANUAL`) |
-| automatic | BOOLEAN | NOT NULL | |
+| reason | VARCHAR(20) | NOT NULL, CHECK | `INVOICE` (bij goedkeuren van een factuur), `PAID_AMOUNT`, `MANUAL` |
+| automatic | BOOLEAN | NOT NULL | binnen de tolerantie, zonder menselijke beslissing |
+| purchase_invoice_id | UUID | FK → purchase_invoice, ON DELETE SET NULL (V4) | de factuur waarop de prijs is aangepast |
 | tenant_organization + audit | | | |
 
 ### supplier_payment
 
-Een betaling aan een leverancier. Fase 1: handmatig vastgelegd met status `PAID`, eventueel met een bewijs (pdf, jpeg, png of webp). Multi-tenant.
+Een betaling aan een leverancier: handmatig vastgelegd (status `PAID`, eventueel met een bewijs: pdf, jpeg, png of webp), of een overboeking in een betaalrun (V4: `PREPARED` → `SENT` → `PAID`/`FAILED`). Multi-tenant.
 
 | Kolom | Type | Constraints | Omschrijving |
 |-------|------|-------------|--------------|
@@ -1044,16 +1049,104 @@ Een betaling aan een leverancier. Fase 1: handmatig vastgelegd met status `PAID`
 | status | VARCHAR(20) | NOT NULL, CHECK | `PREPARED`, `SENT`, `PAID`, `FAILED` (fase 1: `PAID`) |
 | note | VARCHAR(255) | | |
 | receipt_file, receipt_file_name, receipt_content_type | BYTEA, VARCHAR | | het bewijs (bon, orderbevestiging) |
+| payment_batch_id | UUID | FK → payment_batch, ON DELETE RESTRICT (V4) | de betaalrun; zo'n betaling is niet los te verwijderen (`409`) |
+| end_to_end_id | VARCHAR(35) | UNIQUE (V4) | betaalkenmerk in het betaalbestand: `RDS` + 32 hex-tekens (voor het afletteren in fase 3) |
+| iban_snapshot, bic_snapshot, account_holder_snapshot | VARCHAR | (V4) | de bankgegevens zoals ze in het bestand gingen |
+| remittance_info | VARCHAR(140) | (V4) | omschrijving van de overboeking: referenties van de leverancier of onze boekingsnummers |
 | tenant_organization + audit | | | |
 
 ### supplier_payment_allocation *(koppeltabel)*
 
 Welk deel van een betaling bij welk termijn hoort. PK (`supplier_payment_id`, `booking_cost_installment_id`). Betaling verwijderen neemt de toewijzingen mee (CASCADE); een termijn met een toewijzing is niet weg te halen (RESTRICT), en een inkooppost met betalingen ook niet (`409`).
 
+### supplier_bank_change *(V4)*
+
+Een IBAN-wijziging van een leverancier (§11.3 van het voorstel): wie het telefonisch controleerde, wie goedkeurde en vanaf wanneer het geldt. Hooguit één `PENDING` per leverancier (unieke partiële index). Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| supplier_bank_change_id | UUID | PK | |
+| supplier_id | UUID | FK → supplier, ON DELETE CASCADE | |
+| old_iban, new_iban | VARCHAR(34) | new NOT NULL | |
+| old_bic, new_bic | VARCHAR(11) | | |
+| old_account_holder, new_account_holder | VARCHAR(140) | new NOT NULL | |
+| phone_verified_by, phone_verified_at | UUID, TIMESTAMP | NOT NULL | het vinkje *telefonisch gecontroleerd* |
+| status | VARCHAR(20) | NOT NULL, CHECK | `PENDING`, `APPROVED`, `REJECTED` |
+| approved_by, approved_at | UUID, TIMESTAMP | | een ander, of dezelfde als er maar één goedkeurder is |
+| effective_from | TIMESTAMP | | bij één goedkeurder: goedkeuring + 24 uur |
+| tenant_organization + audit | | | |
+
+### purchase_invoice *(V4)*
+
+Een inkoopfactuur of verzamelfactuur van een leverancier. Het bestand staat in de eigen kolom (een verzamelfactuur hoort bij veel boekingen). Een creditnota heeft een negatief totaal. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| purchase_invoice_id | UUID | PK | |
+| supplier_id | UUID | FK → supplier, ON DELETE RESTRICT | |
+| invoice_number | VARCHAR(50) | NOT NULL, UNIQUE (tenant_organization, supplier_id, invoice_number) | |
+| invoice_date, due_date | DATE | invoice_date NOT NULL | |
+| total_amount | NUMERIC(12,2) | NOT NULL | inclusief btw |
+| status | VARCHAR(20) | NOT NULL, CHECK | `RECEIVED` (in invoer), `READY` (klaar voor goedkeuring), `APPROVED`, `REJECTED` |
+| file, file_name, file_content_type | BYTEA, VARCHAR | | de pdf of foto |
+| submitted_at, submitted_by | TIMESTAMP, UUID | | klaar voor goedkeuring gezet |
+| approved_at, approved_by | TIMESTAMP, UUID | | goedgekeurd of afgekeurd |
+| rejection_reason | VARCHAR(255) | | |
+| tenant_organization + audit | | | |
+
+### purchase_invoice_line *(V4)*
+
+Een regel van een inkoopfactuur: een aangevinkte inkooppost of een losse regel waaruit een post ontstond. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| purchase_invoice_line_id | UUID | PK | |
+| purchase_invoice_id | UUID | FK → purchase_invoice, ON DELETE CASCADE | |
+| sequence | INT | NOT NULL, UNIQUE (purchase_invoice_id, sequence) | |
+| booking_cost_id | UUID | FK → booking_cost, ON DELETE RESTRICT | een inkooppost op een factuur is niet te verwijderen |
+| matched_by | VARCHAR(20) | CHECK; NULL ⇔ geen inkooppost | `SELECTED` (aangevinkt), `AUTOMATIC` (later: e-factuur), `NEW_COST` (losse regel) |
+| description | VARCHAR(255) | NOT NULL | |
+| amount | NUMERIC(12,2) | NOT NULL | |
+| partial | BOOLEAN | NOT NULL, default FALSE | **deelfactuur**: niet tegen de afspraak gecontroleerd; de laatste factuur van een post wel |
+| tenant_organization + audit | | | |
+
+### organization_bank_account *(V4)*
+
+De eigen betaalrekening(en) waarvan de betaalrun betaalt; altijd precies één `is_default`. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| organization_bank_account_id | UUID | PK | |
+| iban | VARCHAR(34) | NOT NULL, UNIQUE (tenant_organization, iban) | |
+| bic | VARCHAR(11) | | |
+| account_holder | VARCHAR(140) | NOT NULL | |
+| is_default | BOOLEAN | NOT NULL, default FALSE | |
+| tenant_organization + audit | | | |
+
+### payment_batch *(V4)*
+
+Een betaalrun. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| payment_batch_id | UUID | PK | |
+| pay_until_date | DATE | NOT NULL | alle vrijgegeven termijnen die uiterlijk dan vervallen |
+| execution_date | DATE | NOT NULL | gewenste uitvoerdatum (standaard de eerstvolgende werkdag) |
+| organization_bank_account_id | UUID | FK → organization_bank_account, ON DELETE RESTRICT | |
+| status | VARCHAR(20) | NOT NULL, CHECK | `DRAFT`, `APPROVED`, `FILE_CREATED`, `COMPLETED`, `CANCELLED` |
+| approved_at, approved_by | TIMESTAMP, UUID | | vier ogen: een ander dan de maker, als die er is |
+| pain001_file | BYTEA | | het betaalbestand (pain.001.001.09), gemaakt bij de eerste download |
+| file_created_at, file_created_by | TIMESTAMP, UUID | | |
+| tenant_organization + audit | | | |
+
+Een termijn heeft (berekend, niet opgeslagen) de status `IN_PAYMENT_RUN` zolang hij in een niet-afgeronde run zit.
+
 **Frontend bestanden:**
-- Model: `frontend-employee/src/app/shared/models/purchase.model.ts`
+- Model: `frontend-employee/src/app/shared/models/purchase.model.ts`, `purchase-invoice.model.ts` (facturen, betaalruns, bankgegevens)
 - Service: `frontend-employee/src/app/features/purchases/purchase.service.ts`
 - Components (`features/purchases/`): `booking-purchase-card` (kaart *Inkoop* op de boeking), `booking-cost-dialog`, `installment-payment-dialog`, `installment-edit-dialog`, `supplier-payment-schedule-card` (kaart *Betaalschema* op de leverancier)
+- Fase 2: `features/purchase-invoices/` (lijst en editor, `PurchaseInvoiceService`, `BankService`), `features/payment-batches/` (lijst en detail, `PaymentBatchService`), `features/suppliers/supplier-bank-card`, `features/organization-settings/organization-bank-accounts-card` en `pay-via-rds.service`
+- Backend fase 2: `purchase/sepa/` (IBAN-controle, tekens voor SEPA, werkdagen, landcodes, `Pain001Writer`), `OpenCostMatcher` (zoeken), `InvoiceTolerance` (de kleinste van € 5 en 2%), `FourEyes`, `CostPlanner`
 
 ---
 
@@ -1226,6 +1319,10 @@ Afbeelding voor templates (e-mail **en** Word-templates; de naam is historisch).
 | PriceChangeReason | INVOICE, PAID_AMOUNT, MANUAL | booking_cost_price_change.reason |
 | SupplierPaymentMethod | TRANSFER, CREDIT_CARD, IDEAL, PIN, CASH, ADVANCED | supplier_payment.payment_method |
 | SupplierPaymentStatus | PREPARED, SENT, PAID, FAILED | supplier_payment.status |
+| PurchaseInvoiceStatus | RECEIVED, READY, APPROVED, REJECTED | purchase_invoice.status |
+| InvoiceLineMatch | SELECTED, AUTOMATIC, NEW_COST | purchase_invoice_line.matched_by |
+| PaymentBatchStatus | DRAFT, APPROVED, FILE_CREATED, COMPLETED, CANCELLED | payment_batch.status |
+| BankChangeStatus | PENDING, APPROVED, REJECTED | supplier_bank_change.status |
 | MolliePaymentMethod | IDEAL, CREDITCARD, BANCONTACT, SOFORT, BANKTRANSFER, PAYPAL, BELFIUS, KBC, EPS, GIROPAY, PRZELEWY24, APPLEPAY, GOOGLEPAY, IN3, KLARNA, RIVERTY | mollie_payment.method |
 
 Alle enums worden als `STRING` (naam in hoofdletters) opgeslagen en serialiseren naar lowercase in JSON (`@JsonValue toValue()`); invoer wordt hoofdletterongevoelig geparsed (`EnumValues.parse`). In het template-model voor documenten en e-mail is een enum de hoofdletter-naam.

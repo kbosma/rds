@@ -49,12 +49,15 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
                     "Het voorschot moet eerder vervallen dan het restant: kies meer weken voor vertrek bij het voorschot");
         }
 
+        OrganizationSettings current = forOrganization(organizationId);
         int dietaryChangeDays = dto.dietaryChangeDaysBeforeDeparture() != null
                 ? dto.dietaryChangeDaysBeforeDeparture()
-                : forOrganization(organizationId).getDietaryChangeDaysBeforeDeparture();
+                : current.getDietaryChangeDaysBeforeDeparture();
+        boolean payViaRds = dto.payViaRds() != null ? dto.payViaRds() : current.isPayViaRds();
         OrganizationSettings choices = new OrganizationSettings(organizationId, dto.quoteDocumentTemplateId(),
                 dto.quoteEmailTemplateId(), dto.depositPercentage(), dto.depositWeeksBeforeDeparture(),
-                dto.balanceWeeksBeforeDeparture(), dto.paymentEmailTemplateId(), dietaryChangeDays);
+                dto.balanceWeeksBeforeDeparture(), dto.paymentEmailTemplateId(), dietaryChangeDays)
+                .withPayViaRds(payViaRds);
         OrganizationSettings settings = settingsRepository.findByTenantOrganization(organizationId)
                 .map(existing -> existing.withChoicesOf(choices))
                 .orElse(choices);

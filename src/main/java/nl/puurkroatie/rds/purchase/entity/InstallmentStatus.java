@@ -7,7 +7,7 @@ import nl.puurkroatie.rds.common.EnumValues;
 /** Afgeleide status van een termijn (§5.4); wordt niet opgeslagen. Over de API als lowercase-tekst. */
 public enum InstallmentStatus {
 
-    OPEN, AWAITING_INVOICE, RELEASED, PARTIALLY_PAID, PAID, CANCELLED;
+    OPEN, AWAITING_INVOICE, RELEASED, IN_PAYMENT_RUN, PARTIALLY_PAID, PAID, CANCELLED;
 
     @JsonValue
     public String toValue() {

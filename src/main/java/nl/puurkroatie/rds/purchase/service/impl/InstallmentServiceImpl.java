@@ -69,11 +69,11 @@ public class InstallmentServiceImpl implements InstallmentService {
             if (last.installment().getBookingCostInstallmentId().equals(installmentId)) {
                 throw new IllegalArgumentException("Het laatste termijn is altijd de rest; pas een eerder termijn aan");
             }
-            if (dto.amount().compareTo(target.paid()) < 0 || dto.amount().signum() < 0) {
-                throw new IllegalArgumentException("Het bedrag kan niet lager zijn dan wat al betaald is");
+            if (dto.amount().compareTo(target.paid().add(target.pending())) < 0 || dto.amount().signum() < 0) {
+                throw new IllegalArgumentException("Het bedrag kan niet lager zijn dan wat al betaald of klaargezet is");
             }
             BigDecimal lastAmount = last.installment().getAmount().subtract(delta);
-            if (lastAmount.compareTo(last.paid()) < 0 || lastAmount.signum() < 0) {
+            if (lastAmount.compareTo(last.paid().add(last.pending())) < 0 || lastAmount.signum() < 0) {
                 throw new IllegalArgumentException("Het laatste termijn kan niet lager worden dan wat er al op betaald is");
             }
             installmentRepository.save(last.installment().withAmount(lastAmount));
@@ -102,7 +102,10 @@ public class InstallmentServiceImpl implements InstallmentService {
         BookingCostInstallment installment = editableInstallment(installmentId);
         InstallmentState target = stateOf(ledger.load(installment.getBookingCost()), installmentId);
         requireOpen(target);
-        BigDecimal open = target.open();
+        BigDecimal open = target.payable();
+        if (open.signum() == 0) {
+            throw new ConflictException("Dit termijn zit al in een betaalrun; zet de overboeking daar op betaald");
+        }
         if (dto.amount().signum() == 0 || dto.amount().signum() != open.signum()
                 || dto.amount().abs().compareTo(open.abs()) > 0) {
             throw new IllegalArgumentException("Het bedrag ligt tussen € 0 en wat nog open staat (" + open + ")");

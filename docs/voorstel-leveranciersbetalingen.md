@@ -1,9 +1,25 @@
 # Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
 
-Status: **fase 1 (inkoop vastleggen) gebouwd** (03-12-2026, branch `feature/implementatie-leveranciersbetalingen`);
-fase 2–4 nog niet. Alle open punten zijn besloten; de besluiten staan in §18. Nog niet in fase 1: bulk-inkoop verdeeld
-over boekingen, termijnen herberekenen bij gewijzigde reisdatums of annulering, een termijn annuleren en het lampje
-*Facturen* (fase 2). Gebruik: [handleiding.md](handleiding.md) §6.9.
+Status: **fase 1 (inkoop vastleggen) en fase 2 (facturen en betaalrun) gebouwd** (03/04-12-2026, branch
+`feature/implementatie-leveranciersbetalingen`); fase 3–4 nog niet. Alle open punten zijn besloten; de besluiten staan
+in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen bij gewijzigde reisdatums of
+annulering, een termijn annuleren, het lampje *Facturen*, e-facturen inlezen (§6.7) en het afletteren met het
+bankafschrift (fase 3; tot dan zet je overboekingen met de hand op betaald). Gebruik: [handleiding.md](handleiding.md)
+§6.9 en §6.10.
+
+**Keuzes bij het bouwen van fase 2** (aanvulling op het ontwerp):
+
+- Een factuurregel heeft het vinkje **deelfactuur**. Zo onderscheidt RDS een voorschotfactuur van de laatste factuur:
+  alleen de laatste wordt met de afgesproken prijs vergeleken (§6.5); een deelfactuur geeft termijnen vrij tot het
+  gefactureerde bedrag.
+- Een nog niet bevestigde inkooppost wordt bevestigd zodra de factuur waarop hij staat is goedgekeurd.
+- Zoeken in de open posten (§6.2) gebeurt in de applicatie, niet met een database-extensie. Met een zoektekst geldt
+  de periode niet; de standaardperiode is twee maanden vóór tot een maand na de factuurmaand.
+- De melding van een IBAN-wijziging bij één goedkeurder gaat naar het afzenderadres van de organisatie: gebruikers
+  hebben in RDS geen eigen e-mailadres.
+- Een geannuleerde betaalrun zet zijn overboekingen op *mislukt*; de termijnen komen weer vrij.
+- Tot fase 3 zet een medewerker overboekingen met de hand op betaald of mislukt (per overboeking of alles tegelijk).
+- *Betalen via RDS* is in de instellingen een gewone keuze voor de manager, en geen eenmalige keuze bij het inrichten.
 
 Samengevat:
 

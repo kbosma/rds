@@ -1,6 +1,7 @@
 package nl.puurkroatie.rds.purchase.service.impl;
 
 import jakarta.persistence.EntityNotFoundException;
+import nl.puurkroatie.rds.common.ConflictException;
 import nl.puurkroatie.rds.purchase.dto.BookingCostDto;
 import nl.puurkroatie.rds.purchase.entity.BookingCost;
 import nl.puurkroatie.rds.purchase.entity.SupplierPayment;
@@ -68,6 +69,9 @@ public class SupplierPaymentServiceImpl implements SupplierPaymentService {
     @Override
     public BookingCostDto delete(UUID supplierPaymentId) {
         SupplierPayment payment = editablePayment(supplierPaymentId);
+        if (payment.getPaymentBatch() != null) {
+            throw new ConflictException("Deze overboeking hoort bij een betaalrun; wijzig haar in de betaalrun");
+        }
         BookingCost cost = singleCost(supplierPaymentId);
         allocationRepository.deleteAll(allocationRepository.findBySupplierPaymentId(supplierPaymentId));
         supplierPaymentRepository.delete(payment);

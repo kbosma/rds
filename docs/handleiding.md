@@ -143,7 +143,7 @@ flowchart LR
 | `PAYMENT_CORRECT` | de status van een betaling handmatig corrigeren |
 | `PAYMENT_RELINK` | een betaling met reden aan een andere boeking hangen |
 
-Er zijn in totaal **70 authorities** (V20 voegt `NOTIFICATION_READ`, `NOTIFICATION_UPDATE`, `BOOKING_STATUS_REVERT`, `BOOKING_STATUS_REVERT_PAID` en `BOOKING_COMPLETE` toe): 60 uit de basismigratie (`V2`) plus `EMAIL_SEND` (`V6`), `PAYMENT_CORRECT` (`V10`), `PAYMENT_RELINK` (`V12`) en `ORGANIZATION_SETTINGS_READ`, `ORGANIZATION_SETTINGS_UPDATE` en `QUOTE_SEND` (`V18`), min `DOCUMENT_DELETE` dat in `V16` is vervallen (een document wordt nooit verwijderd).
+Er zijn in totaal **82 authorities**: de 70 van vóór de inkoop (V20 voegde `NOTIFICATION_READ`, `NOTIFICATION_UPDATE`, `BOOKING_STATUS_REVERT`, `BOOKING_STATUS_REVERT_PAID` en `BOOKING_COMPLETE` toe; 60 uit de basismigratie (`V2`) plus `EMAIL_SEND` (`V6`), `PAYMENT_CORRECT` (`V10`), `PAYMENT_RELINK` (`V12`) en `ORGANIZATION_SETTINGS_READ`, `ORGANIZATION_SETTINGS_UPDATE` en `QUOTE_SEND` (`V18`), min `DOCUMENT_DELETE` dat in `V16` is vervallen), plus de vier `PURCHASE_*` voor inkoop (`V3`) en de acht voor inkoopfacturen, betaalruns en bankgegevens (`V4`).
 
 ### 2.3 De drie rollen
 
@@ -237,7 +237,15 @@ Gegenereerd uit de migraties `V2`, `V6`, `V10`, `V12`, `V16`, `V18` en `V20`. De
 | 72 | `PURCHASE_CREATE` | inkooppost toevoegen (V3) | – | ✓ | ✓ | `/api/booking-costs` |
 | 73 | `PURCHASE_UPDATE` | inkooppost wijzigen en bevestigen, termijn aanpassen of vrijgeven, betaling vastleggen, bewijs toevoegen (V3) | – | ✓ | ✓ | `/api/booking-costs`, `/api/booking-cost-installments`, `/api/supplier-payments` |
 | 74 | `PURCHASE_DELETE` | inkooppost of betaling aan een leverancier verwijderen (V3) | – | ✓ | – | `/api/booking-costs`, `/api/supplier-payments` |
-| | **Totaal: 74** | | **28** | **60** | **26** | |
+| 75 | `PURCHASE_INVOICE_READ` | inkoopfacturen bekijken (V4, vereist `PURCHASE_READ`) | – | ✓ | ✓ | `/api/purchase-invoices` |
+| 76 | `PURCHASE_INVOICE_CREATE` | inkoopfactuur invoeren door open posten aan te vinken (V4) | – | ✓ | ✓ | `/api/purchase-invoices`, `/api/booking-costs/open` |
+| 77 | `PURCHASE_INVOICE_UPDATE` | inkoopfactuur wijzigen, pdf toevoegen, klaar voor goedkeuring zetten, verwijderen (V4) | – | ✓ | ✓ | `/api/purchase-invoices`, `/api/booking-costs/open` |
+| 78 | `PURCHASE_INVOICE_APPROVE` | inkoopfactuur goedkeuren of afkeuren; goedkeuren geeft de termijnen vrij (V4) | – | ✓ | – | `/api/purchase-invoices/{id}/approve`, `/reject` |
+| 79 | `SUPPLIER_PAYMENT_READ` | betaalruns bekijken; betaalrekeningen zien (V4, vereist `PURCHASE_READ`) | – | ✓ | ✓ | `/api/payment-batches`, `/api/organization-bank-accounts` |
+| 80 | `SUPPLIER_PAYMENT_CREATE` | betaalrun maken, aanpassen, annuleren, betaalbestand downloaden, betaald of mislukt zetten (V4) | – | ✓ | – | `/api/payment-batches` |
+| 81 | `SUPPLIER_PAYMENT_APPROVE` | betaalrun goedkeuren (vier ogen) (V4) | – | ✓ | – | `/api/payment-batches/{id}/approve` |
+| 82 | `SUPPLIER_BANK_UPDATE` | IBAN van een leverancier wijzigen en wijzigingen goedkeuren of afwijzen (V4, vereist `SUPPLIER_UPDATE`) | – | ✓ | – | `/api/suppliers/{id}/bank`, `/api/supplier-bank-changes` |
+| | **Totaal: 82** | | **28** | **68** | **30** | |
 
 ### 2.5 Dezelfde matrix per domein (leesversie)
 
@@ -259,6 +267,9 @@ Letters: **C**reate, **R**ead, **U**pdate, **D**elete, **S** = versturen. Een st
 | `DOCUMENT` | – | C R U | C R U | documenten bij boekingen; genereren (geen verwijderen: een document wordt nooit verwijderd) |
 | `PAYMENT` | – | C R U D\* | C R | Mollie-betalingen en koppeling aan boekingen |
 | `PURCHASE` | – | C R U D | C R U | inkoop: inkoopposten, termijnen, betalingen aan leveranciers (V3) |
+| `PURCHASE_INVOICE` | – | C R U + goedkeuren | C R U | inkoopfacturen invoeren, controleren en goedkeuren (V4) |
+| `SUPPLIER_PAYMENT` | – | C R + goedkeuren | R | betaalruns en het betaalbestand (V4) |
+| `SUPPLIER_BANK_UPDATE` | – | ✓ | – | IBAN van een leverancier wijzigen en goedkeuren (V4) |
 | `PAYMENT_CORRECT` | ✓ | ✓ | – | statuscorrectie van een betaling |
 | `PAYMENT_RELINK` | ✓ | ✓ | – | betaling herkoppelen met reden |
 | `TEMPLATE` | – | C R U D | R | Word-templates, e-mailtemplates, afbeeldingenbibliotheek |
@@ -290,6 +301,8 @@ Het zijmenu toont een item als de gebruiker **minstens één** van de genoemde a
 | Boekers (`/bookers`) | `BOOKING_READ` | – | ✓ | ✓ |
 | Prospects (`/prospects`) | `BOOKING_READ` | – | ✓ | ✓ |
 | Betalingen (`/payments`) | `PAYMENT_OVERVIEW` | – | ✓ | – |
+| Inkoopfacturen (`/purchase-invoices`) | `PURCHASE_INVOICE_READ` | – | ✓ | ✓ |
+| Betaalruns (`/payment-batches`); alleen als *Betalen via RDS* aan staat | `SUPPLIER_PAYMENT_READ` | – | ✓ | ✓ |
 | *Sectie BEHEER* — Organisaties (`/admin/organizations`) | `ORGANIZATION_READ` | ✓ | – | – |
 | *Sectie ORGANISATIE BEHEER* — Accommodaties | `ACCOMMODATION_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
 | Leveranciers | `SUPPLIER_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
@@ -603,7 +616,7 @@ Sectie **ORGANISATIE BEHEER** (alleen zichtbaar met een schrijfrecht; zie §2.6)
 | Scherm | Velden | Bijzonderheden |
 |---|---|---|
 | **Accommodaties** | *Code* (key) en *Naam* verplicht | adressen (met rol), **leveranciers koppelen/ontkoppelen**; lijst toont naam, code, leverancier, adres; zoeken op naam, code of leverancier |
-| **Leveranciers** | *Code* en *Naam* verplicht, *Telefoon* | adressen, gekoppelde accommodaties, **betaalschema** (§6.9); zoeken op naam of code. Een **losse leverancier** (aangemaakt vanuit een inkooppost) heeft het label *Losse leverancier*, geen verplichte code en staat niet in de lijst; met `SUPPLIER_CREATE` neem je hem op met *Code* + **In lijst opnemen**. |
+| **Leveranciers** | *Code* en *Naam* verplicht, *Telefoon* | adressen, gekoppelde accommodaties, **betaalschema** (§6.9), **bankgegevens** (IBAN, §6.10) en het vinkje *Betaalt niet in euro's*; zoeken op naam of code. Een **losse leverancier** (aangemaakt vanuit een inkooppost) heeft het label *Losse leverancier*, geen verplichte code en staat niet in de lijst; met `SUPPLIER_CREATE` neem je hem op met *Code* + **In lijst opnemen**. |
 | **Activiteiten** | *Naam* en *Type* verplicht, *Omschrijving* | type: **tour, excursie, ticket, transfer** |
 
 De lijsten tonen alleen accommodaties, leveranciers en activiteiten die **in de lijst** staan; losse exemplaren (aangemaakt vanuit een boeking of inkooppost, zie §4.4 en §6.9) niet.
@@ -817,7 +830,41 @@ Ontwerp en achtergrond: [voorstel-leveranciersbetalingen.md](voorstel-leverancie
 
 **Controle.** De lampjes: *Boeker* (groen als de klant alles heeft betaald, anders oranje), *Leveranciers* (het slechtste onderdeel: oranje als er nog iets open staat of niet bevestigd is, rood als een termijn te laat is) en *Dekking* (rood als er al meer aan leveranciers betaald is dan er van de klant binnen is, oranje als betaald plus nog te betalen meer is dan ontvangen). Per post staat de controle erbij, zoals *Nog niet bevestigd* of *Bon ontbreekt* bij direct gekocht zonder bewijs.
 
-**Verwijderen.** Een inkooppost met betalingen is niet te verwijderen (`409`); verwijder eerst de betaling (`PURCHASE_DELETE`, alleen MANAGER). Een boeking met betalingen aan leveranciers is niet te verwijderen.
+**Verwijderen.** Een inkooppost met betalingen is niet te verwijderen (`409`); verwijder eerst de betaling (`PURCHASE_DELETE`, alleen MANAGER). Een boeking met betalingen aan leveranciers is niet te verwijderen. Een inkooppost die op een inkoopfactuur staat ook niet.
+
+### 6.10 Inkoopfacturen en de betaalrun (fase 2)
+
+**Inkoopfactuur invoeren** (menu *Inkoopfacturen* → **Nieuwe factuur**, `PURCHASE_INVOICE_CREATE`). Je typt de regels niet over: je vinkt aan wat RDS al verwacht.
+
+| Stap | Wat |
+|---|---|
+| 1 | De kop: **leverancier**, **factuurnummer** (per leverancier uniek; dubbel invoeren geeft een melding), **factuurdatum**, eventueel vervaldatum, het **totaalbedrag** (inclusief btw) en de **pdf**. De pdf staat na opslaan naast de lijst. |
+| 2 | **Aanvinken.** De lijst toont de open inkoopposten (*op rekening*) van de leverancier, standaard met een datum van twee maanden vóór tot een maand na de factuurmaand. Per post: datum of periode, boeking, reizigers, omschrijving, referentie, afgesproken en nog te factureren bedrag. Aanvinken neemt het bedrag over; pas het aan als de factuur afwijkt. |
+| 3 | **Zoeken** in één veld: een naam (ook deels of anders gespeld, ook van de reizigers), een datum (*17-06*, *17 juni*, *17.6.*), een bedrag (binnen de tolerantie), een woord of een nummer (referentie of boekingsnummer). Met een zoektekst geldt de periode niet. *Zoek ook bij andere leveranciers* vindt een post die onder een andere naam is vastgelegd. |
+| 4 | De **lopende telling** toont factuur, aangevinkt en wat er nog te verdelen is. Een open post van precies dat restbedrag krijgt het label *waarschijnlijk*. |
+| 5 | **Deelfactuur** aanvinken bij een post waarvoor nog een factuur volgt (bijv. een voorschotfactuur): dan wordt het bedrag niet met de afspraak vergeleken. |
+| 6 | **Losse regel** voor iets wat niet in de lijst staat (administratiekosten, een extra bed): kies de boeking, soort, omschrijving en bedrag. Bij opslaan ontstaat er een inkooppost, gemarkeerd als *ontstaan uit factuur*. |
+| 7 | **Opslaan**, dan **Klaar voor goedkeuring**. De **controle** toont per post: afgesproken, eerder gefactureerd, deze factuur en het verschil. Een verschil boven de **tolerantie** (de kleinste van € 5 en 2% van de afspraak) of een regel zonder afspraak moet een **ander** dan de invoerder goedkeuren, als die er is. Klopt het totaal niet met de regels, dan meldt RDS het verschil. |
+| 8 | **Goedkeuren** (`PURCHASE_INVOICE_APPROVE`): een nog niet bevestigde post wordt bevestigd, een afwijkende prijs wordt de nieuwe inkoopprijs (binnen de tolerantie automatisch, daarboven met de goedkeuring als akkoord) en de termijnen worden **vrijgegeven**: bij een eindfactuur alle open termijnen, bij een deelfactuur de oudste tot het gefactureerde bedrag. Een termijn met anker *factuurdatum* krijgt zijn echte vervaldatum. **Afkeuren** met een reden geeft niets vrij. |
+
+Een goedgekeurde factuur verandert niet meer; een factuur in invoer of afgekeurd mag je wijzigen of verwijderen (een nieuwe post die eruit ontstond verdwijnt dan ook).
+
+**Instellingen → Inkoop en betalen** (`ORGANIZATION_SETTINGS_UPDATE`). **Betalen via RDS** staat standaard aan. Uit: de boekhouder betaalt de leveranciers zelf en het menu toont geen betaalruns; inkoop, facturen en het controle-overzicht werken gewoon. Onder **Betaalrekeningen** leg je de eigen rekening(en) vast waarvan betaald wordt; één is de standaard. Een rekening die in een betaalrun gebruikt is, is niet te verwijderen.
+
+**Bankgegevens van een leverancier** (kaart *Bankgegevens*, `SUPPLIER_BANK_UPDATE`). Een nieuw IBAN leg je alleen vast nadat je het **telefonisch** bij de leverancier hebt gecontroleerd, op een nummer dat je al kende (vinkje verplicht). Zijn er meer mensen met dit recht, dan staat de wijziging klaar tot een **ander** hem goedkeurt. Ben je de enige, dan geldt het nieuwe IBAN pas **na 24 uur** en krijgt het afzenderadres van de organisatie een e-mail. Eerdere wijzigingen staan eronder. *Betaalt niet in euro's* houdt een leverancier buiten de betaalrun.
+
+**De betaalrun** (menu *Betaalruns*).
+
+| Stap | Wat |
+|---|---|
+| 1 | **Nieuwe betaalrun** (`SUPPLIER_PAYMENT_CREATE`): *Betalen tot en met* (alle vrijgegeven termijnen die uiterlijk dan vervallen), *Uitvoeren op* (leeg = eerstvolgende werkdag) en de rekening. Per leverancier ontstaat **één overboeking** met de termijnen eronder en een omschrijving met de referenties van de leverancier (of onze boekingsnummers). |
+| 2 | **Niet in de run**: een leverancier die niet in euro's betaalt, zonder IBAN, met een IBAN dat nog in de wachttijd zit, of met een tegoed. Staat er wel iets klaar maar kan niets betaald worden, dan zegt de melding per leverancier waarom. |
+| 3 | **Controleren.** Waarschuwingen: *boeker nog niet betaald* (de dekking is rood: we schieten geld voor) en *IBAN de laatste 30 dagen gewijzigd*. Een termijn of een hele overboeking haal je uit de run; die komt in de volgende run terug. |
+| 4 | **Goedkeuren** (`SUPPLIER_PAYMENT_APPROVE`): een **ander** dan wie de run maakte, als die er is. |
+| 5 | **Betaalbestand downloaden** (pain.001, SEPA-overboekingen). De eerste download maakt het bestand; de overboekingen staan dan op *verstuurd*. Lees het in bij de bank en teken daar. |
+| 6 | **Betaald** of **Mislukt** per overboeking, of **Alles betaald**. Mislukt geeft de termijnen weer vrij voor een volgende run. Als alles is afgehandeld, is de run *afgerond*. Afletteren met het bankafschrift volgt in fase 3; tot dan zet je de overboekingen met de hand op betaald. |
+
+Een concept of goedgekeurde run kun je **annuleren**: de termijnen komen weer vrij. Een termijn in een run heeft op de kaart *Inkoop* de status *In betaalrun*; een betaling daarop met de hand vastleggen kan dan niet.
 
 ---
 
@@ -1192,6 +1239,35 @@ curl -X POST "$BASE/api/email-templates/<id>/send?bookerId=<id>"    -H "Authoriz
 | PUT | `/api/supplier-payments/{id}/receipt` | `PURCHASE_UPDATE` | Bewijs toevoegen (multipart `file`: pdf, jpeg, png, webp) |
 | GET | `/api/supplier-payments/{id}/receipt` | `PURCHASE_READ` | Bewijs downloaden |
 | DELETE | `/api/supplier-payments/{id}` | `PURCHASE_DELETE` | Betaling verwijderen |
+| GET | `/api/purchase-invoices?status=` | `PURCHASE_INVOICE_READ` | Inkoopfacturen (filter `received`, `ready`, `approved`, `rejected`) |
+| GET | `/api/purchase-invoices/{id}` | `PURCHASE_INVOICE_READ` | Eén factuur met regels, controle (`checks`), `secondPersonNeeded` en `canSubmit` |
+| POST | `/api/purchase-invoices` | `PURCHASE_INVOICE_CREATE` | Invoeren (`201`); regels met `bookingCostId` of `newCost`, `amount`, `partial` (`409` bij dubbel factuurnummer) |
+| PUT | `/api/purchase-invoices/{id}` | `PURCHASE_INVOICE_UPDATE` | Wijzigen (zet de status terug op in invoer; `409` als goedgekeurd) |
+| DELETE | `/api/purchase-invoices/{id}` | `PURCHASE_INVOICE_UPDATE` | Verwijderen (`204`; `409` als goedgekeurd) |
+| PUT | `/api/purchase-invoices/{id}/file` | `PURCHASE_INVOICE_UPDATE` | Pdf of foto toevoegen (multipart `file`) |
+| GET | `/api/purchase-invoices/{id}/file` | `PURCHASE_INVOICE_READ` | Bestand downloaden |
+| PUT | `/api/purchase-invoices/{id}/ready` | `PURCHASE_INVOICE_UPDATE` | Klaar voor goedkeuring |
+| PUT | `/api/purchase-invoices/{id}/approve` | `PURCHASE_INVOICE_APPROVE` | Goedkeuren en termijnen vrijgeven (`409` bij vier ogen: zelf ingevoerd) |
+| PUT | `/api/purchase-invoices/{id}/reject` | `PURCHASE_INVOICE_APPROVE` | Afkeuren (`{ reason }`) |
+| GET | `/api/booking-costs/open?supplierId=&from=&until=&q=&otherSuppliers=&invoiceId=` | `PURCHASE_INVOICE_CREATE` of `_UPDATE` | Open posten om aan te vinken; met `q` geldt de periode niet |
+| GET | `/api/payment-batches` | `SUPPLIER_PAYMENT_READ` | Betaalruns |
+| GET | `/api/payment-batches/{id}` | `SUPPLIER_PAYMENT_READ` | Eén run met overboekingen, termijnen, waarschuwingen en overgeslagen leveranciers |
+| POST | `/api/payment-batches` | `SUPPLIER_PAYMENT_CREATE` | Maken (`{ payUntilDate, executionDate?, organizationBankAccountId? }`; `409` zonder rekening, als betalen via RDS uit staat of als er niets te betalen is) |
+| DELETE | `/api/payment-batches/{id}/payments/{paymentId}` | `SUPPLIER_PAYMENT_CREATE` | Overboeking uit een concept halen |
+| DELETE | `/api/payment-batches/{id}/payments/{paymentId}/installments/{installmentId}` | `SUPPLIER_PAYMENT_CREATE` | Termijn uit een overboeking halen |
+| PUT | `/api/payment-batches/{id}/approve` | `SUPPLIER_PAYMENT_APPROVE` | Goedkeuren (vier ogen) |
+| GET | `/api/payment-batches/{id}/pain001` | `SUPPLIER_PAYMENT_CREATE` | Betaalbestand (pain.001.001.09); de eerste keer gaan de overboekingen op verstuurd |
+| PUT | `/api/payment-batches/{id}/cancel` | `SUPPLIER_PAYMENT_CREATE` | Annuleren (concept of goedgekeurd) |
+| PUT | `/api/payment-batches/{id}/paid` | `SUPPLIER_PAYMENT_CREATE` | Alle verstuurde overboekingen op betaald (`{ paymentDate?, note? }`) |
+| PUT | `/api/payment-batches/{id}/payments/{paymentId}/paid` | `SUPPLIER_PAYMENT_CREATE` | Eén overboeking op betaald |
+| PUT | `/api/payment-batches/{id}/payments/{paymentId}/failed` | `SUPPLIER_PAYMENT_CREATE` | Eén overboeking mislukt; termijnen weer vrij |
+| GET | `/api/suppliers/{id}/bank` | `SUPPLIER_READ` | IBAN, wachttijd, openstaande wijziging en geschiedenis |
+| PUT | `/api/suppliers/{id}/bank` | `SUPPLIER_BANK_UPDATE` | IBAN wijzigen (`phoneVerified` verplicht; `409` als er al een wijziging wacht) |
+| GET | `/api/supplier-bank-changes` | `SUPPLIER_BANK_UPDATE` | Wijzigingen die op goedkeuring wachten |
+| PUT | `/api/supplier-bank-changes/{id}/approve` | `SUPPLIER_BANK_UPDATE` | Goedkeuren (niet door wie hem invoerde) |
+| PUT | `/api/supplier-bank-changes/{id}/reject` | `SUPPLIER_BANK_UPDATE` | Afwijzen |
+| GET | `/api/organization-bank-accounts` | `ORGANIZATION_SETTINGS_READ` of `SUPPLIER_PAYMENT_READ` | Eigen betaalrekeningen |
+| POST/PUT/DELETE | `/api/organization-bank-accounts[/{id}]` | `ORGANIZATION_SETTINGS_UPDATE` | Rekening toevoegen, wijzigen of verwijderen (`409` als hij in een run gebruikt is) |
 
 #### Betalingen (Mollie)
 

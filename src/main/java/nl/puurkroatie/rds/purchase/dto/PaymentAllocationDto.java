@@ -23,6 +23,8 @@ public record PaymentAllocationDto(
         SupplierPaymentStatus status,
         String note,
         String receiptFileName,
+        /** De betaalrun waarin deze overboeking zit; leeg bij een handmatig vastgelegde betaling. */
+        UUID paymentBatchId,
         LocalDateTime createdAt,
         UUID createdBy) {
 }

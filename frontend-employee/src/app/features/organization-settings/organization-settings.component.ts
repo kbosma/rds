@@ -17,6 +17,9 @@ import { DocumentTemplateService } from '../document-templates/document-template
 import { EmailTemplateService } from '../email-templates/email-template.service';
 import { OrganizationSettingsService } from './organization-settings.service';
 import { DocumentTemplate, EmailTemplate } from '../../shared/models';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { OrganizationBankAccountsCardComponent } from './organization-bank-accounts-card.component';
+import { PayViaRdsService } from './pay-via-rds.service';
 
 /** Het voorschot moet eerder vervallen (meer weken voor vertrek) dan het restant. */
 function weeksOrder(group: AbstractControl): ValidationErrors | null {
@@ -34,7 +37,7 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
   standalone: true,
   imports: [
     ReactiveFormsModule, DatePipe, MatCardModule, MatFormFieldModule, MatSelectModule, MatInputModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe,
+    MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe, MatCheckboxModule, OrganizationBankAccountsCardComponent,
   ],
   template: `
     <h1 class="page-title">{{ 'orgSettings.title' | translate }}</h1>
@@ -112,6 +115,16 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
           </mat-card-content>
         </mat-card>
 
+        <mat-card class="detail-card section-card purchase-card">
+          <mat-card-header>
+            <mat-card-title>{{ 'orgSettings.purchaseTitle' | translate }}</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-checkbox formControlName="payViaRds" class="pay-via-rds">{{ 'orgSettings.payViaRds' | translate }}</mat-checkbox>
+            <p class="intro pay-via-rds-hint">{{ 'orgSettings.payViaRdsHint' | translate }}</p>
+          </mat-card-content>
+        </mat-card>
+
         <mat-card class="detail-card section-card portal-card">
           <mat-card-header>
             <mat-card-title>{{ 'orgSettings.portalTitle' | translate }}</mat-card-title>
@@ -150,6 +163,9 @@ function weeksOrder(group: AbstractControl): ValidationErrors | null {
           </mat-card-content>
         </mat-card>
       </form>
+      @if (form.controls.payViaRds.value) {
+        <app-organization-bank-accounts-card />
+      }
     }
   `,
   styles: [`
@@ -169,6 +185,7 @@ export class OrganizationSettingsComponent implements OnInit {
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
+  private payViaRds = inject(PayViaRdsService);
 
   loading = signal(true);
   saving = signal(false);
@@ -185,6 +202,7 @@ export class OrganizationSettingsComponent implements OnInit {
     balanceWeeksBeforeDeparture: this.fb.nonNullable.control(6, [Validators.required, Validators.min(0)]),
     dietaryChangeDaysBeforeDeparture: this.fb.nonNullable.control(14, [Validators.required, Validators.min(0), Validators.max(365)]),
     paymentEmailTemplateId: this.fb.control<string | null>(null),
+    payViaRds: this.fb.nonNullable.control(true),
   }, { validators: weeksOrder });
 
   ngOnInit() {
@@ -207,6 +225,7 @@ export class OrganizationSettingsComponent implements OnInit {
           balanceWeeksBeforeDeparture: settings.balanceWeeksBeforeDeparture,
           dietaryChangeDaysBeforeDeparture: settings.dietaryChangeDaysBeforeDeparture,
           paymentEmailTemplateId: settings.paymentEmailTemplateId,
+          payViaRds: settings.payViaRds !== false,
         });
         this.modifiedAt.set(settings.modifiedAt);
         this.loading.set(false);
@@ -228,6 +247,7 @@ export class OrganizationSettingsComponent implements OnInit {
           this.saving.set(false);
           this.form.markAsPristine();
           this.modifiedAt.set(saved.modifiedAt);
+          this.payViaRds.set(saved.payViaRds !== false);
           this.notify('orgSettings.saved', 3000);
         },
         error: () => {

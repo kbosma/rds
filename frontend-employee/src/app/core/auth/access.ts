@@ -26,6 +26,11 @@ export const ACCESS = {
   travelers: anyOf('BOOKING_READ'),
   /** Overzicht van alle betalingen; de betalingenkaart in een boeking vraagt alleen PAYMENT_READ. */
   payments: anyOf('PAYMENT_OVERVIEW'),
+  /** Inkoopfacturen van leveranciers (§6 voorstel leveranciersbetalingen). */
+  purchaseInvoices: anyOf('PURCHASE_INVOICE_READ'),
+  purchaseInvoiceCreate: anyOf('PURCHASE_INVOICE_CREATE'),
+  /** Betaalruns (§7); het menu toont ze alleen als de organisatie betaalt via RDS. */
+  paymentBatches: anyOf('SUPPLIER_PAYMENT_READ'),
 
   accommodations: anyOf('ACCOMMODATION_CREATE', 'ACCOMMODATION_UPDATE', 'ACCOMMODATION_DELETE'),
   accommodationCreate: anyOf('ACCOMMODATION_CREATE'),

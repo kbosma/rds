@@ -28,4 +28,6 @@ public interface BookingLineRepository extends JpaRepository<BookingLine, UUID> 
     /** De terugkeerdatum: de laatste einddatum van de verblijven. */
     @Query("SELECT MAX(l.untilDate) FROM BookingLine l WHERE l.booking.bookingId = :bookingId")
     LocalDate lastUntilDateByBookingId(UUID bookingId);
+
+    List<BookingLine> findByBookingBookingIdIn(java.util.Collection<UUID> bookingIds);
 }

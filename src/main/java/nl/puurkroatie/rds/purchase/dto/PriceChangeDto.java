@@ -13,6 +13,8 @@ public record PriceChangeDto(
         BigDecimal newPrice,
         PriceChangeReason reason,
         boolean automatic,
+        /** Bij reden INVOICE: de factuur waarop de prijs is aangepast. */
+        UUID purchaseInvoiceId,
         LocalDateTime createdAt,
         UUID createdBy) {
 }

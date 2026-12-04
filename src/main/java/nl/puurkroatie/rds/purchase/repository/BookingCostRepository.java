@@ -11,4 +11,13 @@ public interface BookingCostRepository extends JpaRepository<BookingCost, UUID> 
 
     @Query("SELECT c FROM BookingCost c LEFT JOIN FETCH c.supplier WHERE c.booking.bookingId = :bookingId ORDER BY c.createdAt")
     List<BookingCost> findByBookingId(UUID bookingId);
+
+    /** Inkoopposten op rekening van deze leveranciers, met boeking, onderdeel en leverancier (voor het aanvinken, §6.2). */
+    @Query("SELECT c FROM BookingCost c JOIN FETCH c.supplier s LEFT JOIN FETCH c.booking b "
+            + "LEFT JOIN FETCH b.booker LEFT JOIN FETCH c.bookingLine l LEFT JOIN FETCH l.accommodation "
+            + "LEFT JOIN FETCH c.bookingActivity ba LEFT JOIN FETCH ba.activity "
+            + "WHERE c.tenantOrganization = :organizationId "
+            + "AND c.purchaseMethod = nl.puurkroatie.rds.purchase.entity.PurchaseMethod.ON_ACCOUNT "
+            + "AND (:allSuppliers = true OR s.supplierId = :supplierId)")
+    List<BookingCost> findOnAccount(UUID organizationId, UUID supplierId, boolean allSuppliers);
 }

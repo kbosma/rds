@@ -8,6 +8,8 @@ import { DocumentTemplateService } from '../document-templates/document-template
 import { EmailTemplateService } from '../email-templates/email-template.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { DocumentTemplate, EmailTemplate, OrganizationSettings } from '../../shared/models';
+import { BankService } from '../purchase-invoices/bank.service';
+import { PayViaRdsService } from './pay-via-rds.service';
 
 /*
  * Organisatie-instellingen: kies de offertetemplate en de offertemail. Alleen met ORGANIZATION_SETTINGS_UPDATE kun je
@@ -21,7 +23,7 @@ describe('OrganizationSettingsComponent', () => {
   const settings: OrganizationSettings = {
     tenantOrganization: 'o-1', quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: null,
     depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
-    dietaryChangeDaysBeforeDeparture: 21, modifiedAt: null, modifiedBy: null,
+    dietaryChangeDaysBeforeDeparture: 21, payViaRds: true, modifiedAt: null, modifiedBy: null,
   };
   const documentTemplates = [{ documentTemplateId: 'dt-1', name: 'Offerte' }, { documentTemplateId: 'dt-2', name: 'Voucher' }] as DocumentTemplate[];
   const emailTemplates = [{ emailTemplateId: 'et-1', name: 'Offertemail' }] as EmailTemplate[];
@@ -45,6 +47,7 @@ describe('OrganizationSettingsComponent', () => {
         { provide: DocumentTemplateService, useValue: templateSpy },
         { provide: EmailTemplateService, useValue: emailTemplateSpy },
         { provide: AuthService, useValue: authSpy },
+        { provide: BankService, useValue: { getAccounts: () => of([{ organizationBankAccountId: 'a-1', iban: 'NL91ABNA0417164300', bic: null, accountHolder: 'Puurkroatie', isDefault: true }]) } },
       ],
     });
     fixture = TestBed.createComponent(OrganizationSettingsComponent);
@@ -64,7 +67,7 @@ describe('OrganizationSettingsComponent', () => {
     expect(component.form.getRawValue()).toEqual({
       quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: null,
       depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
-      dietaryChangeDaysBeforeDeparture: 21,
+      dietaryChangeDaysBeforeDeparture: 21, payViaRds: true,
     });
   }));
 
@@ -79,10 +82,26 @@ describe('OrganizationSettingsComponent', () => {
     expect(settingsSpy.updateMine).toHaveBeenCalledWith({
       quoteDocumentTemplateId: 'dt-1', quoteEmailTemplateId: 'et-1',
       depositPercentage: 25, depositWeeksBeforeDeparture: 10, balanceWeeksBeforeDeparture: 4, paymentEmailTemplateId: 'et-1',
-      dietaryChangeDaysBeforeDeparture: 21,
+      dietaryChangeDaysBeforeDeparture: 21, payViaRds: true,
     });
     expect(component.form.pristine).toBeTrue();
     expect(component.modifiedAt()).toBe('2026-11-11T10:00:00');
+  }));
+
+  it('betalen via RDS: toont de betaalrekeningen; uitzetten en opslaan verbergt de betaalruns in het menu', fakeAsync(() => {
+    setup(['ORGANIZATION_SETTINGS_READ', 'ORGANIZATION_SETTINGS_UPDATE']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.account-item')?.textContent).toContain('NL91ABNA0417164300');
+
+    component.form.patchValue({ payViaRds: false });
+    component.form.markAsDirty();
+    component.save();
+    tick();
+    fixture.detectChanges();
+
+    expect(settingsSpy.updateMine).toHaveBeenCalledWith(jasmine.objectContaining({ payViaRds: false }));
+    expect(TestBed.inject(PayViaRdsService).enabled()).toBeFalse();
+    expect(el.querySelector('.bank-accounts-card')).toBeNull();
   }));
 
   it('toont de termijn voor dieetwensen en weigert een waarde buiten 0-365', fakeAsync(() => {

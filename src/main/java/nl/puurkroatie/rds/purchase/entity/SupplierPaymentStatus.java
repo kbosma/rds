@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import nl.puurkroatie.rds.common.EnumValues;
 
-/** Status van een betaling aan een leverancier. In fase 1 alleen PAID (handmatig vastgelegd). Over de API als lowercase-tekst. */
+/** Status van een betaling aan een leverancier. PREPARED = in een betaalrun, SENT = in het betaalbestand, PAID = betaald, FAILED = mislukt of de betaalrun is geannuleerd (§7.4). Over de API als lowercase-tekst. */
 public enum SupplierPaymentStatus {
 
     PREPARED, SENT, PAID, FAILED;

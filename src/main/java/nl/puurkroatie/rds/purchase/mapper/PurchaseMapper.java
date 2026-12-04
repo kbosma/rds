@@ -56,10 +56,12 @@ public interface PurchaseMapper {
     @Mapping(target = "status", source = "supplierPayment.status")
     @Mapping(target = "note", source = "supplierPayment.note")
     @Mapping(target = "receiptFileName", source = "supplierPayment.receiptFileName")
+    @Mapping(target = "paymentBatchId", source = "supplierPayment.paymentBatch.paymentBatchId")
     @Mapping(target = "createdAt", source = "supplierPayment.createdAt")
     @Mapping(target = "createdBy", source = "supplierPayment.createdBy")
     PaymentAllocationDto toDto(SupplierPaymentAllocation allocation);
 
+    @Mapping(target = "purchaseInvoiceId", source = "purchaseInvoice.purchaseInvoiceId")
     PriceChangeDto toDto(BookingCostPriceChange priceChange);
 
     SupplierPaymentRuleDto toDto(SupplierPaymentRule rule);

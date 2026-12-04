@@ -331,6 +331,7 @@ export class BookingPurchaseCardComponent {
       case 'paid': return 'badge-success';
       case 'cancelled': return 'badge-neutral';
       case 'partially_paid':
+      case 'in_payment_run':
       case 'released': return 'badge-update';
       default: return 'badge-info';
     }

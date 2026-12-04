@@ -171,6 +171,20 @@ public class BookingCost {
         return copy;
     }
 
+    /** Deze inkooppost met een andere inkoopprijs (bijvoorbeeld aangepast op een factuur, §6.5). */
+    public BookingCost withPurchasePrice(BigDecimal newPurchasePrice) {
+        BookingCost copy = copy();
+        copy.purchasePrice = newPurchasePrice;
+        return copy;
+    }
+
+    /** Deze (nieuwe) inkooppost met het kenmerk "ontstaan uit factuur" (§6.6). */
+    public BookingCost fromInvoice() {
+        BookingCost copy = copy();
+        copy.createdFromInvoice = true;
+        return copy;
+    }
+
     public boolean isConfirmed() {
         return priceStatus == PriceStatus.CONFIRMED;
     }

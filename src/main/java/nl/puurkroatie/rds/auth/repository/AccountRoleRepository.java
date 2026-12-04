@@ -31,4 +31,16 @@ public interface AccountRoleRepository extends JpaRepository<AccountRole, Accoun
                                                 @Param("systemKey") String systemKey,
                                                 @Param("exceptAccountId") UUID exceptAccountId,
                                                 @Param("now") LocalDateTime now);
+
+    /**
+     * Het aantal bruikbare accounts (niet gelockt, niet verlopen) in de organisatie met deze authority via een van hun
+     * rollen. Gebruikt voor vier ogen (§11.2 voorstel leveranciersbetalingen).
+     */
+    @Query("select count(distinct ar.account.accountId) from AccountRole ar, RoleAuthority ra "
+            + "where ra.role = ar.role and ra.authority.description = :authority "
+            + "and ar.tenantOrganization = :organizationId and ar.account.locked = false "
+            + "and (ar.account.expiresAt is null or ar.account.expiresAt > :now)")
+    long countUsableAccountsWithAuthority(@Param("organizationId") UUID organizationId,
+                                          @Param("authority") String authority,
+                                          @Param("now") LocalDateTime now);
 }

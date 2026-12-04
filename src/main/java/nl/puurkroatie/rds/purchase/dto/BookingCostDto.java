@@ -35,6 +35,8 @@ public record BookingCostDto(
         boolean defaultScheduleUsed,
         LocalDateTime coverageAcknowledgedAt,
         UUID coverageAcknowledgedBy,
+        /** Ontstaan uit een factuurregel: er was geen afspraak om tegen te controleren (§6.6). */
+        boolean createdFromInvoice,
         BigDecimal paidAmount,
         BigDecimal openAmount,
         List<InstallmentDto> installments,

@@ -15,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../shared/services/confirm.service';
 import { Supplier } from '../../shared/models';
 import { PurchaseService } from '../purchases/purchase.service';
+import { BankService } from '../purchase-invoices/bank.service';
 
 /*
  * De leveranciersdetailpagina: gegevens, adressen en gekoppelde accommodaties; nieuw, bewerken of
@@ -80,6 +81,7 @@ describe('SupplierDetailComponent', () => {
         { provide: AuthService, useValue: auth },
         { provide: ConfirmService, useValue: confirmSpy },
         { provide: PurchaseService, useValue: { getPaymentRules: () => of([]), savePaymentRules: () => of([]) } },
+        { provide: BankService, useValue: { getSupplierBank: () => of({ supplierId: 's-1', iban: null, history: [], pendingChange: null }) } },
         { provide: ActivatedRoute, useValue: { snapshot: {
           paramMap: { get: () => id },
           queryParamMap: { get: (k: string) => (k === 'readonly' ? readonly : null) },
@@ -152,7 +154,7 @@ describe('SupplierDetailComponent', () => {
     it('toont gegevens, alleen de eigen adressen en de gekoppelde accommodaties', fakeAsync(() => {
       const { component } = setup('s-1');
 
-      expect(component.supplierForm.getRawValue()).toEqual({ key: 'SUP-HR', name: 'Hotel Adriatic', telephone: '' });
+      expect(component.supplierForm.getRawValue()).toEqual({ key: 'SUP-HR', name: 'Hotel Adriatic', telephone: '', nonEuro: false });
       expect(component.addresses().map(a => a.addressId)).toEqual(['ad-1']); // niet het adres van s-2
       expect(component.linkedAccommodations().map(a => a.accommodationId)).toEqual(['a-1']);
       expect(component.availableAccommodations().map(a => a.accommodationId)).toEqual(['a-2']);
@@ -204,11 +206,11 @@ describe('SupplierDetailComponent', () => {
       expect(component.isNew()).toBe(true);
       expect(fixture.nativeElement.querySelector('.add-address-btn')).toBeNull();
 
-      component.supplierForm.setValue({ key: 'SUP-X', name: 'Nieuw', telephone: ' +385 52 1 ' });
+      component.supplierForm.setValue({ key: 'SUP-X', name: 'Nieuw', telephone: ' +385 52 1 ', nonEuro: false });
       component.onSaveSupplier();
       tick();
 
-      expect(supplierService.create).toHaveBeenCalledOnceWith({ key: 'SUP-X', name: 'Nieuw', telephone: '+385 52 1' });
+      expect(supplierService.create).toHaveBeenCalledOnceWith({ key: 'SUP-X', name: 'Nieuw', telephone: '+385 52 1', nonEuro: false });
       expect(navigate).toHaveBeenCalledWith(['/suppliers', 's-new']);
     }));
 

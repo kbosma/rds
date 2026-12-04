@@ -6,6 +6,8 @@ export interface Supplier {
   telephone?: string | null;
   /** false = losse leverancier, alleen aangemaakt vanuit een inkooppost. */
   listed?: boolean;
+  /** Betaalt niet in euro's: buiten de betaalrun (§7.6). */
+  nonEuro?: boolean;
   createdAt: string;
   createdBy: string;
   modifiedAt: string;

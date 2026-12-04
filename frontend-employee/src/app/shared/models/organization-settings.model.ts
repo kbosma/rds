@@ -13,6 +13,8 @@ export interface OrganizationSettings {
   paymentEmailTemplateId: string | null;
   /** De boeker kan zijn dieetwensen wijzigen tot zoveel dagen vóór vertrek (0-365). */
   dietaryChangeDaysBeforeDeparture: number;
+  /** RDS maakt de betaalrun en het betaalbestand (§13.2); uit = de boekhouder betaalt zelf. */
+  payViaRds: boolean;
   modifiedAt: string | null;
   modifiedBy: string | null;
 }
