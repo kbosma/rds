@@ -6,12 +6,14 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -262,5 +264,119 @@ class BankStatementControllerTest extends AbstractPurchaseFlowTest {
         JsonNode theirs = json(send(other, get("/api/bank-transactions"), null).andExpect(status().isOk()));
         assertTrue(theirs.isEmpty(), "Een andere organisatie ziet de regels niet");
         send(other, put("/api/bank-transactions/" + id + "/ignore"), null).andExpect(status().isNotFound());
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Na review: dubbel afschrijven, kenmerk per rekening, terugboekingen, tegoeden, andere organisatie
+    // ---------------------------------------------------------------------------------------------------------------
+
+    @Test
+    void secondDebitForTheSameTransfer_isNotConfirmedButGoesToLink() throws Exception {
+        String token = managerToken();
+        JsonNode batch = sentBatch(token, "400.00");
+        String endToEndId = batch.get("payments").get(0).get("endToEndId").asText();
+        upload(token, camt(ORG_IBAN, entry("D-1", "400.00", true, false, endToEndId, SUPPLIER_IBAN, null)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.paid").value(1));
+
+        // De bank voert hem nog eens uit: dat is een dubbele betaling, geen bevestiging.
+        upload(token, camt(ORG_IBAN, entry("D-2", "400.00", true, false, endToEndId, SUPPLIER_IBAN, null)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.paid").value(0))
+                .andExpect(jsonPath("$.confirmed").value(0))
+                .andExpect(jsonPath("$.toLink").value(1));
+        send(token, get("/api/bank-transactions"), null)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].endToEndId").value(endToEndId));
+    }
+
+    @Test
+    void sameBankReferenceOnAnotherOwnAccount_isStillImported() throws Exception {
+        String token = managerToken();
+        bankAccount(token);
+        send(token, post("/api/organization-bank-accounts"),
+                "{\"iban\":\"NL44RABO0123456789\",\"accountHolder\":\"TechPartner BV\",\"isDefault\":false}")
+                .andExpect(status().isCreated());
+        upload(token, camt(ORG_IBAN, entry("000123", "12.50", true, false, null, null, "Bankkosten ABN")))
+                .andExpect(jsonPath("$.toLink").value(1));
+        upload(token, camt("NL44RABO0123456789", entry("000123", "9.00", true, false, null, null, "Bankkosten Rabo")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.alreadyImported").value(0))
+                .andExpect(jsonPath("$.toLink").value(1));
+        send(token, get("/api/bank-transactions"), null).andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void debitWithReversalIndicator_isNotTreatedAsAReturn() throws Exception {
+        String token = managerToken();
+        JsonNode batch = sentBatch(token, "500.00");
+        String batchId = batch.get("paymentBatchId").asText();
+        String endToEndId = batch.get("payments").get(0).get("endToEndId").asText();
+        upload(token, camt(ORG_IBAN, entry("R-1", "500.00", false, false, endToEndId, SUPPLIER_IBAN, "Retour")))
+                .andExpect(jsonPath("$.reversed").value(1));
+
+        // De bank draait haar terugboeking terug: het geld is toch weg. Een medewerker kijkt ernaar.
+        upload(token, camt(ORG_IBAN, entry("R-2", "500.00", true, true, endToEndId, SUPPLIER_IBAN, null)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reversed").value(0))
+                .andExpect(jsonPath("$.toLink").value(1));
+        send(token, get("/api/payment-batches/" + batchId), null)
+                .andExpect(jsonPath("$.payments[0].status").value("failed"));
+    }
+
+    @Test
+    void refundFromSupplier_isKeptAndCanBeLinkedToTheCredit() throws Exception {
+        String token = managerToken();
+        bankAccount(token);
+        supplierIban(token);
+        String costId = releasedCost(token, "1000.00");
+        String installmentId = json(send(token, get("/api/booking-costs/" + costId), null))
+                .get("installments").get(0).get("bookingCostInstallmentId").asText();
+        send(token, post("/api/booking-cost-installments/" + installmentId + "/payments"),
+                "{\"amount\":1000.00,\"paymentDate\":\"2026-07-15\"}").andExpect(status().isCreated());
+        JsonNode cost = json(send(token, put("/api/booking-costs/" + costId), "{\"supplierId\":\"" + SUPPLIER_TP_3
+                + "\",\"description\":\"Hotel\",\"category\":\"accommodatie\",\"purchasePrice\":950.00}")
+                .andExpect(status().isOk()));
+        String creditId = cost.get("installments").get(1).get("bookingCostInstallmentId").asText();
+
+        upload(token, camt(ORG_IBAN,
+                entry("T-1", "50.00", false, false, null, SUPPLIER_IBAN, "Terugbetaling"),
+                entry("T-2", "75.00", false, false, null, "NL20INGB0001234567", "Boeker")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.skipped").value(1))
+                .andExpect(jsonPath("$.toLink").value(1));
+        JsonNode open = json(send(token, get("/api/bank-transactions"), null)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].supplierName").value("Boutique Hotel Zagreb")));
+        String lineId = open.get(0).get("bankTransactionId").asText();
+
+        send(token, get("/api/bank-transactions/" + lineId + "/linkable?supplierId=" + SUPPLIER_TP_3), null)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].bookingCostInstallmentId").value(creditId))
+                .andExpect(jsonPath("$[0].payable").value(-50.00));
+        send(token, put("/api/bank-transactions/" + lineId + "/link"), "{\"installmentIds\":[\"" + creditId + "\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.matchType").value("installments"));
+        send(token, get("/api/booking-costs/" + costId), null)
+                .andExpect(jsonPath("$.installments[1].status").value("paid"))
+                .andExpect(jsonPath("$.openAmount").value(0));
+        // Een bijschrijving hoort niet bij een overboeking uit een betaalrun.
+        send(token, put("/api/bank-transactions/" + lineId + "/unlink"), null).andExpect(status().isOk());
+        send(token, put("/api/bank-transactions/" + lineId + "/link"),
+                "{\"supplierPaymentId\":\"" + UUID.randomUUID() + "\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void platformAdmin_cannotChangeLinesOfAnotherOrganization() throws Exception {
+        String token = managerToken();
+        bankAccount(token);
+        upload(token, camt(ORG_IBAN, entry("A-1", "12.50", true, false, null, null, "Bankkosten")))
+                .andExpect(status().isCreated());
+        String lineId = json(send(token, get("/api/bank-transactions"), null)).get(0).get("bankTransactionId").asText();
+
+        String admin = adminToken();
+        send(admin, put("/api/bank-transactions/" + lineId + "/ignore"), null).andExpect(status().isForbidden());
+        send(admin, put("/api/bank-transactions/" + lineId + "/link"), "{\"installmentIds\":[\"" + UUID.randomUUID() + "\"]}")
+                .andExpect(status().isForbidden());
     }
 }

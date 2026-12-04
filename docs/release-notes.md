@@ -15,6 +15,11 @@ Zie [voorstel-eigen-rollen.md](voorstel-eigen-rollen.md), §7.2.
 `SUPPLIER_PAYMENT_READ` en `SUPPLIER_PAYMENT_CREATE`; menu *Rapportage inkoop* onder `PURCHASE_READ` (het tabblad per
 leverancier ook `SUPPLIER_PAYMENT_READ`). Een eigen rol ziet *Export boekhouding* pas als een manager het recht aanvinkt.
 
+**Aangescherpt na review (V6).** Een tweede afschrijving voor dezelfde overboeking komt in *Nog te koppelen* (dubbele
+betaling) in plaats van als bevestiging. Terugbetalingen van een bekende leverancier worden ingelezen en koppel je aan
+het tegoed. Een betaalrun met betaalbestand kan niet meer worden geannuleerd. Een geëxporteerde betaling die later
+vervalt, meldt de volgende export (kolom *Vervallen*). Gelijktijdige betaalruns en koppelingen wachten op elkaar.
+
 ## 04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)
 
 | Recht | Betekenis | MANAGER | EMPLOYEE |

@@ -32,7 +32,7 @@ public record ExportBundle(LocalDate from, LocalDate until, LocalDateTime create
     public record Payment(LocalDate paymentDate, String supplierName, String iban, BigDecimal amount, String method,
                           String endToEndId, String remittanceInfo, String note, boolean direct, String receiptFileName,
                           String receiptContentType, byte[] receipt, List<Allocation> allocations,
-                          List<String> invoiceNumbers, boolean correction) {
+                          List<String> invoiceNumbers, boolean correction, boolean withdrawn) {
     }
 
     public record Allocation(String bookingNumber, String description, CostCategory category, String installmentKind,

@@ -24,13 +24,19 @@ public class AccountingExportItem {
     @Column(name = "correction", nullable = false)
     private boolean correction;
 
+    /** De betaling is na een eerdere export teruggeboekt of losgekoppeld: de boekhouding moet haar terugdraaien. */
+    @Column(name = "withdrawn", nullable = false)
+    private boolean withdrawn;
+
     protected AccountingExportItem() {
     }
 
-    public AccountingExportItem(AccountingExportItemId id, LocalDateTime itemVersion, boolean correction) {
+    public AccountingExportItem(AccountingExportItemId id, LocalDateTime itemVersion, boolean correction,
+                                boolean withdrawn) {
         this.id = id;
         this.itemVersion = itemVersion;
         this.correction = correction;
+        this.withdrawn = withdrawn;
     }
 
     public AccountingExportItemId getId() {
@@ -43,5 +49,9 @@ public class AccountingExportItem {
 
     public boolean isCorrection() {
         return correction;
+    }
+
+    public boolean isWithdrawn() {
+        return withdrawn;
     }
 }

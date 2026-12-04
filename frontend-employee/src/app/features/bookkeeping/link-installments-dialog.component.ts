@@ -27,6 +27,7 @@ const cents = (amount: number) => Math.round(amount * 100);
 /**
  * Een afschrijving koppelen aan termijnen van een leverancier (§9): vink aan tot het bedrag op is. Het laatste termijn
  * mag deels worden betaald. Handig als de organisatie zelf betaalt (zonder betaalrun) of de bank het kenmerk kwijt is.
+ * Een bijschrijving van een leverancier werkt net zo met tegoeden: de leverancier betaalt terug.
  */
 @Component({
   selector: 'app-link-installments-dialog',
@@ -37,7 +38,7 @@ const cents = (amount: number) => Math.round(amount * 100);
     MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, TranslatePipe, MoneyPipe,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'bankStatements.linkTitle' | translate }}</h2>
+    <h2 mat-dialog-title>{{ (credit ? 'bankStatements.linkCredits' : 'bankStatements.linkTitle') | translate }}</h2>
     <mat-dialog-content>
       <p class="hint">
         {{ data.transaction.bookingDate | date:'dd-MM-yyyy' }} · <strong>{{ amount | money }}</strong>
@@ -76,14 +77,14 @@ const cents = (amount: number) => Math.round(amount * 100);
                 <td class="cell-num">{{ i.payable | money }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="muted no-installments">{{ 'bankStatements.noInstallments' | translate }}</td></tr>
+              <tr><td colspan="5" class="muted no-installments">{{ (credit ? 'bankStatements.noCredits' : 'bankStatements.noInstallments') | translate }}</td></tr>
             }
           </tbody>
         </table>
         <p class="tally" [class.ok]="remaining() === 0 && chosen().length > 0">
           {{ 'bankStatements.tally' | translate: { chosen: (chosenTotal() | money), amount: (amount | money) } }}
           @if (remaining() > 0 && chosen().length > 0) { — {{ 'bankStatements.remaining' | translate: { rest: (remaining() / 100 | money) } }} }
-          @if (remaining() < 0) { — {{ 'bankStatements.lastPartly' | translate }} }
+          @if (remaining() < 0) { — {{ (credit ? 'bankStatements.lastPartlyCredit' : 'bankStatements.lastPartly') | translate }} }
         </p>
       }
     </mat-dialog-content>
@@ -116,7 +117,9 @@ export class LinkInstallmentsDialogComponent implements OnInit {
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
+  /** Wat er betaald is (positief), of bij een bijschrijving wat er terugkomt (negatief). */
   readonly amount = -this.data.transaction.amount;
+  readonly credit = this.data.transaction.amount > 0;
   suppliers = signal<Supplier[]>([]);
   supplierId = signal<string | null>(this.data.transaction.supplierId);
   installments = signal<LinkableInstallment[]>([]);
@@ -125,17 +128,19 @@ export class LinkInstallmentsDialogComponent implements OnInit {
   loading = signal(false);
   busy = signal(false);
 
-  chosenTotal = computed(() => this.installments()
+  /** Het aangevinkte bedrag in centen, zonder teken (tegoeden zijn negatief). */
+  private chosenCents = computed(() => this.installments()
     .filter((i) => this.chosen().includes(i.bookingCostInstallmentId))
-    .reduce((sum, i) => sum + cents(i.payable), 0) / 100);
-  /** Wat er van de afschrijving nog over is, in centen; negatief = het laatste termijn wordt deels betaald. */
-  remaining = computed(() => cents(this.amount) - cents(this.chosenTotal()));
+    .reduce((sum, i) => sum + Math.abs(cents(i.payable)), 0));
+  chosenTotal = computed(() => (this.credit ? -1 : 1) * this.chosenCents() / 100);
+  /** Wat er van de regel nog over is, in centen; negatief = het laatste termijn wordt deels betaald. */
+  remaining = computed(() => Math.abs(cents(this.amount)) - this.chosenCents());
   /** Het bedrag moet opgaan, en zonder het laatst aangevinkte termijn mag het nog niet op zijn. */
   canLink = computed(() => {
     const chosen = this.chosen();
     if (chosen.length === 0 || this.remaining() > 0) return false;
     const last = this.installments().find((i) => i.bookingCostInstallmentId === chosen[chosen.length - 1]);
-    return !!last && this.remaining() + cents(last.payable) > 0;
+    return !!last && this.remaining() + Math.abs(cents(last.payable)) > 0;
   });
 
   ngOnInit() {

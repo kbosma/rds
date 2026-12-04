@@ -93,9 +93,9 @@ describe('Afletteren, rapportage en export (schermen)', () => {
     let service: jasmine.SpyObj<BankStatementService>;
     let close: jasmine.Spy;
 
-    function setup(amount: number) {
+    function setup(amount: number, list = [inst('i-1', 600), inst('i-2', 400.10), inst('i-3', 250)]) {
       service = jasmine.createSpyObj('BankStatementService', ['linkable', 'link']);
-      service.linkable.and.returnValue(of([inst('i-1', 600), inst('i-2', 400.10), inst('i-3', 250)]));
+      service.linkable.and.returnValue(of(list));
       service.link.and.returnValue(of(tx()));
       close = jasmine.createSpy('close');
       TestBed.configureTestingModule({
@@ -132,6 +132,17 @@ describe('Afletteren, rapportage en export (schermen)', () => {
       expect(c.canLink()).toBeTrue();
       c.toggle(c.installments()[2]);
       expect(c.canLink()).toBeFalse();
+    });
+
+    it('een bijschrijving van de leverancier koppelt aan tegoeden', () => {
+      const c = setup(80, [inst('i-1', -50), inst('i-2', -40)]);
+      expect(c.credit).toBeTrue();
+      c.toggle(c.installments()[0]);
+      expect(c.remaining()).toBe(3000);
+      expect(c.canLink()).toBeFalse();
+      c.toggle(c.installments()[1]);
+      expect(c.chosenTotal()).toBe(-90);
+      expect(c.canLink()).toBeTrue();
     });
   });
 

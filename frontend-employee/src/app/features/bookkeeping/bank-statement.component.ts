@@ -119,11 +119,10 @@ import { LinkInstallmentsDialogComponent, LinkInstallmentsDialogData } from './l
                         <button mat-button class="ignore-btn" (click)="ignore(t, true)" [disabled]="busy()">
                           <mat-icon>visibility_off</mat-icon> {{ 'bankStatements.ignore' | translate }}
                         </button>
-                        @if (t.amount < 0) {
-                          <button mat-stroked-button class="act-update link-installments-btn" (click)="linkInstallments(t)" [disabled]="busy()">
-                            <mat-icon>checklist</mat-icon> {{ 'bankStatements.linkInstallments' | translate }}
-                          </button>
-                        }
+                        <button mat-stroked-button class="act-update link-installments-btn" (click)="linkInstallments(t)" [disabled]="busy()">
+                          <mat-icon>checklist</mat-icon>
+                          {{ (t.amount < 0 ? 'bankStatements.linkInstallments' : 'bankStatements.linkCredits') | translate }}
+                        </button>
                       }
                     </div>
                   }

@@ -92,9 +92,9 @@ public class CsvZipExporter implements AccountingExporter {
             throws IOException {
         Csv csv = direct
                 ? new Csv("Datum", "Verkoper", "Bedrag", "Betaalwijze", "Boekingsnummer", "Omschrijving", "Soort",
-                "Bedrag per boeking", "Notitie", "Bon", "Correctie")
+                "Bedrag per boeking", "Notitie", "Bon", "Correctie", "Vervallen")
                 : new Csv("Datum", "Leverancier", "IBAN", "Bedrag", "Betaalwijze", "Betaalkenmerk", "Omschrijving overboeking",
-                "Facturen", "Boekingsnummer", "Inkooppost", "Termijn", "Bedrag termijn", "Correctie");
+                "Facturen", "Boekingsnummer", "Inkooppost", "Termijn", "Bedrag termijn", "Correctie", "Vervallen");
         for (ExportBundle.Payment payment : bundle.payments()) {
             if (payment.direct() != direct) {
                 continue;
@@ -109,11 +109,12 @@ public class CsvZipExporter implements AccountingExporter {
                 if (direct) {
                     csv.row(payment.paymentDate(), payment.supplierName(), payment.amount(), payment.method(),
                             a.bookingNumber(), a.description(), category(a.category()), a.amount(), payment.note(), receipt,
-                            payment.correction());
+                            payment.correction(), payment.withdrawn());
                 } else {
                     csv.row(payment.paymentDate(), payment.supplierName(), payment.iban(), payment.amount(),
                             payment.method(), payment.endToEndId(), payment.remittanceInfo(), payment.invoiceNumbers(),
-                            a.bookingNumber(), a.description(), a.installmentKind(), a.amount(), payment.correction());
+                            a.bookingNumber(), a.description(), a.installmentKind(), a.amount(), payment.correction(),
+                            payment.withdrawn());
                 }
             }
         }
@@ -165,7 +166,8 @@ public class CsvZipExporter implements AccountingExporter {
 
                 In deze export zit alles uit de periode dat nog niet eerder is geexporteerd. Is iets na een eerdere
                 export gewijzigd, dan staat het er opnieuw in met "ja" in de kolom Correctie: de nieuwe regel
-                vervangt de oude.
+                vervangt de oude. Staat er bij een betaling ook "ja" in de kolom Vervallen, dan is die betaling
+                na de eerdere export door de bank teruggeboekt of in RDS ongedaan gemaakt: draai haar terug.
 
                 Bestanden (puntkomma als scheidingsteken, komma in bedragen, datums als jjjj-mm-dd):
                 - overzicht.csv           verkocht, ontvangen, ingekocht, betaald en marge van de reizen met vertrek

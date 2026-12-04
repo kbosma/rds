@@ -24,6 +24,8 @@ import nl.puurkroatie.rds.purchase.entity.SupplierPayment;
 import nl.puurkroatie.rds.purchase.entity.SupplierPaymentAllocation;
 import nl.puurkroatie.rds.purchase.entity.SupplierPaymentMethod;
 import nl.puurkroatie.rds.purchase.entity.SupplierPaymentStatus;
+import nl.puurkroatie.rds.purchase.entity.ExportItemType;
+import nl.puurkroatie.rds.purchase.repository.AccountingExportItemRepository;
 import nl.puurkroatie.rds.purchase.repository.BankTransactionRepository;
 import nl.puurkroatie.rds.purchase.repository.BookingCostInstallmentRepository;
 import nl.puurkroatie.rds.purchase.repository.OrganizationBankAccountRepository;
@@ -37,6 +39,7 @@ import nl.puurkroatie.rds.purchase.service.CostState;
 import nl.puurkroatie.rds.purchase.service.InstallmentState;
 import nl.puurkroatie.rds.purchase.service.PurchaseAccess;
 import nl.puurkroatie.rds.purchase.service.PurchaseLedger;
+import nl.puurkroatie.rds.purchase.service.PurchaseLock;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +84,8 @@ public class BankStatementServiceImpl implements BankStatementService {
     private final PurchaseLedger ledger;
     private final PurchaseAccess access;
     private final BatchCompletion batchCompletion;
+    private final AccountingExportItemRepository exportItemRepository;
+    private final PurchaseLock lock;
     private final Clock clock;
 
     public BankStatementServiceImpl(BankTransactionRepository transactionRepository,
@@ -93,6 +98,8 @@ public class BankStatementServiceImpl implements BankStatementService {
                                     PurchaseLedger ledger,
                                     PurchaseAccess access,
                                     BatchCompletion batchCompletion,
+                                    AccountingExportItemRepository exportItemRepository,
+                                    PurchaseLock lock,
                                     Clock clock) {
         this.transactionRepository = transactionRepository;
         this.paymentRepository = paymentRepository;
@@ -104,6 +111,8 @@ public class BankStatementServiceImpl implements BankStatementService {
         this.ledger = ledger;
         this.access = access;
         this.batchCompletion = batchCompletion;
+        this.exportItemRepository = exportItemRepository;
+        this.lock = lock;
         this.clock = clock;
     }
 
@@ -116,6 +125,7 @@ public class BankStatementServiceImpl implements BankStatementService {
         UUID organizationId = organization();
         List<Camt053Reader.Statement> statements = Camt053Reader.read(content);
         verifyOwnAccounts(organizationId, statements);
+        lock.lock(organizationId);
 
         List<Camt053Reader.Entry> entries = statements.stream().flatMap(s -> s.entries().stream()).toList();
         Set<String> existing = new HashSet<>(entries.isEmpty() ? List.of()
@@ -123,9 +133,20 @@ public class BankStatementServiceImpl implements BankStatementService {
                         entries.stream().map(Camt053Reader.Entry::bankReference).collect(Collectors.toSet())));
         Set<String> endToEndIds = entries.stream().map(Camt053Reader.Entry::endToEndId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Map<String, SupplierPayment> payments = endToEndIds.isEmpty() ? Map.of()
+        Map<String, SupplierPayment> payments = endToEndIds.isEmpty() ? new HashMap<>()
                 : paymentRepository.findByEndToEndIds(organizationId, endToEndIds).stream()
-                .collect(Collectors.toMap(SupplierPayment::getEndToEndId, Function.identity()));
+                .collect(Collectors.toMap(SupplierPayment::getEndToEndId, Function.identity(), (a, b) -> a, HashMap::new));
+        // Overboekingen waar al een afschrijving aan gekoppeld is: een tweede afschrijving is een dubbele betaling.
+        Set<UUID> debited = payments.isEmpty() ? new HashSet<>()
+                : transactionRepository.findBySupplierPaymentIds(payments.values().stream()
+                        .map(SupplierPayment::getSupplierPaymentId).toList()).stream()
+                .filter(t -> t.getMatchType() != null && t.getMatchType() != BankTransactionMatch.REVERSAL)
+                .map(t -> t.getSupplierPayment().getSupplierPaymentId())
+                .collect(Collectors.toCollection(HashSet::new));
+        Set<String> supplierIbans = supplierRepository.findByTenantOrganization(organizationId).stream()
+                .map(Supplier::getIban)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
         LocalDateTime now = LocalDateTime.now(clock);
         String name = fileName == null || fileName.isBlank() ? null : fileName.strip();
@@ -141,14 +162,18 @@ public class BankStatementServiceImpl implements BankStatementService {
 
         for (Camt053Reader.Statement statement : statements) {
             for (Camt053Reader.Entry entry : statement.entries()) {
-                if (existing.contains(entry.bankReference()) || !seenNow.add(entry.bankReference())) {
+                String key = BankTransactionRepository.key(statement.accountIban(), entry.bankReference());
+                if (existing.contains(key) || !seenNow.add(key)) {
                     alreadyImported++;
                     continue;
                 }
                 SupplierPayment payment = entry.endToEndId() == null ? null : payments.get(entry.endToEndId());
                 boolean euro = entry.currency() == null || EURO.equalsIgnoreCase(entry.currency());
-                boolean returned = !entry.isDebit() || entry.reversal();
-                if (!euro || (returned && payment == null)) {
+                // Een bijschrijving is een terugboeking van onze overboeking. Een afschrijving met RvslInd draait een
+                // eerdere bijschrijving terug: dat is weer een betaling, geen terugboeking.
+                boolean returned = !entry.isDebit();
+                boolean fromSupplier = entry.counterpartyIban() != null && supplierIbans.contains(entry.counterpartyIban());
+                if (!euro || (returned && payment == null && !fromSupplier)) {
                     skipped++;                      // ontvangsten van boekers lopen via Mollie; RDS kent alleen euro's
                     continue;
                 }
@@ -169,6 +194,7 @@ public class BankStatementServiceImpl implements BankStatementService {
                     }
                     transactionRepository.save(transaction.matched(payment, BankTransactionMatch.REVERSAL, now, null));
                 } else if (payment.getAmount().compareTo(entry.amount().negate()) == 0
+                        && !debited.contains(payment.getSupplierPaymentId())
                         && (payment.getStatus() == SupplierPaymentStatus.SENT || payment.getStatus() == SupplierPaymentStatus.PAID)) {
                     if (payment.getStatus() == SupplierPaymentStatus.SENT) {
                         payment = paymentRepository.save(payment.withStatus(SupplierPaymentStatus.PAID, entry.bookingDate(), null));
@@ -178,8 +204,9 @@ public class BankStatementServiceImpl implements BankStatementService {
                         confirmed++;
                     }
                     transactionRepository.save(transaction.matched(payment, BankTransactionMatch.AUTOMATIC, now, null));
+                    debited.add(payment.getSupplierPaymentId());
                 } else {
-                    toLink++;                       // ander bedrag of al mislukt: een medewerker kijkt ernaar
+                    toLink++;                       // ander bedrag, al mislukt of al afgeschreven: een medewerker kijkt ernaar
                     continue;
                 }
                 if (payment.getPaymentBatch() != null) {
@@ -222,8 +249,8 @@ public class BankStatementServiceImpl implements BankStatementService {
         }
         Suggestions suggestions = new Suggestions(organizationId);
         return transactions.stream()
-                .map(t -> t.isIgnored() || !t.isDebit() ? toDto(t, null, List.of()) : toDto(t,
-                        suggestions.supplierFor(t), suggestions.forTransaction(t)))
+                .map(t -> t.isIgnored() ? toDto(t, null, List.of()) : toDto(t, suggestions.supplierFor(t),
+                        t.isDebit() ? suggestions.forTransaction(t) : List.of()))
                 .toList();
     }
 
@@ -247,7 +274,7 @@ public class BankStatementServiceImpl implements BankStatementService {
     public List<LinkableInstallmentDto> linkable(UUID bankTransactionId, UUID supplierId) {
         BankTransaction transaction = transaction(bankTransactionId);
         UUID organizationId = transaction.getTenantOrganization();
-        return payableStates(organizationId, supplierId).stream()
+        return payableStates(organizationId, supplierId, transaction.isDebit() ? 1 : -1).stream()
                 .map(state -> {
                     BookingCostInstallment i = state.installment();
                     BookingCost cost = i.getBookingCost();
@@ -262,7 +289,7 @@ public class BankStatementServiceImpl implements BankStatementService {
 
     @Override
     public BankTransactionDto link(UUID bankTransactionId, BankTransactionLinkDto dto) {
-        BankTransaction transaction = openDebit(bankTransactionId);
+        BankTransaction transaction = openLine(bankTransactionId);
         boolean toPayment = dto.supplierPaymentId() != null;
         boolean toInstallments = dto.installmentIds() != null && !dto.installmentIds().isEmpty();
         if (toPayment == toInstallments) {
@@ -273,9 +300,12 @@ public class BankStatementServiceImpl implements BankStatementService {
         SupplierPayment payment;
         BankTransactionMatch type;
         if (toPayment) {
+            if (!transaction.isDebit()) {
+                throw new ConflictException("Een bijschrijving kan alleen aan een tegoed worden gekoppeld");
+            }
             payment = paymentRepository.findById(dto.supplierPaymentId())
                     .orElseThrow(() -> new EntityNotFoundException("Supplier payment not found with id: " + dto.supplierPaymentId()));
-            access.verifyOrganization(payment.getTenantOrganization());
+            sameOrganization(transaction, payment.getTenantOrganization());
             if (payment.getStatus() != SupplierPaymentStatus.SENT) {
                 throw new ConflictException("Deze overboeking is niet (meer) verstuurd: ze is al betaald of mislukt");
             }
@@ -296,8 +326,9 @@ public class BankStatementServiceImpl implements BankStatementService {
     }
 
     /**
-     * Een betaling maken voor de afschrijving en die verdelen over de gekozen termijnen, op volgorde: elk termijn krijgt
-     * wat er nog op te betalen is, het laatste eventueel een deel. Het bedrag moet precies opgaan.
+     * Een betaling maken voor de regel en die verdelen over de gekozen termijnen, op volgorde: elk termijn krijgt wat er
+     * nog op te betalen is, het laatste eventueel een deel. Het bedrag moet precies opgaan. Een bijschrijving werkt net
+     * zo met tegoeden (negatieve bedragen): de leverancier betaalt terug.
      */
     private SupplierPayment payInstallments(BankTransaction transaction, List<UUID> installmentIds) {
         if (new HashSet<>(installmentIds).size() != installmentIds.size()) {
@@ -311,7 +342,7 @@ public class BankStatementServiceImpl implements BankStatementService {
                 .collect(Collectors.toMap(BookingCostInstallment::getBookingCostInstallmentId, Function.identity()));
         Supplier supplier = null;
         for (BookingCostInstallment installment : installments) {
-            access.verifyOrganization(installment.getTenantOrganization());
+            sameOrganization(transaction, installment.getTenantOrganization());
             BookingCost cost = installment.getBookingCost();
             if (cost.getPurchaseMethod() != PurchaseMethod.ON_ACCOUNT || installment.isCancelled()) {
                 throw new ConflictException("Alleen termijnen van inkoop op rekening die niet vervallen zijn, kunnen betaald worden");
@@ -323,27 +354,31 @@ public class BankStatementServiceImpl implements BankStatementService {
         }
         Map<UUID, InstallmentState> states = states(installments);
 
-        BigDecimal remaining = transaction.getAmount().negate();
+        // Afschrijving: positief (wij betalen); bijschrijving: negatief (de leverancier betaalt een tegoed terug).
+        BigDecimal total = transaction.getAmount().negate();
+        int sign = total.signum();
+        BigDecimal remaining = total;
         Map<BookingCostInstallment, BigDecimal> split = new LinkedHashMap<>();
         for (UUID id : installmentIds) {
             InstallmentState state = states.get(id);
             BigDecimal payable = state.payable();
-            if (payable.signum() <= 0) {
-                throw new ConflictException("Een gekozen termijn is al betaald of zit in een betaalrun");
+            if (payable.signum() != sign) {
+                throw new ConflictException(sign > 0 ? "Een gekozen termijn is al betaald of zit in een betaalrun"
+                        : "Een bijschrijving kan alleen aan een tegoed worden gekoppeld dat nog open staat");
             }
-            if (remaining.signum() <= 0) {
-                throw new ConflictException("Er zijn meer termijnen gekozen dan het bedrag van de afschrijving dekt");
+            if (remaining.signum() != sign) {
+                throw new ConflictException("Er zijn meer termijnen gekozen dan het bedrag van de regel dekt");
             }
-            BigDecimal part = payable.min(remaining);
+            BigDecimal part = sign > 0 ? payable.min(remaining) : payable.max(remaining);
             split.put(byId.get(id), part);
             remaining = remaining.subtract(part);
         }
         if (remaining.signum() != 0) {
-            throw new ConflictException("De afschrijving is € " + remaining.toPlainString()
+            throw new ConflictException("De regel is € " + remaining.abs().toPlainString()
                     + " meer dan er op de gekozen termijnen openstaat");
         }
         SupplierPayment payment = paymentRepository.save(SupplierPayment.paid(supplier, SupplierPaymentMethod.TRANSFER,
-                transaction.getAmount().negate(), transaction.getBookingDate(), "Gekoppeld aan het bankafschrift"));
+                total, transaction.getBookingDate(), "Gekoppeld aan het bankafschrift"));
         split.forEach((installment, amount) -> allocationRepository.save(
                 new SupplierPaymentAllocation(payment, installment, amount)));
         return payment;
@@ -351,8 +386,7 @@ public class BankStatementServiceImpl implements BankStatementService {
 
     @Override
     public BankTransactionDto unlink(UUID bankTransactionId) {
-        BankTransaction transaction = transaction(bankTransactionId);
-        access.verifyOrganization(transaction.getTenantOrganization());
+        BankTransaction transaction = ownTransaction(bankTransactionId);
         BankTransactionMatch type = transaction.getMatchType();
         if (type == null) {
             throw new ConflictException("Deze regel is niet gekoppeld");
@@ -363,9 +397,15 @@ public class BankStatementServiceImpl implements BankStatementService {
         SupplierPayment payment = transaction.getSupplierPayment();
         BankTransaction saved = transactionRepository.save(transaction.unmatched());
         if (payment != null && type == BankTransactionMatch.INSTALLMENTS) {
-            allocationRepository.deleteAll(allocationRepository.findBySupplierPaymentId(payment.getSupplierPaymentId()));
-            paymentRepository.delete(payment);
-            paymentRepository.flush();
+            if (exportItemRepository.isExported(ExportItemType.SUPPLIER_PAYMENT, payment.getSupplierPaymentId())) {
+                // Al naar de boekhouding: bewaren als vervallen, zodat de volgende export het terugdraait.
+                paymentRepository.save(payment.withStatus(SupplierPaymentStatus.FAILED, null,
+                        "Losgekoppeld van het bankafschrift"));
+            } else {
+                allocationRepository.deleteAll(allocationRepository.findBySupplierPaymentId(payment.getSupplierPaymentId()));
+                paymentRepository.delete(payment);
+                paymentRepository.flush();
+            }
         } else if (payment != null && payment.getStatus() == SupplierPaymentStatus.PAID) {
             PaymentBatch batch = payment.getPaymentBatch();
             paymentRepository.save(payment.withStatus(SupplierPaymentStatus.SENT,
@@ -379,8 +419,7 @@ public class BankStatementServiceImpl implements BankStatementService {
 
     @Override
     public BankTransactionDto ignore(UUID bankTransactionId, boolean ignored) {
-        BankTransaction transaction = transaction(bankTransactionId);
-        access.verifyOrganization(transaction.getTenantOrganization());
+        BankTransaction transaction = ownTransaction(bankTransactionId);
         if (transaction.getMatchType() != null) {
             throw new ConflictException("Deze regel is al gekoppeld; koppel hem eerst los");
         }
@@ -479,13 +518,16 @@ public class BankStatementServiceImpl implements BankStatementService {
     // Hulp
     // ---------------------------------------------------------------------------------------------------------------
 
-    /** Termijnen van een leverancier met nog iets te betalen (geen tegoed, niet in een betaalrun). */
-    private List<InstallmentState> payableStates(UUID organizationId, UUID supplierId) {
+    /**
+     * Termijnen van een leverancier die bij de regel passen (niet in een betaalrun): bij een afschrijving wat nog te
+     * betalen is ({@code sign} 1), bij een bijschrijving een tegoed dat nog terug moet komen ({@code sign} -1).
+     */
+    private List<InstallmentState> payableStates(UUID organizationId, UUID supplierId, int sign) {
         List<BookingCostInstallment> installments = installmentRepository.findActiveForSupplier(organizationId, supplierId);
         Map<UUID, InstallmentState> states = states(installments);
         return installments.stream()
                 .map(i -> states.get(i.getBookingCostInstallmentId()))
-                .filter(s -> s.payable().signum() > 0)
+                .filter(s -> s.payable().signum() == sign)
                 .toList();
     }
 
@@ -521,16 +563,31 @@ public class BankStatementServiceImpl implements BankStatementService {
         return transaction;
     }
 
-    private BankTransaction openDebit(UUID id) {
-        BankTransaction transaction = transaction(id);
-        access.verifyOrganization(transaction.getTenantOrganization());
+    private BankTransaction openLine(UUID id) {
+        BankTransaction transaction = ownTransaction(id);
         if (!transaction.isOpen()) {
             throw new ConflictException("Deze regel is al gekoppeld of genegeerd");
         }
-        if (!transaction.isDebit()) {
-            throw new ConflictException("Alleen een afschrijving kan aan een betaling worden gekoppeld");
-        }
         return transaction;
+    }
+
+    /**
+     * Wijzigen kan alleen binnen de eigen organisatie, ook voor een platformbeheerder: een koppeling legt betalingen
+     * vast bij de organisatie van wie het afschrift is. Het slot voorkomt dat gelijktijdig koppelen termijnen dubbel
+     * betaalt.
+     */
+    private BankTransaction ownTransaction(UUID id) {
+        UUID organizationId = organization();
+        lock.lock(organizationId);
+        BankTransaction transaction = transaction(id);
+        sameOrganization(transaction, organizationId);
+        return transaction;
+    }
+
+    private static void sameOrganization(BankTransaction transaction, UUID organizationId) {
+        if (!transaction.getTenantOrganization().equals(organizationId)) {
+            throw new AccessDeniedException("Access denied: resource belongs to another organization");
+        }
     }
 
     /** Het afschrift hoort bij één organisatie: een platformbeheerder zonder organisatie kan het niet inlezen. */

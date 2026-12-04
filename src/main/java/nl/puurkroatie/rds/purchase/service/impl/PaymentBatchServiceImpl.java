@@ -36,6 +36,7 @@ import nl.puurkroatie.rds.purchase.service.BatchCompletion;
 import nl.puurkroatie.rds.purchase.service.BookerPayments;
 import nl.puurkroatie.rds.purchase.service.CostState;
 import nl.puurkroatie.rds.purchase.service.FourEyes;
+import nl.puurkroatie.rds.purchase.service.PurchaseLock;
 import nl.puurkroatie.rds.purchase.service.InstallmentState;
 import nl.puurkroatie.rds.purchase.service.PaymentBatchService;
 import nl.puurkroatie.rds.purchase.service.PurchaseAccess;
@@ -84,6 +85,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
     private final PurchaseLedger ledger;
     private final PurchaseAccess access;
     private final FourEyes fourEyes;
+    private final PurchaseLock lock;
     private final BatchCompletion batchCompletion;
     private final Clock clock;
 
@@ -99,6 +101,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
                                    PurchaseLedger ledger,
                                    PurchaseAccess access,
                                    FourEyes fourEyes,
+                                   PurchaseLock lock,
                                    BatchCompletion batchCompletion,
                                    Clock clock) {
         this.batchRepository = batchRepository;
@@ -113,6 +116,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
         this.ledger = ledger;
         this.access = access;
         this.fourEyes = fourEyes;
+        this.lock = lock;
         this.batchCompletion = batchCompletion;
         this.clock = clock;
     }
@@ -149,6 +153,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
     public PaymentBatchDto create(PaymentBatchCreateDto dto) {
         UUID organizationId = TenantContext.getOrganizationId();
         requirePayViaRds(organizationId);
+        lock.lock(organizationId);
         OrganizationBankAccount account = bankAccount(organizationId, dto.organizationBankAccountId());
         LocalDate today = LocalDate.now(clock);
         LocalDate execution = dto.executionDate() != null ? dto.executionDate() : WorkingDays.next(today);
@@ -250,6 +255,11 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
         PaymentBatch batch = editableBatch(id);
         if (batch.getStatus() == PaymentBatchStatus.COMPLETED || batch.getStatus() == PaymentBatchStatus.CANCELLED) {
             throw new ConflictException("Deze betaalrun is al afgerond of geannuleerd");
+        }
+        if (batch.getStatus() == PaymentBatchStatus.FILE_CREATED) {
+            // Het bestand kan al bij de bank liggen: annuleren zou de termijnen vrijgeven voor een tweede betaling.
+            throw new ConflictException("Het betaalbestand is al gemaakt en kan al bij de bank zijn. Zet de overboekingen"
+                    + " die de bank niet heeft uitgevoerd op mislukt, of lees het bankafschrift in");
         }
         List<SupplierPayment> payments = paymentRepository.findByBatchId(id);
         if (payments.stream().anyMatch(p -> p.getStatus() == SupplierPaymentStatus.PAID)) {
@@ -496,7 +506,10 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
                 .orElseThrow(() -> new ConflictException("Leg eerst een betaalrekening vast"));
     }
 
+    /** Eerst het slot van de organisatie (tegen dubbel toewijzen), dan de betaalrun lezen zoals ze nu is. */
     private PaymentBatch editableBatch(UUID id) {
+        lock.lock(batchRepository.findOrganizationId(id)
+                .orElseThrow(() -> new EntityNotFoundException("Payment batch not found with id: " + id)));
         PaymentBatch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Payment batch not found with id: " + id));
         access.verifyOrganization(batch.getTenantOrganization());

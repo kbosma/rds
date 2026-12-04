@@ -23,21 +23,32 @@ een bankkoppeling via een API. Gebruik: [handleiding.md](handleiding.md) §6.9, 
 **Keuzes bij het bouwen van fase 3** (aanvulling op het ontwerp):
 
 - **Bankafschrift.** Alleen camt.053, elke versie. Bijschrijvingen zonder bekend betaalkenmerk en regels in een andere
-  munt worden overgeslagen: ontvangsten van boekers lopen via Mollie. Een afschrift moet van een eigen betaalrekening
+  munt worden overgeslagen: ontvangsten van boekers lopen via Mollie. Een bijschrijving van het IBAN van een bekende
+  leverancier (een terugbetaling) komt wel in *nog te koppelen* en koppel je aan het tegoed. Een afschrift moet van een eigen betaalrekening
   zijn, als de organisatie die heeft vastgelegd. Een verzamelboeking wordt per overboeking gesplitst.
 - Een afschrijving met het kenmerk van een overboeking die al met de hand op betaald stond, wordt alleen gekoppeld
-  (*bevestigd door de bank*); de betaaldatum blijft staan.
+  (*bevestigd door de bank*); de betaaldatum blijft staan. Staat er al een afschrijving bij die overboeking, dan is een
+  tweede een **dubbele betaling**: die komt in *nog te koppelen*. Het kenmerk van de bank is uniek per rekening.
+- Alleen een **bijschrijving** met het kenmerk van een overboeking is een terugboeking. Een afschrijving met RvslInd
+  (de bank draait een eerdere terugboeking terug) is weer een afschrijving.
 - **Handmatig koppelen aan termijnen** legt een betaling (*overboeking*) vast op die termijnen. Het bedrag wordt in
   volgorde verdeeld; het laatste termijn mag deels betaald worden. Meer dan de termijnen kan niet. Bij een leverancier
   buiten de euro pas je eerst de inkoopprijs aan (logboek van prijswijzigingen), en koppel je daarna. Dat is eenvoudiger
   dan het automatisch aanpassen uit besluit 3.
 - **Ontkoppelen** zet een overboeking uit een run terug op *verstuurd*; een betaling die bij het koppelen aan termijnen
-  ontstond wordt verwijderd. Een terugboeking ontkoppel je niet.
+  ontstond wordt verwijderd, of *mislukt* als ze al geëxporteerd is. Een terugboeking ontkoppel je niet. Koppelen en
+  ontkoppelen kan alleen binnen de eigen organisatie, ook voor een platformbeheerder.
+- **Annuleren** van een betaalrun kan niet meer als het betaalbestand gemaakt is: het kan al bij de bank liggen. Zet dan
+  de overboekingen die de bank niet uitvoerde op mislukt.
+- **Gelijktijdig werken.** Een betaalrun maken of wijzigen, een afschrift inlezen, koppelen, een betaling vastleggen en
+  een export maken nemen een slot per organisatie, zodat twee verzoeken tegelijk hetzelfde termijn niet dubbel betalen.
 - **Rapportage** gaat over de reizen die in de periode vertrekken (status *boeking* tot en met *afgerond*). Per
   leverancier komen daar de algemene kosten bij die in de periode zijn vastgelegd.
 - **Export.** Een onderdeel gaat mee als het in de periode valt en nieuw of gewijzigd is (gewijzigd = correctie).
   Iets uit een eerdere periode gaat mee als het daarna is gewijzigd, of als het pas na de vorige export is ingevoerd.
-  Een reis telt in de maand van vertrek, een prijswijziging op de dag dat hij is gemaakt. De kolommen (besluit 13) staan
+  Een reis telt in de maand van vertrek, een prijswijziging op de dag dat hij is gemaakt. Een geëxporteerde betaling
+  die daarna is teruggeboekt, losgekoppeld of verwijderd, gaat één keer mee als correctie met *Vervallen* = *ja*; ze
+  wordt daarom niet meer echt verwijderd maar op *mislukt* gezet. De kolommen (besluit 13) staan
   in de handleiding §6.11; ze worden nog met de boekhouders van de eerste organisaties nagelopen.
 - De rechten `ACCOUNTING_EXPORT_READ/CREATE` zijn alleen voor MANAGER. Het bankafschrift en de rapportage vallen onder
   de bestaande rechten `SUPPLIER_PAYMENT_*` en `PURCHASE_READ`.

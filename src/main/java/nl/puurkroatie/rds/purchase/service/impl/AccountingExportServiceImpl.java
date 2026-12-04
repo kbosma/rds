@@ -39,6 +39,7 @@ import nl.puurkroatie.rds.purchase.repository.SupplierPaymentAllocationRepositor
 import nl.puurkroatie.rds.purchase.repository.SupplierPaymentRepository;
 import nl.puurkroatie.rds.purchase.service.AccountingExportService;
 import nl.puurkroatie.rds.purchase.service.PurchaseAccess;
+import nl.puurkroatie.rds.purchase.service.PurchaseLock;
 import nl.puurkroatie.rds.purchase.service.TripFigures;
 import nl.puurkroatie.rds.purchase.service.TripFigures.Trip;
 import org.springframework.security.access.AccessDeniedException;
@@ -88,6 +89,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
     private final PurchaseAccess access;
     private final Clock clock;
     private final CreatedByNameResolver names;
+    private final PurchaseLock lock;
 
     public AccountingExportServiceImpl(AccountingExportRepository exportRepository,
                                        AccountingExportItemRepository itemRepository,
@@ -102,7 +104,8 @@ public class AccountingExportServiceImpl implements AccountingExportService {
                                        AccountingExporter exporter,
                                        PurchaseAccess access,
                                        Clock clock,
-                                       CreatedByNameResolver names) {
+                                       CreatedByNameResolver names,
+                                       PurchaseLock lock) {
         this.exportRepository = exportRepository;
         this.itemRepository = itemRepository;
         this.invoiceRepository = invoiceRepository;
@@ -117,6 +120,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
         this.access = access;
         this.clock = clock;
         this.names = names;
+        this.lock = lock;
     }
 
     @Override
@@ -159,6 +163,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
     public AccountingExportDto create(AccountingExportCreateDto dto) {
         UUID organizationId = organization();
         PurchaseReportServiceImpl.validate(dto.periodFrom(), dto.periodUntil());
+        lock.lock(organizationId);              // twee exports tegelijk zouden dezelfde onderdelen bevatten
         Selection selection = new Selection(organizationId, dto.periodFrom(), dto.periodUntil());
         List<Selected> selected = selection.selected();
         if (selected.isEmpty()) {
@@ -170,7 +175,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
                 exporter.format(), file.content(), file.fileName(), bundle.itemCount(), bundle.correctionCount()));
         itemRepository.saveAll(selected.stream()
                 .map(s -> new AccountingExportItem(new AccountingExportItemId(export.getAccountingExportId(), s.type(), s.id()),
-                        s.version(), s.correction()))
+                        s.version(), s.correction(), s.withdrawn()))
                 .toList());
         return new AccountingExportDto(export.getAccountingExportId(), export.getPeriodFrom(), export.getPeriodUntil(),
                 export.getFormat(), export.getFileName(), export.getItemCount(), export.getCorrectionCount(),
@@ -195,7 +200,12 @@ public class AccountingExportServiceImpl implements AccountingExportService {
     private record Candidate(ExportItemType type, UUID id, LocalDate date, LocalDateTime created, LocalDateTime version) {
     }
 
-    private record Selected(ExportItemType type, UUID id, LocalDateTime version, boolean correction) {
+    /** {@code withdrawn}: een eerder geëxporteerde betaling die niet meer betaald is (teruggeboekt of losgekoppeld). */
+    private record Selected(ExportItemType type, UUID id, LocalDateTime version, boolean correction, boolean withdrawn) {
+
+        Selected(ExportItemType type, UUID id, LocalDateTime version, boolean correction) {
+            this(type, id, version, correction, false);
+        }
     }
 
     /** Wat er voor één organisatie en periode in de export komt, en de gegevens om de export te maken. */
@@ -204,7 +214,8 @@ public class AccountingExportServiceImpl implements AccountingExportService {
         private final UUID organizationId;
         private final LocalDate from;
         private final LocalDate until;
-        private final Map<String, LocalDateTime> exported;
+        /** Per onderdeel hoe het in de laatste export zat. */
+        private final Map<String, AccountingExportItemRepository.Exported> exported;
         private final LocalDateTime lastExportAt;
         private final Map<UUID, Trip> trips = new HashMap<>();
         private final Map<UUID, BookingCostPriceChange> priceChanges;
@@ -216,8 +227,8 @@ public class AccountingExportServiceImpl implements AccountingExportService {
             this.until = until;
             List<AccountingExportItemRepository.Exported> exportedItems = itemRepository.findExported(organizationId);
             this.exported = exportedItems.stream()
-                    .collect(Collectors.toMap(e -> key(e.itemType(), e.itemId()),
-                            AccountingExportItemRepository.Exported::itemVersion));
+                    .collect(Collectors.toMap(e -> key(e.itemType(), e.itemId()), Function.identity(),
+                            (a, b) -> a.exportedAt().isAfter(b.exportedAt()) ? a : b));
             this.lastExportAt = exportRepository.findLastCreatedAt(organizationId);
             this.priceChanges = priceChangeRepository.findByOrganization(organizationId).stream()
                     .collect(Collectors.toMap(BookingCostPriceChange::getBookingCostPriceChangeId, Function.identity()));
@@ -244,14 +255,33 @@ public class AccountingExportServiceImpl implements AccountingExportService {
             priceChanges.values().forEach(p -> candidates.add(new Candidate(ExportItemType.PRICE_CHANGE,
                     p.getBookingCostPriceChangeId(), p.getCreatedAt().toLocalDate(), p.getCreatedAt(),
                     latest(p.getCreatedAt(), p.getModifiedAt()))));
-            return candidates.stream().map(this::select).filter(Objects::nonNull).toList();
+            List<Selected> result = new ArrayList<>(candidates.stream().map(this::select).filter(Objects::nonNull).toList());
+            result.addAll(withdrawnPayments(candidates));
+            return result;
+        }
+
+        /**
+         * Betalingen die al geëxporteerd waren maar nu niet meer betaald zijn (de bank boekte ze terug, of een koppeling
+         * met het afschrift is ongedaan gemaakt): de boekhouding moet ze terugdraaien. Ongeacht de periode.
+         */
+        private List<Selected> withdrawnPayments(List<Candidate> candidates) {
+            Set<UUID> paid = candidates.stream()
+                    .filter(c -> c.type() == ExportItemType.SUPPLIER_PAYMENT)
+                    .map(Candidate::id)
+                    .collect(Collectors.toSet());
+            LocalDateTime now = LocalDateTime.now(clock);
+            return exported.values().stream()
+                    .filter(e -> e.itemType() == ExportItemType.SUPPLIER_PAYMENT && !e.withdrawn() && !paid.contains(e.itemId()))
+                    .map(e -> new Selected(ExportItemType.SUPPLIER_PAYMENT, e.itemId(), now, true, true))
+                    .toList();
         }
 
         private Selected select(Candidate c) {
             if (c.date() == null || c.date().isAfter(until)) {
                 return null;
             }
-            LocalDateTime before = exported.get(key(c.type(), c.id()));
+            AccountingExportItemRepository.Exported last = exported.get(key(c.type(), c.id()));
+            LocalDateTime before = last == null ? null : last.itemVersion();
             boolean changed = before != null && c.version().isAfter(before);
             if (!c.date().isBefore(from)) {
                 return before == null || changed ? new Selected(c.type(), c.id(), c.version(), before != null) : null;
@@ -283,7 +313,8 @@ public class AccountingExportServiceImpl implements AccountingExportService {
 
             return new ExportBundle(from, until, now,
                     invoiceRows(byType.getOrDefault(ExportItemType.PURCHASE_INVOICE, Map.of())),
-                    paymentRows(byType.getOrDefault(ExportItemType.SUPPLIER_PAYMENT, Map.of())),
+                    paymentRows(byType.getOrDefault(ExportItemType.SUPPLIER_PAYMENT, Map.of()),
+                            selected.stream().filter(Selected::withdrawn).map(Selected::id).collect(Collectors.toSet())),
                     tripRows,
                     byType.getOrDefault(ExportItemType.BOOKER_PAYMENT, Map.of()).entrySet().stream()
                             .map(e -> receiptRow(receipts.get(e.getKey()), e.getValue()))
@@ -323,7 +354,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
                 cost == null ? null : cost.getCategory(), bookingNumber(cost));
     }
 
-    private List<ExportBundle.Payment> paymentRows(Map<UUID, Boolean> selected) {
+    private List<ExportBundle.Payment> paymentRows(Map<UUID, Boolean> selected, Set<UUID> withdrawn) {
         if (selected.isEmpty()) {
             return List.of();
         }
@@ -358,7 +389,7 @@ public class AccountingExportServiceImpl implements AccountingExportService {
                                     a.getInstallment().getBookingCost().getDescription(),
                                     a.getInstallment().getBookingCost().getCategory(),
                                     a.getInstallment().getKind().toValue(), a.getAmount())).toList(),
-                            numbers, selected.get(p.getSupplierPaymentId()));
+                            numbers, selected.get(p.getSupplierPaymentId()), withdrawn.contains(p.getSupplierPaymentId()));
                 })
                 .toList();
     }

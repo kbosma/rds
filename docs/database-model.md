@@ -1143,19 +1143,20 @@ Een termijn heeft (berekend, niet opgeslagen) de status `IN_PAYMENT_RUN` zolang 
 
 ### bank_transaction *(V5)*
 
-Een regel uit een ingelezen bankafschrift (camt.053). Alleen afschrijvingen en terugboekingen van onze eigen
-overboekingen worden bewaard; bijschrijvingen (ontvangsten van boekers) lopen via Mollie. Multi-tenant.
+Een regel uit een ingelezen bankafschrift (camt.053). Alleen afschrijvingen, terugboekingen van onze eigen
+overboekingen en bijschrijvingen van een bekende leverancier (terugbetalingen) worden bewaard; andere bijschrijvingen
+(ontvangsten van boekers) lopen via Mollie. Multi-tenant.
 
 | Kolom | Type | Constraints | Omschrijving |
 |-------|------|-------------|--------------|
 | bank_transaction_id | UUID | PK | |
 | account_iban | VARCHAR(34) | NOT NULL | eigen rekening waarop de regel staat |
 | booking_date | DATE | NOT NULL | boekdatum bij de bank |
-| amount | NUMERIC(12,2) | NOT NULL | negatief = afschrijving, positief = terugboeking |
+| amount | NUMERIC(12,2) | NOT NULL | negatief = afschrijving, positief = terugboeking of terugbetaling |
 | counterparty_iban, counterparty_name | VARCHAR(34), VARCHAR(140) | | tegenpartij |
 | description | VARCHAR(500) | | omschrijving van de regel |
 | end_to_end_id | VARCHAR(35) | | betaalkenmerk; `NOTPROVIDED` wordt leeg |
-| bank_reference | VARCHAR(120) | NOT NULL, UNIQUE (tenant_organization, bank_reference) | kenmerk van de bank (bij een verzamelboeking `kenmerk/1`, `/2`; zonder kenmerk afgeleid van de regel); voorkomt dubbel inlezen |
+| bank_reference | VARCHAR(120) | NOT NULL, UNIQUE (tenant_organization, account_iban, bank_reference) (V6) | kenmerk van de bank (bij een verzamelboeking `kenmerk/1`, `/2`; zonder kenmerk afgeleid van de regel); voorkomt dubbel inlezen |
 | file_name | VARCHAR(255) | | bestand waaruit de regel kwam |
 | supplier_payment_id | UUID | FK → supplier_payment, ON DELETE SET NULL | de gekoppelde betaling |
 | match_type | VARCHAR(20) | CHECK | `AUTOMATIC`, `PAYMENT`, `INSTALLMENTS`, `REVERSAL`; leeg = nog te koppelen |
@@ -1190,6 +1191,7 @@ export mee als correctie.
 | item_id | UUID | PK | id van het onderdeel (geen FK: verschillende tabellen) |
 | item_version | TIMESTAMP | NOT NULL | gewijzigd-op bij de export; bij een reis de laatste wijziging van boeking, regels, activiteiten en inkoop |
 | correction | BOOLEAN | NOT NULL, default FALSE | eerder geëxporteerd en daarna gewijzigd |
+| withdrawn | BOOLEAN | NOT NULL, default FALSE (V6) | een eerder geëxporteerde betaling die niet meer betaald is (teruggeboekt, losgekoppeld of verwijderd) |
 
 **Frontend bestanden:**
 - Model: `frontend-employee/src/app/shared/models/purchase.model.ts`, `purchase-invoice.model.ts` (facturen, betaalruns, bankgegevens)

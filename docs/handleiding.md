@@ -881,11 +881,13 @@ Een concept of goedgekeurde run kun je **annuleren**: de termijnen komen weer vr
 | Afschrijving met het **betaalkenmerk** van een verstuurde overboeking, en hetzelfde bedrag | De overboeking op **betaald** met de datum van de bank; de termijnen zijn betaald en de run wordt afgerond als alles is afgehandeld. Stond hij al met de hand op betaald, dan bevestigt de bank het alleen. |
 | **Terugboeking** met het betaalkenmerk van een overboeking | De overboeking op **mislukt** met de notitie *Teruggeboekt door de bank op …*; de termijnen komen weer vrij voor een volgende run. De melding noemt de leverancier: controleer het IBAN. |
 | Andere afschrijving (zonder bekend kenmerk, of met een ander bedrag) | Komt in de lijst **Nog te koppelen**. |
-| Bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt | Overgeslagen. Ontvangsten van boekers lopen via Mollie. |
+| Afschrijving met het kenmerk van een overboeking waar al een afschrijving bij staat | Een **dubbele betaling**: komt in **Nog te koppelen**, zodat je het ziet. |
+| Bijschrijving van het IBAN van een bekende leverancier (een terugbetaling) | Komt in **Nog te koppelen**; koppel hem met **Koppel aan tegoed**. |
+| Andere bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt | Overgeslagen. Ontvangsten van boekers lopen via Mollie. |
 
-**Nog te koppelen.** Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er *Waarschijnlijk …*. RDS doet **voorstellen**: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). **Koppelen** neemt een voorstel over. Met **Koppel aan termijnen** kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (*overboeking*) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je **opzij**; met *Ook opzijgezette regels tonen* zie je ze terug en zet je ze terug.
+**Nog te koppelen.** Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er *Waarschijnlijk …*. RDS doet **voorstellen**: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). **Koppelen** neemt een voorstel over. Met **Koppel aan termijnen** kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (*overboeking*) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Een terugbetaling van een leverancier koppel je met **Koppel aan tegoed** aan zijn openstaande tegoed (een negatief termijn, bijvoorbeeld na een prijsverlaging). Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je **opzij**; met *Ook opzijgezette regels tonen* zie je ze terug en zet je ze terug.
 
-**Gekoppeld.** Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: *automatisch herkend*, *handmatig aan overboeking*, *handmatig aan termijnen* of *teruggeboekt*. **Ontkoppelen** draait het koppelen terug. Een overboeking uit een run staat dan weer op *verstuurd*. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd. Een terugboeking ontkoppel je niet.
+**Gekoppeld.** Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: *automatisch herkend*, *handmatig aan overboeking*, *handmatig aan termijnen* of *teruggeboekt*. **Ontkoppelen** draait het koppelen terug. Een overboeking uit een run staat dan weer op *verstuurd*. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd; was ze al geëxporteerd, dan gaat ze op *mislukt* en meldt de volgende export haar als vervallen. Een terugboeking ontkoppel je niet. Het kenmerk van de bank geldt per rekening: twee rekeningen bij verschillende banken mogen hetzelfde kenmerk gebruiken.
 
 Een leverancier buiten de euro schrijft vaak een ander eurobedrag af dan afgesproken. Is de afschrijving hoger dan de termijnen, dan weigert RDS het koppelen en noemt het verschil. Pas dan eerst de inkoopprijs aan (die komt in het logboek van prijswijzigingen) en koppel daarna.
 
@@ -910,6 +912,7 @@ Wat er in een export komt:
 - Wat na een eerdere export is **gewijzigd**, gaat opnieuw mee als **correctie** (kolom *Correctie* = *ja*). Dat geldt ook als het in een eerdere periode valt.
 - Iets uit een eerdere periode dat pas ná de vorige export is ingevoerd (bijvoorbeeld een late factuur), gaat ook mee.
 - Wat na de periode valt, wacht op een volgende export.
+- Een betaling die al geëxporteerd was en daarna is teruggeboekt, losgekoppeld of verwijderd, gaat één keer mee met *Correctie* = *ja* en *Vervallen* = *ja*: de boekhouder draait haar terug. Zo'n betaling wordt daarom niet echt verwijderd maar op *mislukt* gezet.
 
 Een factuur telt op de factuurdatum, een betaling op de betaaldatum, een reis in de maand van vertrek, een ontvangst op de datum dat Mollie hem als betaald meldde en een prijswijziging op de dag dat hij is gemaakt.
 
@@ -918,7 +921,7 @@ Een factuur telt op de factuurdatum, een betaling op de betaaldatum, een reis in
 | `LEESMIJ.txt` | Uitleg van de bestanden, de periode en het formaat |
 | `overzicht.csv` | Totalen: reizen, verkocht, ontvangen, ingekocht, betaald, marge (vóór btw) |
 | `inkoopfacturen.csv` + map `facturen/` | Per factuurregel: factuurnummer, datums, leverancier, IBAN, bedragen, soort, boeking en de bestandsnaam van de pdf |
-| `betalingen.csv` | Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen |
+| `betalingen.csv` | Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen (kolom *Vervallen*: teruggedraaid na een eerdere export) |
 | `directe-aankopen.csv` + map `bonnen/` | Direct gekocht of voorgeschoten, met de bon |
 | `verkoop.csv` | Verkoop per reis en soort |
 | `ontvangsten.csv` | Ontvangsten van boekers via Mollie |

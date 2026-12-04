@@ -10,9 +10,14 @@ import java.util.UUID;
 
 public interface BankTransactionRepository extends JpaRepository<BankTransaction, UUID> {
 
-    /** Welke van deze bankkenmerken al zijn ingelezen (tegen dubbel inlezen). */
-    @Query("SELECT t.bankReference FROM BankTransaction t WHERE t.tenantOrganization = :organizationId "
-            + "AND t.bankReference IN :references")
+    /** Sleutel tegen dubbel inlezen: het kenmerk van de bank is uniek per rekening. */
+    static String key(String accountIban, String bankReference) {
+        return accountIban + "|" + bankReference;
+    }
+
+    /** Welke van deze bankkenmerken al zijn ingelezen, als {@link #key(String, String)} (tegen dubbel inlezen). */
+    @Query("SELECT CONCAT(t.accountIban, '|', t.bankReference) FROM BankTransaction t "
+            + "WHERE t.tenantOrganization = :organizationId AND t.bankReference IN :references")
     List<String> findExistingReferences(UUID organizationId, Collection<String> references);
 
     /** Nog te koppelen, of (met {@code includeIgnored}) ook de regels die niet bij het reisdossier horen. */

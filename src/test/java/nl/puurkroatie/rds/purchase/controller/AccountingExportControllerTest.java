@@ -13,6 +13,7 @@ import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -143,6 +144,36 @@ class AccountingExportControllerTest extends AbstractPurchaseFlowTest {
         assertEquals(1, secondFiles.get("prijswijzigingen.csv").split("\r\n").length, "Alleen de kop");
         JsonNode december = json(send(token, get("/api/accounting-exports/preview?from=2026-12-01&until=2026-12-31"), null));
         assertEquals(1, december.get("parts").get(4).get("newCount").asInt(), "De prijswijziging");
+    }
+
+    @Test
+    void exportedPaymentRemovedLater_goesInTheNextExportAsWithdrawn() throws Exception {
+        String token = managerToken();
+        soldTripWithPaidCost(token);
+        send(token, post("/api/accounting-exports"), JULY_BODY).andExpect(status().isCreated());
+        entityManager.flush();
+        String paymentId = jdbcTemplate.queryForObject("SELECT supplier_payment_id::text FROM supplier_payment "
+                + "WHERE amount = 1000.00 AND payment_date = DATE '2026-07-15'", String.class);
+        entityManager.clear();
+
+        // Al geëxporteerd: niet weg, maar vervallen, zodat de boekhouding het kan terugdraaien.
+        send(token, delete("/api/supplier-payments/" + paymentId), null).andExpect(status().is2xxSuccessful());
+        entityManager.flush();
+        assertEquals("FAILED", jdbcTemplate.queryForObject(
+                "SELECT status FROM supplier_payment WHERE supplier_payment_id = ?::uuid", String.class, paymentId));
+
+        JsonNode preview = json(send(token, get("/api/accounting-exports/preview?" + JULY), null));
+        assertEquals(1, preview.get("parts").get(1).get("correctionCount").asInt(), "De vervallen betaling");
+        JsonNode second = json(send(token, post("/api/accounting-exports"), JULY_BODY).andExpect(status().isCreated()));
+        Map<String, String> files = unzip(send(token,
+                get("/api/accounting-exports/" + second.get("accountingExportId").asText() + "/file"), null)
+                .andReturn().getResponse().getContentAsByteArray());
+        assertTrue(files.get("betalingen.csv").contains(";Vervallen"));
+        assertTrue(files.get("betalingen.csv").contains("1000,00;ja;ja"), files.get("betalingen.csv"));
+
+        // Eén keer melden is genoeg.
+        JsonNode third = json(send(token, get("/api/accounting-exports/preview?" + JULY), null));
+        assertEquals(0, third.get("parts").get(1).get("correctionCount").asInt());
     }
 
     @Test

@@ -333,7 +333,7 @@ flowchart TD
 <tr><th scope="row">Een authority aan een rol hangen of afnemen</th><td><em>Rollen → rol openen → matrix → Opslaan</em></td><td>alleen eigen rollen van je organisatie, met rechten die je zelf hebt; vereisten gaan automatisch mee. De matrix is een concept: pas <em>Opslaan</em> bewaart naam en rechten in één keer (alleen het verschil, alles of niets); <em>Annuleren</em> laat alles zoals het was. Systeemrollen liggen vast.</td></tr>
 <tr><th scope="row">Een rol aan een account geven</th><td><em>Accounts → account openen → Rol toevoegen</em></td><td>zie §2.9</td></tr>
 <tr><th scope="row">Een nieuwe rol maken</th><td><em>Rollen → Nieuwe rol</em> (<code>ROLE_CREATE</code>, o.a. MANAGER)</td><td>hetzelfde scherm als bewerken; kies eventueel een <em>sjabloon</em> (een rol waarvan je alle rechten zelf hebt). Het sjabloon vult alleen de matrix; er bestaat pas een rol na <em>Opslaan</em></td></tr>
-<tr><th scope="row">Een nieuwe authority</th><td>alleen via een Flyway-migratie</td><td>authorities liggen vast: ze doen pas iets als de code ze controleert. Zie <a href="security.html">security.md</a>.</td></tr>
+<tr><th scope="row">Een nieuwe authority</th><td>alleen via een Flyway-migratie</td><td>authorities liggen vast: ze doen pas iets als de code ze controleert. Zie <a href="security.md">security.md</a>.</td></tr>
 </tbody></table></div>
 <p><strong>Wanneer werkt een wijziging?</strong> Direct (sinds V26). Het token draagt een rechtenversie; verandert er iets aan de rechten van een account, dan weigert de backend het oude token (<code>401 AUTHZ_CHANGED</code>) en haalt de app vanzelf een nieuw token op. Wie gelockt of verlopen is, wordt uitgelogd.</p>
 <h3 id="h-2-11-aanwezige-accounts-startdata">2.11 Aanwezige accounts (startdata)</h3>
@@ -565,7 +565,7 @@ flowchart TD
 <h3 id="h-6-8-een-afwijking-in-een-betaling-rechtzetten">6.8 Een afwijking in een betaling rechtzetten</h3>
 <ol><li>Open de boeking → kaart <em>Betalingen</em> → oog-icoon.</li><li>Onjuiste status? <strong>Correctie registreren</strong> (nieuwe status + reden).</li><li>Verkeerde boeking? <strong>Naar andere boeking koppelen</strong> (doelboeking + reden).</li><li>Beide acties staan met wie, wanneer en waarom in de historie; niets wordt overschreven.</li></ol>
 <h3 id="h-6-9-inkoop-vastleggen-en-leveranciers-betalen-fase-1">6.9 Inkoop vastleggen en leveranciers betalen (fase 1)</h3>
-<p>Ontwerp en achtergrond: <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>. Alle bedragen zijn <strong>inclusief btw</strong>; RDS rekent geen btw uit en is geen boekhoudpakket.</p>
+<p>Ontwerp en achtergrond: <a href="voorstel-leveranciersbetalingen.md">voorstel-leveranciersbetalingen.md</a>. Alle bedragen zijn <strong>inclusief btw</strong>; RDS rekent geen btw uit en is geen boekhoudpakket.</p>
 <p><strong>Eenmalig per leverancier: het betaalschema</strong> (<code>SUPPLIER_UPDATE</code>, kaart <em>Betaalschema</em> op de leverancier). Een lijstje regels, bijvoorbeeld <em>30% — Bevestigingsdatum + 14 dagen</em> en <em>de rest — Aankomstdatum − 30 dagen</em>. Laat bij de laatste regel het percentage leeg voor "de rest"; samen is het 100%. Ankers: bevestigingsdatum, aankomstdatum, vertrekdatum, einde van de aankomstmaand en factuurdatum. Zonder schema geldt de vaste regel <strong>100%, 30 dagen na factuurdatum</strong>.</p>
 <p><strong>Per boeking:</strong></p>
 <div class="tablewrap"><table>
@@ -613,10 +613,12 @@ flowchart TD
 <tr><th scope="row">Afschrijving met het <strong>betaalkenmerk</strong> van een verstuurde overboeking, en hetzelfde bedrag</th><td>De overboeking op <strong>betaald</strong> met de datum van de bank; de termijnen zijn betaald en de run wordt afgerond als alles is afgehandeld. Stond hij al met de hand op betaald, dan bevestigt de bank het alleen.</td></tr>
 <tr><th scope="row"><strong>Terugboeking</strong> met het betaalkenmerk van een overboeking</th><td>De overboeking op <strong>mislukt</strong> met de notitie <em>Teruggeboekt door de bank op …</em>; de termijnen komen weer vrij voor een volgende run. De melding noemt de leverancier: controleer het IBAN.</td></tr>
 <tr><th scope="row">Andere afschrijving (zonder bekend kenmerk, of met een ander bedrag)</th><td>Komt in de lijst <strong>Nog te koppelen</strong>.</td></tr>
-<tr><th scope="row">Bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt</th><td>Overgeslagen. Ontvangsten van boekers lopen via Mollie.</td></tr>
+<tr><th scope="row">Afschrijving met het kenmerk van een overboeking waar al een afschrijving bij staat</th><td>Een <strong>dubbele betaling</strong>: komt in <strong>Nog te koppelen</strong>, zodat je het ziet.</td></tr>
+<tr><th scope="row">Bijschrijving van het IBAN van een bekende leverancier (een terugbetaling)</th><td>Komt in <strong>Nog te koppelen</strong>; koppel hem met <strong>Koppel aan tegoed</strong>.</td></tr>
+<tr><th scope="row">Andere bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt</th><td>Overgeslagen. Ontvangsten van boekers lopen via Mollie.</td></tr>
 </tbody></table></div>
-<p><strong>Nog te koppelen.</strong> Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er <em>Waarschijnlijk …</em>. RDS doet <strong>voorstellen</strong>: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). <strong>Koppelen</strong> neemt een voorstel over. Met <strong>Koppel aan termijnen</strong> kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (<em>overboeking</em>) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je <strong>opzij</strong>; met <em>Ook opzijgezette regels tonen</em> zie je ze terug en zet je ze terug.</p>
-<p><strong>Gekoppeld.</strong> Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: <em>automatisch herkend</em>, <em>handmatig aan overboeking</em>, <em>handmatig aan termijnen</em> of <em>teruggeboekt</em>. <strong>Ontkoppelen</strong> draait het koppelen terug. Een overboeking uit een run staat dan weer op <em>verstuurd</em>. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd. Een terugboeking ontkoppel je niet.</p>
+<p><strong>Nog te koppelen.</strong> Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er <em>Waarschijnlijk …</em>. RDS doet <strong>voorstellen</strong>: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). <strong>Koppelen</strong> neemt een voorstel over. Met <strong>Koppel aan termijnen</strong> kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (<em>overboeking</em>) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Een terugbetaling van een leverancier koppel je met <strong>Koppel aan tegoed</strong> aan zijn openstaande tegoed (een negatief termijn, bijvoorbeeld na een prijsverlaging). Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je <strong>opzij</strong>; met <em>Ook opzijgezette regels tonen</em> zie je ze terug en zet je ze terug.</p>
+<p><strong>Gekoppeld.</strong> Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: <em>automatisch herkend</em>, <em>handmatig aan overboeking</em>, <em>handmatig aan termijnen</em> of <em>teruggeboekt</em>. <strong>Ontkoppelen</strong> draait het koppelen terug. Een overboeking uit een run staat dan weer op <em>verstuurd</em>. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd; was ze al geëxporteerd, dan gaat ze op <em>mislukt</em> en meldt de volgende export haar als vervallen. Een terugboeking ontkoppel je niet. Het kenmerk van de bank geldt per rekening: twee rekeningen bij verschillende banken mogen hetzelfde kenmerk gebruiken.</p>
 <p>Een leverancier buiten de euro schrijft vaak een ander eurobedrag af dan afgesproken. Is de afschrijving hoger dan de termijnen, dan weigert RDS het koppelen en noemt het verschil. Pas dan eerst de inkoopprijs aan (die komt in het logboek van prijswijzigingen) en koppel daarna.</p>
 <p><strong>Rapportage inkoop</strong> (menu <em>Rapportage inkoop</em>, <code>PURCHASE_READ</code>). Kies een periode (standaard de vorige maand; knoppen <em>Vorige maand</em> en <em>Dit jaar</em>). Alle bedragen zijn inclusief btw.</p>
 <div class="tablewrap"><table>
@@ -632,14 +634,14 @@ flowchart TD
 <tr><th scope="row">3</th><td><strong>Export maken en downloaden</strong> (<code>ACCOUNTING_EXPORT_CREATE</code>). Eerdere exports staan eronder en zijn opnieuw te downloaden (<code>ACCOUNTING_EXPORT_READ</code>).</td></tr>
 </tbody></table></div>
 <p>Wat er in een export komt:</p>
-<ul><li>Alles met een datum in de periode dat nog niet eerder is geëxporteerd.</li><li>Wat na een eerdere export is <strong>gewijzigd</strong>, gaat opnieuw mee als <strong>correctie</strong> (kolom <em>Correctie</em> = <em>ja</em>). Dat geldt ook als het in een eerdere periode valt.</li><li>Iets uit een eerdere periode dat pas ná de vorige export is ingevoerd (bijvoorbeeld een late factuur), gaat ook mee.</li><li>Wat na de periode valt, wacht op een volgende export.</li></ul>
+<ul><li>Alles met een datum in de periode dat nog niet eerder is geëxporteerd.</li><li>Wat na een eerdere export is <strong>gewijzigd</strong>, gaat opnieuw mee als <strong>correctie</strong> (kolom <em>Correctie</em> = <em>ja</em>). Dat geldt ook als het in een eerdere periode valt.</li><li>Iets uit een eerdere periode dat pas ná de vorige export is ingevoerd (bijvoorbeeld een late factuur), gaat ook mee.</li><li>Wat na de periode valt, wacht op een volgende export.</li><li>Een betaling die al geëxporteerd was en daarna is teruggeboekt, losgekoppeld of verwijderd, gaat één keer mee met <em>Correctie</em> = <em>ja</em> en <em>Vervallen</em> = <em>ja</em>: de boekhouder draait haar terug. Zo'n betaling wordt daarom niet echt verwijderd maar op <em>mislukt</em> gezet.</li></ul>
 <p>Een factuur telt op de factuurdatum, een betaling op de betaaldatum, een reis in de maand van vertrek, een ontvangst op de datum dat Mollie hem als betaald meldde en een prijswijziging op de dag dat hij is gemaakt.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Bestand in de zip</th><th>Inhoud</th></tr></thead><tbody>
 <tr><th scope="row"><code>LEESMIJ.txt</code></th><td>Uitleg van de bestanden, de periode en het formaat</td></tr>
 <tr><th scope="row"><code>overzicht.csv</code></th><td>Totalen: reizen, verkocht, ontvangen, ingekocht, betaald, marge (vóór btw)</td></tr>
 <tr><th scope="row"><code>inkoopfacturen.csv</code> + map <code>facturen/</code></th><td>Per factuurregel: factuurnummer, datums, leverancier, IBAN, bedragen, soort, boeking en de bestandsnaam van de pdf</td></tr>
-<tr><th scope="row"><code>betalingen.csv</code></th><td>Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen</td></tr>
+<tr><th scope="row"><code>betalingen.csv</code></th><td>Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen (kolom <em>Vervallen</em>: teruggedraaid na een eerdere export)</td></tr>
 <tr><th scope="row"><code>directe-aankopen.csv</code> + map <code>bonnen/</code></th><td>Direct gekocht of voorgeschoten, met de bon</td></tr>
 <tr><th scope="row"><code>verkoop.csv</code></th><td>Verkoop per reis en soort</td></tr>
 <tr><th scope="row"><code>ontvangsten.csv</code></th><td>Ontvangsten van boekers via Mollie</td></tr>
@@ -1054,7 +1056,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><strong>Statusovergangen van een boeking zijn vrij</strong></th><td>geen toestandsmachine; statussen volgen niet automatisch op betalingen.</td></tr>
 <tr><th scope="row"><strong>Wachtwoordregel verschilt</strong></th><td>de interface eist minimaal 8 tekens, de server accepteert bij <em>wachtwoord wijzigen</em> minimaal 6.</td></tr>
 <tr><th scope="row"><strong>Employee-dashboard</strong></th><td>is nog een plaatshouder.</td></tr>
-<tr><th scope="row"><strong>Inkoop: fase 1–3</strong></th><td>bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, e-facturen (UBL) inlezen en een bankkoppeling via een API zijn nog niet gebouwd (zie <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>). Een termijn annuleren kan nog niet. Het bankafschrift lees je zelf in als camt.053-bestand.</td></tr>
+<tr><th scope="row"><strong>Inkoop: fase 1–3</strong></th><td>bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, e-facturen (UBL) inlezen en een bankkoppeling via een API zijn nog niet gebouwd (zie <a href="voorstel-leveranciersbetalingen.md">voorstel-leveranciersbetalingen.md</a>). Een termijn annuleren kan nog niet. Het bankafschrift lees je zelf in als camt.053-bestand.</td></tr>
 <tr><th scope="row"><strong>Documenten zijn niet te verwijderen</strong></th><td>een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (<em>Zichtbaar in het boekerportaal</em> uit).</td></tr>
 <tr><th scope="row"><strong>E-mail</strong></th><td>synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking.</td></tr>
 <tr><th scope="row"><strong>Token in browseropslag</strong></th><td>geen intrekking/refresh; een gestolen token is tot 1 uur geldig.</td></tr>
@@ -1086,12 +1088,12 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row">Document uploaden geweigerd</th><td>geen PDF (de interface staat alleen PDF toe)</td><td>PDF gebruiken; is het bestand erg groot, controleer dan de logs van de server</td></tr>
 </tbody></table></div>
 <h2 id="h-12-beheer-en-configuratie">12. Beheer en configuratie</h2>
-<p>Voor beheerders; de volledige technische documentatie staat in <a href="build-test-deploy.md">build-test-deploy.md</a>, <a href="security.html">security.md</a>, <a href="email.md">email.md</a> en <a href="mollie.md">mollie.md</a>.</p>
+<p>Voor beheerders; de volledige technische documentatie staat in <a href="build-test-deploy.md">build-test-deploy.md</a>, <a href="security.md">security.md</a>, <a href="email.md">email.md</a> en <a href="mollie.md">mollie.md</a>.</p>
 <h3 id="h-12-1-omgeving">12.1 Omgeving</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderdeel</th><th>Waarde</th></tr></thead><tbody>
 <tr><th scope="row">Backend</th><td>Spring Boot 4, Java 21, Jetty; poort <strong>8666</strong>, context-path <strong><code>/rds</code></strong>; luistert alleen op <code>127.0.0.1</code></td></tr>
-<tr><th scope="row">Database</th><td>PostgreSQL 17 (<code>rdsdb</code>); schema via <strong>Flyway</strong> (V1 basis + V2 startdata, zie <a href="database-model.html">database-model.md</a>), JPA staat op <code>validate</code></td></tr>
+<tr><th scope="row">Database</th><td>PostgreSQL 17 (<code>rdsdb</code>); schema via <strong>Flyway</strong> (V1 basis + V2 startdata, zie <a href="database-model.md">database-model.md</a>), JPA staat op <code>validate</code></td></tr>
 <tr><th scope="row">Frontends</th><td>Angular 22; medewerkers dev-poort 4200, klanten 4300</td></tr>
 <tr><th scope="row">Reverse proxy</th><td>NGINX (<code>deploy/nginx/rds.kbtg.nl.conf</code>, <code>https://rds.kbtg.nl</code>, Let's Encrypt): <code>/rds/</code>, <code>/booker/</code>, <code>/api/</code>; rate-limits; afkappen van scanner-paden</td></tr>
 <tr><th scope="row">Tests</th><td>embedded PostgreSQL (de tests starten zelf een tijdelijke database)</td></tr>
@@ -1188,12 +1190,12 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <thead><tr><th>Onderwerp</th><th>Document</th></tr></thead><tbody>
 <tr><th scope="row">Overzicht en architectuur</th><td><a href="overview.md">overview.md</a>, <a href="architecture.md">architecture.md</a></td></tr>
 <tr><th scope="row">Domein en begrippen</th><td><a href="domain.md">domain.md</a>, <a href="glossary.md">glossary.md</a></td></tr>
-<tr><th scope="row">Beveiliging</th><td><a href="security.html">security.md</a></td></tr>
+<tr><th scope="row">Beveiliging</th><td><a href="security.md">security.md</a></td></tr>
 <tr><th scope="row">Frontends</th><td><a href="frontend.md">frontend.md</a></td></tr>
 <tr><th scope="row">Klantportaal</th><td><a href="bookerportal.md">bookerportal.md</a></td></tr>
 <tr><th scope="row">Betalingen</th><td><a href="mollie.md">mollie.md</a></td></tr>
 <tr><th scope="row">E-mail en templates</th><td><a href="email.md">email.md</a>, <a href="templates.md">templates.md</a></td></tr>
-<tr><th scope="row">Datamodel</th><td><a href="database-model.html">database-model.md</a></td></tr>
+<tr><th scope="row">Datamodel</th><td><a href="database-model.md">database-model.md</a></td></tr>
 <tr><th scope="row">API-voorbeelden</th><td><a href="api-examples.md">api-examples.md</a></td></tr>
 <tr><th scope="row">Bouwen, testen, deployen</th><td><a href="build-test-deploy.md">build-test-deploy.md</a></td></tr>
 <tr><th scope="row">Openstaande punten</th><td><a href="open-items.md">open-items.md</a></td></tr>

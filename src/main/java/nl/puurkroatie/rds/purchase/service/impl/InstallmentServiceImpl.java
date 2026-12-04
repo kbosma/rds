@@ -19,6 +19,7 @@ import nl.puurkroatie.rds.purchase.service.InstallmentService;
 import nl.puurkroatie.rds.purchase.service.InstallmentState;
 import nl.puurkroatie.rds.purchase.service.PurchaseAccess;
 import nl.puurkroatie.rds.purchase.service.PurchaseLedger;
+import nl.puurkroatie.rds.purchase.service.PurchaseLock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class InstallmentServiceImpl implements InstallmentService {
     private final SupplierPaymentAllocationRepository allocationRepository;
     private final PurchaseLedger ledger;
     private final PurchaseAccess access;
+    private final PurchaseLock lock;
     private final Clock clock;
 
     public InstallmentServiceImpl(BookingCostInstallmentRepository installmentRepository,
@@ -44,12 +46,14 @@ public class InstallmentServiceImpl implements InstallmentService {
                                   SupplierPaymentAllocationRepository allocationRepository,
                                   PurchaseLedger ledger,
                                   PurchaseAccess access,
+                                  PurchaseLock lock,
                                   Clock clock) {
         this.installmentRepository = installmentRepository;
         this.supplierPaymentRepository = supplierPaymentRepository;
         this.allocationRepository = allocationRepository;
         this.ledger = ledger;
         this.access = access;
+        this.lock = lock;
         this.clock = clock;
     }
 
@@ -100,6 +104,7 @@ public class InstallmentServiceImpl implements InstallmentService {
     @Override
     public BookingCostDto registerPayment(UUID installmentId, PaymentRegistrationDto dto) {
         BookingCostInstallment installment = editableInstallment(installmentId);
+        lock.lock(installment.getTenantOrganization());
         InstallmentState target = stateOf(ledger.load(installment.getBookingCost()), installmentId);
         requireOpen(target);
         BigDecimal open = target.payable();

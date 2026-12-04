@@ -5,11 +5,16 @@ import nl.puurkroatie.rds.common.ConflictException;
 import nl.puurkroatie.rds.purchase.dto.BookingCostDto;
 import nl.puurkroatie.rds.purchase.entity.BookingCost;
 import nl.puurkroatie.rds.purchase.entity.SupplierPayment;
+import nl.puurkroatie.rds.purchase.entity.ExportItemType;
 import nl.puurkroatie.rds.purchase.entity.SupplierPaymentAllocation;
+import nl.puurkroatie.rds.purchase.entity.SupplierPaymentStatus;
+import nl.puurkroatie.rds.purchase.repository.AccountingExportItemRepository;
+import nl.puurkroatie.rds.purchase.repository.BankTransactionRepository;
 import nl.puurkroatie.rds.purchase.repository.SupplierPaymentAllocationRepository;
 import nl.puurkroatie.rds.purchase.repository.SupplierPaymentRepository;
 import nl.puurkroatie.rds.purchase.service.PurchaseAccess;
 import nl.puurkroatie.rds.purchase.service.PurchaseLedger;
+import nl.puurkroatie.rds.purchase.service.PurchaseLock;
 import nl.puurkroatie.rds.purchase.service.SupplierPaymentService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,15 +34,24 @@ public class SupplierPaymentServiceImpl implements SupplierPaymentService {
     private final SupplierPaymentAllocationRepository allocationRepository;
     private final PurchaseLedger ledger;
     private final PurchaseAccess access;
+    private final BankTransactionRepository bankTransactionRepository;
+    private final AccountingExportItemRepository exportItemRepository;
+    private final PurchaseLock lock;
 
     public SupplierPaymentServiceImpl(SupplierPaymentRepository supplierPaymentRepository,
                                       SupplierPaymentAllocationRepository allocationRepository,
                                       PurchaseLedger ledger,
-                                      PurchaseAccess access) {
+                                      PurchaseAccess access,
+                                      BankTransactionRepository bankTransactionRepository,
+                                      AccountingExportItemRepository exportItemRepository,
+                                      PurchaseLock lock) {
         this.supplierPaymentRepository = supplierPaymentRepository;
         this.allocationRepository = allocationRepository;
         this.ledger = ledger;
         this.access = access;
+        this.bankTransactionRepository = bankTransactionRepository;
+        this.exportItemRepository = exportItemRepository;
+        this.lock = lock;
     }
 
     @Override
@@ -72,9 +86,19 @@ public class SupplierPaymentServiceImpl implements SupplierPaymentService {
         if (payment.getPaymentBatch() != null) {
             throw new ConflictException("Deze overboeking hoort bij een betaalrun; wijzig haar in de betaalrun");
         }
+        lock.lock(payment.getTenantOrganization());
+        if (!bankTransactionRepository.findBySupplierPaymentIds(List.of(supplierPaymentId)).isEmpty()) {
+            throw new ConflictException("Deze betaling is gekoppeld aan het bankafschrift; maak die koppeling ongedaan");
+        }
         BookingCost cost = singleCost(supplierPaymentId);
-        allocationRepository.deleteAll(allocationRepository.findBySupplierPaymentId(supplierPaymentId));
-        supplierPaymentRepository.delete(payment);
+        if (exportItemRepository.isExported(ExportItemType.SUPPLIER_PAYMENT, supplierPaymentId)) {
+            // Al naar de boekhouding: bewaren als vervallen, zodat de volgende export het terugdraait.
+            supplierPaymentRepository.save(payment.withStatus(SupplierPaymentStatus.FAILED, null,
+                    "Verwijderd na export naar de boekhouding"));
+        } else {
+            allocationRepository.deleteAll(allocationRepository.findBySupplierPaymentId(supplierPaymentId));
+            supplierPaymentRepository.delete(payment);
+        }
         supplierPaymentRepository.flush();
         return ledger.toDto(ledger.load(cost));
     }

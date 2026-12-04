@@ -54,6 +54,7 @@
 <tr><th scope="row"><code>ACCOUNTING_EXPORT_CREATE</code></th><td>Een export naar de boekhouding maken (CSV en pdf's in één zip). Vereist <code>ACCOUNTING_EXPORT_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
 </tbody></table></div>
 <p><strong>Nieuw zonder nieuw recht.</strong> Menu <em>Bankafschrift</em> (camt.053 inlezen en afschrijvingen koppelen) valt onder <code>SUPPLIER_PAYMENT_READ</code> en <code>SUPPLIER_PAYMENT_CREATE</code>; menu <em>Rapportage inkoop</em> onder <code>PURCHASE_READ</code> (het tabblad per leverancier ook <code>SUPPLIER_PAYMENT_READ</code>). Een eigen rol ziet <em>Export boekhouding</em> pas als een manager het recht aanvinkt.</p>
+<p><strong>Aangescherpt na review (V6).</strong> Een tweede afschrijving voor dezelfde overboeking komt in <em>Nog te koppelen</em> (dubbele betaling) in plaats van als bevestiging. Terugbetalingen van een bekende leverancier worden ingelezen en koppel je aan het tegoed. Een betaalrun met betaalbestand kan niet meer worden geannuleerd. Een geëxporteerde betaling die later vervalt, meldt de volgende export (kolom <em>Vervallen</em>). Gelijktijdige betaalruns en koppelingen wachten op elkaar.</p>
 <h2 id="h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>

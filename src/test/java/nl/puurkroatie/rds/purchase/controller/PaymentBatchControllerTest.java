@@ -152,6 +152,22 @@ class PaymentBatchControllerTest extends AbstractPurchaseFlowTest {
     }
 
     @Test
+    void cancel_afterTheFileIsCreated_isRefused() throws Exception {
+        String token = managerToken();
+        bankAccount(token);
+        supplierIban(token);
+        String costId = releasedCost(token, "300.00");
+        String id = createBatch(token).get("paymentBatchId").asText();
+        send(token, put("/api/payment-batches/" + id + "/approve"), null).andExpect(status().isOk());
+        send(token, get("/api/payment-batches/" + id + "/pain001"), null).andExpect(status().isOk());
+
+        // Het bestand kan al bij de bank liggen: de termijnen mogen niet vrijkomen voor een tweede run.
+        send(token, put("/api/payment-batches/" + id + "/cancel"), null).andExpect(status().isConflict());
+        send(token, get("/api/booking-costs/" + costId), null)
+                .andExpect(jsonPath("$.installments[0].status").value("in_payment_run"));
+    }
+
+    @Test
     void failedTransfer_releasesTheInstallmentAgain() throws Exception {
         String token = managerToken();
         bankAccount(token);

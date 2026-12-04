@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PaymentBatchRepository extends JpaRepository<PaymentBatch, UUID> {
@@ -17,4 +18,8 @@ public interface PaymentBatchRepository extends JpaRepository<PaymentBatch, UUID
     List<PaymentBatch> findAllWithAccount();
 
     boolean existsByBankAccountOrganizationBankAccountId(UUID bankAccountId);
+
+    /** Alleen de organisatie (zonder de betaalrun in de sessie te laden), om eerst het slot te nemen. */
+    @Query("SELECT b.tenantOrganization FROM PaymentBatch b WHERE b.paymentBatchId = :id")
+    Optional<UUID> findOrganizationId(UUID id);
 }
