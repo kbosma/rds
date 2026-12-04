@@ -42,7 +42,7 @@ spring:
   flyway:
     enabled: true
     # db/migration: schema en vaste gegevens (V1 basis, daarna V3, V4, ...);
-    # db/seed: startdata van De Kwinne (V2). De tests en het demo-profiel laden db/seed niet.
+    # db/seed: startdata van De Kwinne (V2) en haar inkoop (V6.1). De tests en het demo-profiel laden db/seed niet.
     locations: classpath:db/migration,classpath:db/seed
     # Nooit een bestaande database "aannemen": een schema met objecten maar zonder flyway_schema_history moet een
     # duidelijke fout geven, niet stilletjes V1 overslaan (dan bestaan de tabellen niet en faalt de seed).

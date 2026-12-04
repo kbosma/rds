@@ -8,10 +8,10 @@ De waarheid is het Flyway-schema in `src/main/resources/db/migration`. Sinds 01-
 | Locatie | Versie | Inhoud | Geladen door |
 |---|---|---|---|
 | `db/migration` | V1, daarna V3, V4, V5, … | schema en vaste gegevens | app, tests en demo |
-| `db/seed` | V2 | startdata: reisorganisatie **De Kwinne** met manager `kees.bosma`, stamgegevens en 12 boekingen in 2027 | alleen de app (`application.yaml`) |
+| `db/seed` | V2, V6.1 | startdata: reisorganisatie **De Kwinne** met manager `kees.bosma`, stamgegevens en 12 boekingen in 2027 (V2); daarbovenop inkoop (V6.1): betaalafspraken, 18 inkoopregels met termijnen, drie goedgekeurde inkoopfacturen, een afgeronde betaalrun met twee overboekingen en het bijbehorende, gekoppelde bankafschrift | alleen de app (`application.yaml`) |
 | `src/test/resources/db/testdata` | V2 | de testdata (Puurkroatie, TechPartner BV en hun gebruikers en boekingen) | alleen de tests |
 
-Een leeg schema plus een deploy geeft dus weer precies de basis met De Kwinne (`StartDataSeedTest` bewaakt dat). Een nieuwe wijziging gaat **altijd** via een nieuwe migratie in `db/migration` (V3 en verder); pas `V1__baseline.sql` en de seeds niet aan, behalve de seeds samen met hun tests. Waar dit document of een ander nog een oud nummer noemt (V5, V24, …), gaat het over de geschiedenis van een kolom of tabel vóór de basismigratie. Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten.
+Een leeg schema plus een deploy geeft dus weer precies de basis met De Kwinne (`StartDataSeedTest` bewaakt dat). De inkoopseed heeft nummer 6.1, zodat de volgende migratie gewoon V7 blijft. Hij slaat zichzelf over (met een NOTICE in het log) als De Kwinne ontbreekt, als een van de boekingsregels uit V2 weg is, of als De Kwinne al eigen inkoop, inkoopfacturen of bankrekeningen heeft: een database waarin al gewerkt is blijft dus ongemoeid. Een nieuwe wijziging gaat **altijd** via een nieuwe migratie in `db/migration` (V3 en verder); pas `V1__baseline.sql` en de seeds niet aan, behalve de seeds samen met hun tests. Waar dit document of een ander nog een oud nummer noemt (V5, V24, …), gaat het over de geschiedenis van een kolom of tabel vóór de basismigratie. Hibernate staat op `ddl-auto: validate`: een entity die niet exact bij het schema past laat de applicatie niet starten.
 
 ---
 

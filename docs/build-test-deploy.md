@@ -49,7 +49,7 @@ De backend-tests starten zelf een **tijdelijke, echte PostgreSQL 17** (Zonky *em
 
 ### Database opnieuw opbouwen
 
-Een leeg schema plus een start van de app (of een deploy) geeft weer de beginstand: `V1__baseline.sql` (schema, vaste gegevens, platformorganisatie met ADMIN `admin` / `password123`) en `db/seed/V2__seed_de_kwinne.sql` (De Kwinne met manager `kees.bosma` / `password123`, stamgegevens en 12 boekingen in 2027). Een database die nog de geschiedenis van de oude migraties V1–V30 in `flyway_schema_history` heeft, start **niet** met deze versie (Flyway mist dan de toegepaste migraties): maak het schema eerst leeg, bijvoorbeeld:
+Een leeg schema plus een start van de app (of een deploy) geeft weer de beginstand: `V1__baseline.sql` (schema, vaste gegevens, platformorganisatie met ADMIN `admin` / `password123`) en `db/seed/V2__seed_de_kwinne.sql` (De Kwinne met manager `kees.bosma` / `password123`, stamgegevens en 12 boekingen in 2027) met daarbovenop `db/seed/V6_1__seed_inkoop_de_kwinne.sql` (inkoop, drie verwerkte inkoopfacturen en een afgeronde betaalrun met gekoppeld bankafschrift). Een database die nog de geschiedenis van de oude migraties V1–V30 in `flyway_schema_history` heeft, start **niet** met deze versie (Flyway mist dan de toegepaste migraties): maak het schema eerst leeg, bijvoorbeeld:
 
 ```sql
 DROP SCHEMA public CASCADE;
