@@ -135,6 +135,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'bank-statements',
+        canActivate: [authorityGuard],
+        data: { access: ACCESS.bankStatements },
+        loadComponent: () =>
+          import('./features/bookkeeping/bank-statement.component').then((m) => m.BankStatementComponent),
+      },
+      {
+        path: 'reports/purchase',
+        canActivate: [authorityGuard],
+        data: { access: ACCESS.purchaseReports },
+        loadComponent: () =>
+          import('./features/bookkeeping/purchase-report.component').then((m) => m.PurchaseReportComponent),
+      },
+      {
+        path: 'accounting-exports',
+        canActivate: [authorityGuard],
+        data: { access: ACCESS.accountingExports },
+        loadComponent: () =>
+          import('./features/bookkeeping/accounting-export.component').then((m) => m.AccountingExportComponent),
+      },
+      {
         path: 'admin/organizations',
         canActivate: [authorityGuard],
         data: { access: ACCESS.organizations },

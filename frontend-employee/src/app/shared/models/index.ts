@@ -33,3 +33,4 @@ export * from './notification.model';
 export * from './authorization-log.model';
 export * from './purchase.model';
 export * from './purchase-invoice.model';
+export * from './bookkeeping.model';

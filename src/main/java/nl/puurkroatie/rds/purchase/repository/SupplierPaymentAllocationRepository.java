@@ -32,4 +32,9 @@ public interface SupplierPaymentAllocationRepository extends JpaRepository<Suppl
     @Query("SELECT a FROM SupplierPaymentAllocation a JOIN FETCH a.supplierPayment p JOIN FETCH a.installment i "
             + "JOIN FETCH i.bookingCost c LEFT JOIN FETCH c.booking WHERE p.paymentBatch.paymentBatchId = :batchId")
     List<SupplierPaymentAllocation> findByBatchId(UUID batchId);
+
+    /** Allocaties van deze betalingen, met termijn, inkooppost en boeking (voor de export). */
+    @Query("SELECT a FROM SupplierPaymentAllocation a JOIN FETCH a.installment i JOIN FETCH i.bookingCost c "
+            + "LEFT JOIN FETCH c.booking WHERE a.supplierPayment.supplierPaymentId IN :paymentIds")
+    List<SupplierPaymentAllocation> findBySupplierPaymentIds(Collection<UUID> paymentIds);
 }

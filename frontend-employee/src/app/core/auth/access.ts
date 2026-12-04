@@ -31,6 +31,12 @@ export const ACCESS = {
   purchaseInvoiceCreate: anyOf('PURCHASE_INVOICE_CREATE'),
   /** Betaalruns (§7); het menu toont ze alleen als de organisatie betaalt via RDS. */
   paymentBatches: anyOf('SUPPLIER_PAYMENT_READ'),
+  /** Bankafschrift inlezen en afschrijvingen koppelen (§9); ook zonder betalen via RDS. */
+  bankStatements: anyOf('SUPPLIER_PAYMENT_READ'),
+  /** Rapportage inkoop (§12); het tabblad per leverancier vraagt daarnaast SUPPLIER_PAYMENT_READ. */
+  purchaseReports: anyOf('PURCHASE_READ'),
+  /** Export naar de boekhouding (§13.4). */
+  accountingExports: anyOf('ACCOUNTING_EXPORT_READ'),
 
   accommodations: anyOf('ACCOMMODATION_CREATE', 'ACCOMMODATION_UPDATE', 'ACCOMMODATION_DELETE'),
   accommodationCreate: anyOf('ACCOMMODATION_CREATE'),

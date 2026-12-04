@@ -32,6 +32,7 @@ import nl.puurkroatie.rds.purchase.repository.SupplierPaymentRepository;
 import nl.puurkroatie.rds.purchase.sepa.Countries;
 import nl.puurkroatie.rds.purchase.sepa.Pain001Writer;
 import nl.puurkroatie.rds.purchase.sepa.WorkingDays;
+import nl.puurkroatie.rds.purchase.service.BatchCompletion;
 import nl.puurkroatie.rds.purchase.service.BookerPayments;
 import nl.puurkroatie.rds.purchase.service.CostState;
 import nl.puurkroatie.rds.purchase.service.FourEyes;
@@ -83,6 +84,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
     private final PurchaseLedger ledger;
     private final PurchaseAccess access;
     private final FourEyes fourEyes;
+    private final BatchCompletion batchCompletion;
     private final Clock clock;
 
     public PaymentBatchServiceImpl(PaymentBatchRepository batchRepository,
@@ -97,6 +99,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
                                    PurchaseLedger ledger,
                                    PurchaseAccess access,
                                    FourEyes fourEyes,
+                                   BatchCompletion batchCompletion,
                                    Clock clock) {
         this.batchRepository = batchRepository;
         this.paymentRepository = paymentRepository;
@@ -110,6 +113,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
         this.ledger = ledger;
         this.access = access;
         this.fourEyes = fourEyes;
+        this.batchCompletion = batchCompletion;
         this.clock = clock;
     }
 
@@ -317,7 +321,6 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
                 .toList();
     }
 
-    /** Waarom een leverancier niet in de run kan, of {@code null} als dat wel kan. */
     /** Waarom een leverancier niet in de run komt, in gewone taal (voor de melding als er niets overblijft). */
     private static final Map<String, String> SKIP_TEXT = Map.of(
             "non_euro", "betaalt niet in euro's",
@@ -542,10 +545,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
     }
 
     private PaymentBatch completeIfDone(PaymentBatch batch) {
-        paymentRepository.flush();
-        boolean done = paymentRepository.findByBatchId(batch.getPaymentBatchId()).stream()
-                .allMatch(p -> p.getStatus() == SupplierPaymentStatus.PAID || p.getStatus() == SupplierPaymentStatus.FAILED);
-        return done ? batchRepository.save(batch.withStatus(PaymentBatchStatus.COMPLETED)) : batch;
+        return batchCompletion.update(batch);
     }
 
     private static LocalDate paidOn(PaymentBatch batch, PaymentMarkDto dto) {

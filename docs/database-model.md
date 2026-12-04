@@ -7,7 +7,7 @@ De waarheid is het Flyway-schema in `src/main/resources/db/migration`. Sinds 01-
 
 | Locatie | Versie | Inhoud | Geladen door |
 |---|---|---|---|
-| `db/migration` | V1, daarna V3, V4, … | schema en vaste gegevens | app, tests en demo |
+| `db/migration` | V1, daarna V3, V4, V5, … | schema en vaste gegevens | app, tests en demo |
 | `db/seed` | V2 | startdata: reisorganisatie **De Kwinne** met manager `kees.bosma`, stamgegevens en 12 boekingen in 2027 | alleen de app (`application.yaml`) |
 | `src/test/resources/db/testdata` | V2 | de testdata (Puurkroatie, TechPartner BV en hun gebruikers en boekingen) | alleen de tests |
 
@@ -1141,12 +1141,64 @@ Een betaalrun. Multi-tenant.
 
 Een termijn heeft (berekend, niet opgeslagen) de status `IN_PAYMENT_RUN` zolang hij in een niet-afgeronde run zit.
 
+### bank_transaction *(V5)*
+
+Een regel uit een ingelezen bankafschrift (camt.053). Alleen afschrijvingen en terugboekingen van onze eigen
+overboekingen worden bewaard; bijschrijvingen (ontvangsten van boekers) lopen via Mollie. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| bank_transaction_id | UUID | PK | |
+| account_iban | VARCHAR(34) | NOT NULL | eigen rekening waarop de regel staat |
+| booking_date | DATE | NOT NULL | boekdatum bij de bank |
+| amount | NUMERIC(12,2) | NOT NULL | negatief = afschrijving, positief = terugboeking |
+| counterparty_iban, counterparty_name | VARCHAR(34), VARCHAR(140) | | tegenpartij |
+| description | VARCHAR(500) | | omschrijving van de regel |
+| end_to_end_id | VARCHAR(35) | | betaalkenmerk; `NOTPROVIDED` wordt leeg |
+| bank_reference | VARCHAR(120) | NOT NULL, UNIQUE (tenant_organization, bank_reference) | kenmerk van de bank (bij een verzamelboeking `kenmerk/1`, `/2`; zonder kenmerk afgeleid van de regel); voorkomt dubbel inlezen |
+| file_name | VARCHAR(255) | | bestand waaruit de regel kwam |
+| supplier_payment_id | UUID | FK → supplier_payment, ON DELETE SET NULL | de gekoppelde betaling |
+| match_type | VARCHAR(20) | CHECK | `AUTOMATIC`, `PAYMENT`, `INSTALLMENTS`, `REVERSAL`; leeg = nog te koppelen |
+| matched_at, matched_by | TIMESTAMP, UUID | | `matched_by` leeg bij automatisch koppelen |
+| ignored | BOOLEAN | NOT NULL, default FALSE; CHECK niet samen met `match_type` | opzijgezet (bankkosten, privé) |
+| tenant_organization + audit | | | |
+
+Index op de open regels (`match_type IS NULL AND ignored = FALSE`).
+
+### accounting_export *(V5)*
+
+Een gemaakte export naar de boekhouding, met het zipbestand. Multi-tenant.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| accounting_export_id | UUID | PK | |
+| period_from, period_until | DATE | NOT NULL, CHECK `period_from <= period_until` | |
+| format | VARCHAR(20) | NOT NULL, CHECK | `CSV_ZIP` |
+| file, file_name | BYTEA, VARCHAR(255) | NOT NULL | de zip |
+| item_count, correction_count | INT | NOT NULL | aantal onderdelen, waarvan correcties |
+| tenant_organization + audit | | | |
+
+### accounting_export_item *(V5)*
+
+Welke onderdelen in een export zaten, en in welke versie. Een onderdeel dat daarna is gewijzigd, gaat in de volgende
+export mee als correctie.
+
+| Kolom | Type | Constraints | Omschrijving |
+|-------|------|-------------|--------------|
+| accounting_export_id | UUID | PK, FK → accounting_export, ON DELETE CASCADE | |
+| item_type | VARCHAR(30) | PK, CHECK | `PURCHASE_INVOICE`, `SUPPLIER_PAYMENT`, `BOOKING`, `BOOKER_PAYMENT`, `PRICE_CHANGE` |
+| item_id | UUID | PK | id van het onderdeel (geen FK: verschillende tabellen) |
+| item_version | TIMESTAMP | NOT NULL | gewijzigd-op bij de export; bij een reis de laatste wijziging van boeking, regels, activiteiten en inkoop |
+| correction | BOOLEAN | NOT NULL, default FALSE | eerder geëxporteerd en daarna gewijzigd |
+
 **Frontend bestanden:**
 - Model: `frontend-employee/src/app/shared/models/purchase.model.ts`, `purchase-invoice.model.ts` (facturen, betaalruns, bankgegevens)
 - Service: `frontend-employee/src/app/features/purchases/purchase.service.ts`
 - Components (`features/purchases/`): `booking-purchase-card` (kaart *Inkoop* op de boeking), `booking-cost-dialog`, `installment-payment-dialog`, `installment-edit-dialog`, `supplier-payment-schedule-card` (kaart *Betaalschema* op de leverancier)
 - Fase 2: `features/purchase-invoices/` (lijst en editor, `PurchaseInvoiceService`, `BankService`), `features/payment-batches/` (lijst en detail, `PaymentBatchService`), `features/suppliers/supplier-bank-card`, `features/organization-settings/organization-bank-accounts-card` en `pay-via-rds.service`
 - Backend fase 2: `purchase/sepa/` (IBAN-controle, tekens voor SEPA, werkdagen, landcodes, `Pain001Writer`), `OpenCostMatcher` (zoeken), `InvoiceTolerance` (de kleinste van € 5 en 2%), `FourEyes`, `CostPlanner`
+- Fase 3: `features/bookkeeping/` (`bank-statement`, `link-installments-dialog`, `purchase-report`, `accounting-export`, `BankStatementService`, `BookkeepingService`), model `bookkeeping.model.ts`
+- Backend fase 3: `purchase/sepa/Camt053Reader`, `BankStatementService`, `BatchCompletion`, `TripFigures`, `PurchaseReportService`, `AccountingExportService`, `purchase/export/` (`CsvZipExporter`, `Csv`, `ExportBundle`)
 
 ---
 
@@ -1323,6 +1375,8 @@ Afbeelding voor templates (e-mail **en** Word-templates; de naam is historisch).
 | InvoiceLineMatch | SELECTED, AUTOMATIC, NEW_COST | purchase_invoice_line.matched_by |
 | PaymentBatchStatus | DRAFT, APPROVED, FILE_CREATED, COMPLETED, CANCELLED | payment_batch.status |
 | BankChangeStatus | PENDING, APPROVED, REJECTED | supplier_bank_change.status |
+| BankTransactionMatch | AUTOMATIC, PAYMENT, INSTALLMENTS, REVERSAL | bank_transaction.match_type |
+| ExportItemType | PURCHASE_INVOICE, SUPPLIER_PAYMENT, BOOKING, BOOKER_PAYMENT, PRICE_CHANGE | accounting_export_item.item_type |
 | MolliePaymentMethod | IDEAL, CREDITCARD, BANCONTACT, SOFORT, BANKTRANSFER, PAYPAL, BELFIUS, KBC, EPS, GIROPAY, PRZELEWY24, APPLEPAY, GOOGLEPAY, IN3, KLARNA, RIVERTY | mollie_payment.method |
 
 Alle enums worden als `STRING` (naam in hoofdletters) opgeslagen en serialiseren naar lowercase in JSON (`@JsonValue toValue()`); invoer wordt hoofdletterongevoelig geparsed (`EnumValues.parse`). In het template-model voor documenten en e-mail is een enum de hoofdletter-naam.

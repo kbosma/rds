@@ -52,7 +52,10 @@ import { PaymentBatchService } from './payment-batch.service';
         <p class="banner banner-info four-eyes-hint">{{ 'batches.fourEyesHint' | translate }}</p>
       }
       @if (b.status === 'file_created') {
-        <p class="banner banner-info file-hint">{{ 'batches.fileCreatedHint' | translate }}</p>
+        <p class="banner banner-info file-hint">
+          {{ 'batches.fileCreatedHint' | translate }}
+          <a routerLink="/bank-statements" class="bank-statement-link">{{ 'batches.toBankStatement' | translate }}</a>
+        </p>
       }
 
       <div class="actions top-actions">

@@ -104,13 +104,13 @@ stateDiagram-v2
     afgerond --&gt; [*]
 </pre></figure>
 <p>Met de hand kan alleen <strong>terugzetten</strong> (met reden, naar elke eerdere status) en <strong>afronden</strong>; de rest doet het systeem.</p>
-<p>De status <strong>kies je niet zelf</strong>: het systeem zet hem. Een nieuwe boeking begint als <em>aanvraag</em>, <strong>Offerte versturen</strong> zet <em>offerte</em>, het vinkje <strong>Offerte bevestigd</strong> zet <em>boeking</em>, betalingen zetten <em>voorschot</em> en <em>betaald</em>, en de reisdatums <em>op reis</em> en <em>weer thuis</em>; is de boeking weer thuis en zijn alle meldingen afgehandeld, dan zet het systeem haar op <em>afgerond</em>. Met de hand kun je alleen <strong>terugzetten</strong> (met reden) en <strong>afronden</strong> (MANAGER). Het doelontwerp met alle automatische overgangen staat in <a href="domain.html#levenscyclus-van-een-boeking">domain.md</a>. De waarde in de API is lowercase (<code>aanvraag</code>, <code>opreis</code>, <code>weerthuis</code>, …), in templates de hoofdletternaam (<code>BOEKING</code>).</p>
+<p>De status <strong>kies je niet zelf</strong>: het systeem zet hem. Een nieuwe boeking begint als <em>aanvraag</em>, <strong>Offerte versturen</strong> zet <em>offerte</em>, het vinkje <strong>Offerte bevestigd</strong> zet <em>boeking</em>, betalingen zetten <em>voorschot</em> en <em>betaald</em>, en de reisdatums <em>op reis</em> en <em>weer thuis</em>; is de boeking weer thuis en zijn alle meldingen afgehandeld, dan zet het systeem haar op <em>afgerond</em>. Met de hand kun je alleen <strong>terugzetten</strong> (met reden) en <strong>afronden</strong> (MANAGER). Het doelontwerp met alle automatische overgangen staat in <a href="domain.md#levenscyclus-van-een-boeking">domain.md</a>. De waarde in de API is lowercase (<code>aanvraag</code>, <code>opreis</code>, <code>weerthuis</code>, …), in templates de hoofdletternaam (<code>BOEKING</code>).</p>
 <h3 id="h-1-4-twee-vaste-werkregels">1.4 Twee vaste werkregels</h3>
 <ul><li><strong>E-mail versturen</strong> kan alleen vanuit een <strong>boeking</strong> (naar de hoofdboeker) of vanuit een <strong>prospect</strong> (mail-icoon in <em>Prospects</em>).</li><li><strong>Documenten maken</strong> (genereren of uploaden) kan alleen vanuit een <strong>boeking</strong>.</li></ul>
 <p>In de schermen <em>Templates</em> en <em>E-mailtemplates</em> maak en beheer je alleen de templates zelf; je verstuurt of genereert daar niets.</p>
 <h2 id="h-2-rollen-en-authorities">2. Rollen en authorities</h2>
 <p>Dit hoofdstuk beschrijft hoe toegang werkt en hoe deze <strong>op dit moment</strong> is ingericht.</p>
-<div class="callout"><strong>Bron en geldigheid.</strong> De inrichting hieronder is afgeleid uit de Flyway-migraties <code>V2</code> (basis), <code>V6</code> (<code>EMAIL_SEND</code>), <code>V10</code> (<code>PAYMENT_CORRECT</code>), <code>V12</code> (<code>PAYMENT_RELINK</code>), <code>V16</code> (haalt <code>DOCUMENT_DELETE</code> weg), <code>V18</code> (<code>ORGANIZATION_SETTINGS_*</code>, <code>QUOTE_SEND</code>) en <code>V23</code>–<code>V26</code> (eigen rollen per organisatie; zie <a href="voorstel-eigen-rollen.html">voorstel-eigen-rollen.md</a>). ADMIN, MANAGER en EMPLOYEE zijn <strong>systeemrollen</strong>: hun inhoud ligt vast (<code>system_role_template</code>). Daarnaast kan elke organisatie <strong>eigen rollen</strong> maken; die staan niet in dit hoofdstuk.</div>
+<div class="callout"><strong>Bron en geldigheid.</strong> De inrichting hieronder is afgeleid uit de Flyway-migraties <code>V2</code> (basis), <code>V6</code> (<code>EMAIL_SEND</code>), <code>V10</code> (<code>PAYMENT_CORRECT</code>), <code>V12</code> (<code>PAYMENT_RELINK</code>), <code>V16</code> (haalt <code>DOCUMENT_DELETE</code> weg), <code>V18</code> (<code>ORGANIZATION_SETTINGS_*</code>, <code>QUOTE_SEND</code>) en <code>V23</code>–<code>V26</code> (eigen rollen per organisatie; zie <a href="voorstel-eigen-rollen.md">voorstel-eigen-rollen.md</a>). ADMIN, MANAGER en EMPLOYEE zijn <strong>systeemrollen</strong>: hun inhoud ligt vast (<code>system_role_template</code>). Daarnaast kan elke organisatie <strong>eigen rollen</strong> maken; die staan niet in dit hoofdstuk.</div>
 <h3 id="h-2-1-de-keten-van-toegang">2.1 De keten van toegang</h3>
 <figure class="diagram"><pre class="mermaid">
 flowchart LR
@@ -131,7 +131,7 @@ flowchart LR
 <tr><th scope="row"><code>PAYMENT_CORRECT</code></th><td>de status van een betaling handmatig corrigeren</td></tr>
 <tr><th scope="row"><code>PAYMENT_RELINK</code></th><td>een betaling met reden aan een andere boeking hangen</td></tr>
 </tbody></table></div>
-<p>Er zijn in totaal <strong>82 authorities</strong>: de 70 van vóór de inkoop (V20 voegde <code>NOTIFICATION_READ</code>, <code>NOTIFICATION_UPDATE</code>, <code>BOOKING_STATUS_REVERT</code>, <code>BOOKING_STATUS_REVERT_PAID</code> en <code>BOOKING_COMPLETE</code> toe; 60 uit de basismigratie (<code>V2</code>) plus <code>EMAIL_SEND</code> (<code>V6</code>), <code>PAYMENT_CORRECT</code> (<code>V10</code>), <code>PAYMENT_RELINK</code> (<code>V12</code>) en <code>ORGANIZATION_SETTINGS_READ</code>, <code>ORGANIZATION_SETTINGS_UPDATE</code> en <code>QUOTE_SEND</code> (<code>V18</code>), min <code>DOCUMENT_DELETE</code> dat in <code>V16</code> is vervallen), plus de vier <code>PURCHASE_*</code> voor inkoop (<code>V3</code>) en de acht voor inkoopfacturen, betaalruns en bankgegevens (<code>V4</code>).</p>
+<p>Er zijn in totaal <strong>84 authorities</strong>: de 70 van vóór de inkoop (V20 voegde <code>NOTIFICATION_READ</code>, <code>NOTIFICATION_UPDATE</code>, <code>BOOKING_STATUS_REVERT</code>, <code>BOOKING_STATUS_REVERT_PAID</code> en <code>BOOKING_COMPLETE</code> toe; 60 uit de basismigratie (<code>V2</code>) plus <code>EMAIL_SEND</code> (<code>V6</code>), <code>PAYMENT_CORRECT</code> (<code>V10</code>), <code>PAYMENT_RELINK</code> (<code>V12</code>) en <code>ORGANIZATION_SETTINGS_READ</code>, <code>ORGANIZATION_SETTINGS_UPDATE</code> en <code>QUOTE_SEND</code> (<code>V18</code>), min <code>DOCUMENT_DELETE</code> dat in <code>V16</code> is vervallen), plus de vier <code>PURCHASE_*</code> voor inkoop (<code>V3</code>) en de acht voor inkoopfacturen, betaalruns en bankgegevens (<code>V4</code>) en de twee voor de export naar de boekhouding (<code>V5</code>).</p>
 <h3 id="h-2-3-de-drie-rollen">2.3 De drie rollen</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>Rol</th><th>Bedoeld voor</th><th>Kern</th></tr></thead><tbody>
@@ -228,7 +228,9 @@ flowchart LR
 <tr><th scope="row">80</th><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>betaalrun maken, aanpassen, annuleren, betaalbestand downloaden, betaald of mislukt zetten (V4)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/payment-batches</code></td></tr>
 <tr><th scope="row">81</th><td><code>SUPPLIER_PAYMENT_APPROVE</code></td><td>betaalrun goedkeuren (vier ogen) (V4)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/payment-batches/{id}/approve</code></td></tr>
 <tr><th scope="row">82</th><td><code>SUPPLIER_BANK_UPDATE</code></td><td>IBAN van een leverancier wijzigen en wijzigingen goedkeuren of afwijzen (V4, vereist <code>SUPPLIER_UPDATE</code>)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/suppliers/{id}/bank</code>, <code>/api/supplier-bank-changes</code></td></tr>
-<tr><th scope="row"></th><td><strong>Totaal: 82</strong></td><td></td><td><strong>28</strong></td><td><strong>68</strong></td><td><strong>30</strong></td><td></td></tr>
+<tr><th scope="row">83</th><td><code>ACCOUNTING_EXPORT_READ</code></td><td>menu <em>Export boekhouding</em>: eerdere exports zien en downloaden (V5, vereist <code>PURCHASE_READ</code>)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/accounting-exports</code></td></tr>
+<tr><th scope="row">84</th><td><code>ACCOUNTING_EXPORT_CREATE</code></td><td>een export naar de boekhouding maken (V5, vereist <code>ACCOUNTING_EXPORT_READ</code>)</td><td>–</td><td>✓</td><td>–</td><td><code>/api/accounting-exports</code></td></tr>
+<tr><th scope="row"></th><td><strong>Totaal: 84</strong></td><td></td><td><strong>28</strong></td><td><strong>70</strong></td><td><strong>30</strong></td><td></td></tr>
 </tbody></table></div>
 <h3 id="h-2-5-dezelfde-matrix-per-domein-leesversie">2.5 Dezelfde matrix per domein (leesversie)</h3>
 <p>Letters: <strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete, <strong>S</strong> = versturen. Een streepje betekent: geen recht.</p>
@@ -251,6 +253,7 @@ flowchart LR
 <tr><th scope="row"><code>PURCHASE_INVOICE</code></th><td>–</td><td>C R U + goedkeuren</td><td>C R U</td><td>inkoopfacturen invoeren, controleren en goedkeuren (V4)</td></tr>
 <tr><th scope="row"><code>SUPPLIER_PAYMENT</code></th><td>–</td><td>C R + goedkeuren</td><td>R</td><td>betaalruns en het betaalbestand (V4)</td></tr>
 <tr><th scope="row"><code>SUPPLIER_BANK_UPDATE</code></th><td>–</td><td>✓</td><td>–</td><td>IBAN van een leverancier wijzigen en goedkeuren (V4)</td></tr>
+<tr><th scope="row"><code>ACCOUNTING_EXPORT</code></th><td>–</td><td>C R</td><td>–</td><td>export naar de boekhouding: CSV en pdf's in één zip (V5)</td></tr>
 <tr><th scope="row"><code>PAYMENT_CORRECT</code></th><td>✓</td><td>✓</td><td>–</td><td>statuscorrectie van een betaling</td></tr>
 <tr><th scope="row"><code>PAYMENT_RELINK</code></th><td>✓</td><td>✓</td><td>–</td><td>betaling herkoppelen met reden</td></tr>
 <tr><th scope="row"><code>TEMPLATE</code></th><td>–</td><td>C R U D</td><td>R</td><td>Word-templates, e-mailtemplates, afbeeldingenbibliotheek</td></tr>
@@ -276,6 +279,9 @@ flowchart LR
 <tr><th scope="row">Betalingen (<code>/payments</code>)</th><td><code>PAYMENT_OVERVIEW</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">Inkoopfacturen (<code>/purchase-invoices</code>)</th><td><code>PURCHASE_INVOICE_READ</code></td><td>–</td><td>✓</td><td>✓</td></tr>
 <tr><th scope="row">Betaalruns (<code>/payment-batches</code>); alleen als <em>Betalen via RDS</em> aan staat</th><td><code>SUPPLIER_PAYMENT_READ</code></td><td>–</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">Bankafschrift (<code>/bank-statements</code>)</th><td><code>SUPPLIER_PAYMENT_READ</code></td><td>–</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">Rapportage inkoop (<code>/reports/purchase</code>); tabblad <em>Per leverancier</em> alleen met <code>SUPPLIER_PAYMENT_READ</code></th><td><code>PURCHASE_READ</code></td><td>–</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">Export boekhouding (<code>/accounting-exports</code>)</th><td><code>ACCOUNTING_EXPORT_READ</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row"><em>Sectie BEHEER</em> — Organisaties (<code>/admin/organizations</code>)</th><td><code>ORGANIZATION_READ</code></td><td>✓</td><td>–</td><td>–</td></tr>
 <tr><th scope="row"><em>Sectie ORGANISATIE BEHEER</em> — Accommodaties</th><td><code>ACCOMMODATION_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
 <tr><th scope="row">Leveranciers</th><td><code>SUPPLIER_CREATE</code>/<code>_UPDATE</code>/<code>_DELETE</code></td><td>–</td><td>✓</td><td>–</td></tr>
@@ -597,9 +603,50 @@ flowchart TD
 <tr><th scope="row">3</th><td><strong>Controleren.</strong> Waarschuwingen: <em>boeker nog niet betaald</em> (de dekking is rood: we schieten geld voor) en <em>IBAN de laatste 30 dagen gewijzigd</em>. Een termijn of een hele overboeking haal je uit de run; die komt in de volgende run terug.</td></tr>
 <tr><th scope="row">4</th><td><strong>Goedkeuren</strong> (<code>SUPPLIER_PAYMENT_APPROVE</code>): een <strong>ander</strong> dan wie de run maakte, als die er is.</td></tr>
 <tr><th scope="row">5</th><td><strong>Betaalbestand downloaden</strong> (pain.001, SEPA-overboekingen). De eerste download maakt het bestand; de overboekingen staan dan op <em>verstuurd</em>. Lees het in bij de bank en teken daar.</td></tr>
-<tr><th scope="row">6</th><td><strong>Betaald</strong> of <strong>Mislukt</strong> per overboeking, of <strong>Alles betaald</strong>. Mislukt geeft de termijnen weer vrij voor een volgende run. Als alles is afgehandeld, is de run <em>afgerond</em>. Afletteren met het bankafschrift volgt in fase 3; tot dan zet je de overboekingen met de hand op betaald.</td></tr>
+<tr><th scope="row">6</th><td><strong>Betaald</strong> of <strong>Mislukt</strong> per overboeking, of <strong>Alles betaald</strong>. Mislukt geeft de termijnen weer vrij voor een volgende run. Als alles is afgehandeld, is de run <em>afgerond</em>. Lees daarna het bankafschrift in (§6.11): RDS zet de overboekingen dan zelf op betaald of mislukt. Zonder bankafschrift zet je ze met de hand.</td></tr>
 </tbody></table></div>
 <p>Een concept of goedgekeurde run kun je <strong>annuleren</strong>: de termijnen komen weer vrij. Een termijn in een run heeft op de kaart <em>Inkoop</em> de status <em>In betaalrun</em>; een betaling daarop met de hand vastleggen kan dan niet.</p>
+<h3 id="h-6-11-bankafschrift-rapportage-en-export-naar-de-boekhouding-fase-3">6.11 Bankafschrift, rapportage en export naar de boekhouding (fase 3)</h3>
+<p><strong>Bankafschrift inlezen</strong> (menu <em>Bankafschrift</em> → <strong>Bankafschrift inlezen</strong>, <code>SUPPLIER_PAYMENT_CREATE</code>). Download bij de bank het afschrift als <strong>camt.053</strong> (XML) en lees het in. Elke versie van camt.053 werkt. Had de organisatie betaalrekeningen vastgelegd (§6.10), dan moet het afschrift van een van die rekeningen zijn. Een regel die al eerder is ingelezen, telt niet dubbel.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Regel op het afschrift</th><th>Wat RDS doet</th></tr></thead><tbody>
+<tr><th scope="row">Afschrijving met het <strong>betaalkenmerk</strong> van een verstuurde overboeking, en hetzelfde bedrag</th><td>De overboeking op <strong>betaald</strong> met de datum van de bank; de termijnen zijn betaald en de run wordt afgerond als alles is afgehandeld. Stond hij al met de hand op betaald, dan bevestigt de bank het alleen.</td></tr>
+<tr><th scope="row"><strong>Terugboeking</strong> met het betaalkenmerk van een overboeking</th><td>De overboeking op <strong>mislukt</strong> met de notitie <em>Teruggeboekt door de bank op …</em>; de termijnen komen weer vrij voor een volgende run. De melding noemt de leverancier: controleer het IBAN.</td></tr>
+<tr><th scope="row">Andere afschrijving (zonder bekend kenmerk, of met een ander bedrag)</th><td>Komt in de lijst <strong>Nog te koppelen</strong>.</td></tr>
+<tr><th scope="row">Bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt</th><td>Overgeslagen. Ontvangsten van boekers lopen via Mollie.</td></tr>
+</tbody></table></div>
+<p><strong>Nog te koppelen.</strong> Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er <em>Waarschijnlijk …</em>. RDS doet <strong>voorstellen</strong>: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). <strong>Koppelen</strong> neemt een voorstel over. Met <strong>Koppel aan termijnen</strong> kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (<em>overboeking</em>) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je <strong>opzij</strong>; met <em>Ook opzijgezette regels tonen</em> zie je ze terug en zet je ze terug.</p>
+<p><strong>Gekoppeld.</strong> Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: <em>automatisch herkend</em>, <em>handmatig aan overboeking</em>, <em>handmatig aan termijnen</em> of <em>teruggeboekt</em>. <strong>Ontkoppelen</strong> draait het koppelen terug. Een overboeking uit een run staat dan weer op <em>verstuurd</em>. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd. Een terugboeking ontkoppel je niet.</p>
+<p>Een leverancier buiten de euro schrijft vaak een ander eurobedrag af dan afgesproken. Is de afschrijving hoger dan de termijnen, dan weigert RDS het koppelen en noemt het verschil. Pas dan eerst de inkoopprijs aan (die komt in het logboek van prijswijzigingen) en koppel daarna.</p>
+<p><strong>Rapportage inkoop</strong> (menu <em>Rapportage inkoop</em>, <code>PURCHASE_READ</code>). Kies een periode (standaard de vorige maand; knoppen <em>Vorige maand</em> en <em>Dit jaar</em>). Alle bedragen zijn inclusief btw.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Tabblad</th><th>Wat</th></tr></thead><tbody>
+<tr><th scope="row"><strong>Per periode</strong></th><td>De reizen die in de periode <strong>vertrekken</strong> (status <em>boeking</em> tot en met <em>afgerond</em>): per reis verkocht, ontvangen van de boeker, inkoop (afgesproken), betaald aan leveranciers en de <strong>marge</strong> (verkocht min inkoop, met percentage). Bovenaan de totalen.</td></tr>
+<tr><th scope="row"><strong>Per leverancier</strong> (ook <code>SUPPLIER_PAYMENT_READ</code>)</th><td>Per leverancier de inkoop van die reizen plus algemene kosten die in de periode zijn vastgelegd: afgesproken, gefactureerd (goedgekeurde facturen), betaald, open, <strong>te laat</strong> (vervallen en niet betaald) en hoe vaak de prijs op een factuur is aangepast.</td></tr>
+</tbody></table></div>
+<p><strong>Export naar de boekhouding</strong> (menu <em>Export boekhouding</em>). RDS is geen boekhoudpakket. De export is een <strong>zip</strong> die de boekhouder inleest of naast de administratie legt.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Stap</th><th>Wat</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>RDS stelt een <strong>periode</strong> voor: vanaf de dag na de vorige export tot het einde van de vorige maand (zonder eerdere export: de vorige maand). Pas hem eventueel aan en klik <strong>Controleren</strong>.</td></tr>
+<tr><th scope="row">2</th><td>Per onderdeel staat hoeveel er <strong>nieuw</strong> is en hoeveel <strong>correcties</strong> er zijn: inkoopfacturen, betalingen aan leveranciers, reizen (verkoop en marge), ontvangsten van boekers en prijswijzigingen. Is er niets nieuws, dan kan er geen export gemaakt worden.</td></tr>
+<tr><th scope="row">3</th><td><strong>Export maken en downloaden</strong> (<code>ACCOUNTING_EXPORT_CREATE</code>). Eerdere exports staan eronder en zijn opnieuw te downloaden (<code>ACCOUNTING_EXPORT_READ</code>).</td></tr>
+</tbody></table></div>
+<p>Wat er in een export komt:</p>
+<ul><li>Alles met een datum in de periode dat nog niet eerder is geëxporteerd.</li><li>Wat na een eerdere export is <strong>gewijzigd</strong>, gaat opnieuw mee als <strong>correctie</strong> (kolom <em>Correctie</em> = <em>ja</em>). Dat geldt ook als het in een eerdere periode valt.</li><li>Iets uit een eerdere periode dat pas ná de vorige export is ingevoerd (bijvoorbeeld een late factuur), gaat ook mee.</li><li>Wat na de periode valt, wacht op een volgende export.</li></ul>
+<p>Een factuur telt op de factuurdatum, een betaling op de betaaldatum, een reis in de maand van vertrek, een ontvangst op de datum dat Mollie hem als betaald meldde en een prijswijziging op de dag dat hij is gemaakt.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Bestand in de zip</th><th>Inhoud</th></tr></thead><tbody>
+<tr><th scope="row"><code>LEESMIJ.txt</code></th><td>Uitleg van de bestanden, de periode en het formaat</td></tr>
+<tr><th scope="row"><code>overzicht.csv</code></th><td>Totalen: reizen, verkocht, ontvangen, ingekocht, betaald, marge (vóór btw)</td></tr>
+<tr><th scope="row"><code>inkoopfacturen.csv</code> + map <code>facturen/</code></th><td>Per factuurregel: factuurnummer, datums, leverancier, IBAN, bedragen, soort, boeking en de bestandsnaam van de pdf</td></tr>
+<tr><th scope="row"><code>betalingen.csv</code></th><td>Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen</td></tr>
+<tr><th scope="row"><code>directe-aankopen.csv</code> + map <code>bonnen/</code></th><td>Direct gekocht of voorgeschoten, met de bon</td></tr>
+<tr><th scope="row"><code>verkoop.csv</code></th><td>Verkoop per reis en soort</td></tr>
+<tr><th scope="row"><code>ontvangsten.csv</code></th><td>Ontvangsten van boekers via Mollie</td></tr>
+<tr><th scope="row"><code>marge-per-reis.csv</code></th><td>Per reis verkocht, ontvangen, ingekocht, betaald en marge</td></tr>
+<tr><th scope="row"><code>prijswijzigingen.csv</code></th><td>Het logboek van prijswijzigingen: oud, nieuw, verschil, reden</td></tr>
+</tbody></table></div>
+<p>De CSV-bestanden openen zo in Excel: puntkomma als scheidingsteken, decimale komma, datums als <code>jjjj-mm-dd</code>, UTF-8. Een veld dat met <code>=</code>, <code>+</code>, <code>-</code> of <code>@</code> begint, krijgt een <code>&#x27;</code> ervoor, zodat Excel er geen formule van maakt.</p>
 <h2 id="h-7-templates-variabelen-tabellen-en-afbeeldingen">7. Templates: variabelen, tabellen en afbeeldingen</h2>
 <p>E-mailtemplates en Word-templates delen <strong>één editor</strong>, <strong>één bibliotheek</strong> en <strong>één gegevensmodel</strong>.</p>
 <h3 id="h-7-1-de-editor">7.1 De editor</h3>
@@ -925,6 +972,19 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row">PUT</th><td><code>/api/payment-batches/{id}/paid</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Alle verstuurde overboekingen op betaald (<code>{ paymentDate?, note? }</code>)</td></tr>
 <tr><th scope="row">PUT</th><td><code>/api/payment-batches/{id}/payments/{paymentId}/paid</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Eén overboeking op betaald</td></tr>
 <tr><th scope="row">PUT</th><td><code>/api/payment-batches/{id}/payments/{paymentId}/failed</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Eén overboeking mislukt; termijnen weer vrij</td></tr>
+<tr><th scope="row">POST</th><td><code>/api/bank-statements</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Bankafschrift inlezen (multipart <code>file</code>, camt.053); <code>201</code> met wat herkend, bevestigd, teruggeboekt, te koppelen en overgeslagen is. <code>400</code> bij een ongeldig bestand of een rekening die niet van de organisatie is</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/bank-transactions?status=open|handled&amp;includeIgnored=</code></td><td><code>SUPPLIER_PAYMENT_READ</code></td><td>Afschrijvingen die nog te koppelen zijn (met voorstellen), of de laatste 200 gekoppelde</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/bank-transactions/count</code></td><td><code>SUPPLIER_PAYMENT_READ</code></td><td>Aantal nog te koppelen (<code>{ open }</code>)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/bank-transactions/{id}/linkable?supplierId=</code></td><td><code>SUPPLIER_PAYMENT_READ</code></td><td>Termijnen van een leverancier waaraan je kunt koppelen</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/bank-transactions/{id}/link</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Koppelen aan een verstuurde overboeking (<code>{ supplierPaymentId }</code>) of aan termijnen (<code>{ installmentIds }</code>, in volgorde); <code>409</code> als het bedrag niet klopt</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/bank-transactions/{id}/unlink</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Ontkoppelen (<code>409</code> bij een terugboeking)</td></tr>
+<tr><th scope="row">PUT</th><td><code>/api/bank-transactions/{id}/ignore</code>, <code>/unignore</code></td><td><code>SUPPLIER_PAYMENT_CREATE</code></td><td>Opzijzetten of terugzetten</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/reports/purchase/period?from=&amp;until=</code></td><td><code>PURCHASE_READ</code></td><td>Rapportage per periode: totalen en per reis (maximaal 400 dagen)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/reports/purchase/suppliers?from=&amp;until=</code></td><td><code>SUPPLIER_PAYMENT_READ</code></td><td>Rapportage per leverancier</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/accounting-exports</code></td><td><code>ACCOUNTING_EXPORT_READ</code></td><td>Eerdere exports (zonder bestand)</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/accounting-exports/preview?from=&amp;until=</code></td><td><code>ACCOUNTING_EXPORT_READ</code></td><td>Wat er in een export komt, per onderdeel nieuw en correcties; zonder periode de voorgestelde</td></tr>
+<tr><th scope="row">POST</th><td><code>/api/accounting-exports</code></td><td><code>ACCOUNTING_EXPORT_CREATE</code></td><td>Export maken (<code>{ periodFrom, periodUntil }</code>); <code>201</code>, <code>409</code> als er niets nieuws is</td></tr>
+<tr><th scope="row">GET</th><td><code>/api/accounting-exports/{id}/file</code></td><td><code>ACCOUNTING_EXPORT_READ</code></td><td>De zip</td></tr>
 <tr><th scope="row">GET</th><td><code>/api/suppliers/{id}/bank</code></td><td><code>SUPPLIER_READ</code></td><td>IBAN, wachttijd, openstaande wijziging en geschiedenis</td></tr>
 <tr><th scope="row">PUT</th><td><code>/api/suppliers/{id}/bank</code></td><td><code>SUPPLIER_BANK_UPDATE</code></td><td>IBAN wijzigen (<code>phoneVerified</code> verplicht; <code>409</code> als er al een wijziging wacht)</td></tr>
 <tr><th scope="row">GET</th><td><code>/api/supplier-bank-changes</code></td><td><code>SUPPLIER_BANK_UPDATE</code></td><td>Wijzigingen die op goedkeuring wachten</td></tr>
@@ -982,7 +1042,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><code>/api/booker-portal/**</code> en overige <code>/api/**</code></th><td>ingelogd, daarna <code>@PreAuthorize</code> per methode</td></tr>
 </tbody></table></div>
 <h2 id="h-10-bekende-beperkingen">10. Bekende beperkingen</h2>
-<p>Eerlijke lijst van wat nu niet af of risicovol is. Volledige lijst: <a href="open-items.html">open-items.md</a>.</p>
+<p>Eerlijke lijst van wat nu niet af of risicovol is. Volledige lijst: <a href="open-items.md">open-items.md</a>.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderwerp</th><th>Stand</th></tr></thead><tbody>
 <tr><th scope="row"><strong>OTP-mail is een stub</strong></th><td>klanten krijgen hun inlogcode nog niet per mail; de code staat in het serverlog. Klanten kunnen dus niet echt inloggen tot dit is gekoppeld aan de e-mailinfrastructuur.</td></tr>
@@ -994,7 +1054,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row"><strong>Statusovergangen van een boeking zijn vrij</strong></th><td>geen toestandsmachine; statussen volgen niet automatisch op betalingen.</td></tr>
 <tr><th scope="row"><strong>Wachtwoordregel verschilt</strong></th><td>de interface eist minimaal 8 tekens, de server accepteert bij <em>wachtwoord wijzigen</em> minimaal 6.</td></tr>
 <tr><th scope="row"><strong>Employee-dashboard</strong></th><td>is nog een plaatshouder.</td></tr>
-<tr><th scope="row"><strong>Inkoop: alleen fase 1</strong></th><td>facturen van leveranciers, betaalbestanden, bulk-inkoop over boekingen en het herberekenen van termijnen bij gewijzigde reisdatums of annulering zijn nog niet gebouwd (zie <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>). Een termijn annuleren kan nog niet.</td></tr>
+<tr><th scope="row"><strong>Inkoop: fase 1–3</strong></th><td>bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, e-facturen (UBL) inlezen en een bankkoppeling via een API zijn nog niet gebouwd (zie <a href="voorstel-leveranciersbetalingen.html">voorstel-leveranciersbetalingen.md</a>). Een termijn annuleren kan nog niet. Het bankafschrift lees je zelf in als camt.053-bestand.</td></tr>
 <tr><th scope="row"><strong>Documenten zijn niet te verwijderen</strong></th><td>een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (<em>Zichtbaar in het boekerportaal</em> uit).</td></tr>
 <tr><th scope="row"><strong>E-mail</strong></th><td>synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking.</td></tr>
 <tr><th scope="row"><strong>Token in browseropslag</strong></th><td>geen intrekking/refresh; een gestolen token is tot 1 uur geldig.</td></tr>
@@ -1026,7 +1086,7 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <tr><th scope="row">Document uploaden geweigerd</th><td>geen PDF (de interface staat alleen PDF toe)</td><td>PDF gebruiken; is het bestand erg groot, controleer dan de logs van de server</td></tr>
 </tbody></table></div>
 <h2 id="h-12-beheer-en-configuratie">12. Beheer en configuratie</h2>
-<p>Voor beheerders; de volledige technische documentatie staat in <a href="build-test-deploy.html">build-test-deploy.md</a>, <a href="security.html">security.md</a>, <a href="email.html">email.md</a> en <a href="mollie.html">mollie.md</a>.</p>
+<p>Voor beheerders; de volledige technische documentatie staat in <a href="build-test-deploy.md">build-test-deploy.md</a>, <a href="security.html">security.md</a>, <a href="email.md">email.md</a> en <a href="mollie.md">mollie.md</a>.</p>
 <h3 id="h-12-1-omgeving">12.1 Omgeving</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderdeel</th><th>Waarde</th></tr></thead><tbody>
@@ -1126,17 +1186,17 @@ curl -X POST &quot;$BASE/api/email-templates/&lt;id&gt;/send?bookerId=&lt;id&gt;
 <h3 id="h-bijlage-d-verwijzingen">Bijlage D — Verwijzingen</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>Onderwerp</th><th>Document</th></tr></thead><tbody>
-<tr><th scope="row">Overzicht en architectuur</th><td><a href="overview.html">overview.md</a>, <a href="architecture.html">architecture.md</a></td></tr>
-<tr><th scope="row">Domein en begrippen</th><td><a href="domain.html">domain.md</a>, <a href="glossary.html">glossary.md</a></td></tr>
+<tr><th scope="row">Overzicht en architectuur</th><td><a href="overview.md">overview.md</a>, <a href="architecture.md">architecture.md</a></td></tr>
+<tr><th scope="row">Domein en begrippen</th><td><a href="domain.md">domain.md</a>, <a href="glossary.md">glossary.md</a></td></tr>
 <tr><th scope="row">Beveiliging</th><td><a href="security.html">security.md</a></td></tr>
-<tr><th scope="row">Frontends</th><td><a href="frontend.html">frontend.md</a></td></tr>
-<tr><th scope="row">Klantportaal</th><td><a href="bookerportal.html">bookerportal.md</a></td></tr>
-<tr><th scope="row">Betalingen</th><td><a href="mollie.html">mollie.md</a></td></tr>
-<tr><th scope="row">E-mail en templates</th><td><a href="email.html">email.md</a>, <a href="templates.html">templates.md</a></td></tr>
+<tr><th scope="row">Frontends</th><td><a href="frontend.md">frontend.md</a></td></tr>
+<tr><th scope="row">Klantportaal</th><td><a href="bookerportal.md">bookerportal.md</a></td></tr>
+<tr><th scope="row">Betalingen</th><td><a href="mollie.md">mollie.md</a></td></tr>
+<tr><th scope="row">E-mail en templates</th><td><a href="email.md">email.md</a>, <a href="templates.md">templates.md</a></td></tr>
 <tr><th scope="row">Datamodel</th><td><a href="database-model.html">database-model.md</a></td></tr>
-<tr><th scope="row">API-voorbeelden</th><td><a href="api-examples.html">api-examples.md</a></td></tr>
-<tr><th scope="row">Bouwen, testen, deployen</th><td><a href="build-test-deploy.html">build-test-deploy.md</a></td></tr>
-<tr><th scope="row">Openstaande punten</th><td><a href="open-items.html">open-items.md</a></td></tr>
+<tr><th scope="row">API-voorbeelden</th><td><a href="api-examples.md">api-examples.md</a></td></tr>
+<tr><th scope="row">Bouwen, testen, deployen</th><td><a href="build-test-deploy.md">build-test-deploy.md</a></td></tr>
+<tr><th scope="row">Openstaande punten</th><td><a href="open-items.md">open-items.md</a></td></tr>
 </tbody></table></div>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>

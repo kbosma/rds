@@ -45,8 +45,15 @@
 </head>
 <body>
 <h1>Release notes</h1>
-<p>Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrollen ze automatisch krijgen. Eigen rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als <em>Nieuw</em> tot een manager op <em>Gezien</em> klikt. Zie <a href="voorstel-eigen-rollen.html">voorstel-eigen-rollen.md</a>, §7.2.</p>
-<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</a></li><li><a href="#h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</a></li><li><a href="#h-18-11-2026">18-11-2026</a></li><li><a href="#h-17-11-2026">17-11-2026</a></li></ul></nav>
+<p>Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrollen ze automatisch krijgen. Eigen rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als <em>Nieuw</em> tot een manager op <em>Gezien</em> klikt. Zie <a href="voorstel-eigen-rollen.md">voorstel-eigen-rollen.md</a>, §7.2.</p>
+<nav class="toc"><strong>Inhoud</strong><ul><li><a href="#h-04-12-2026-afletteren-en-export-naar-de-boekhouding-fase-3-leveranciersbetalingen">04-12-2026 — afletteren en export naar de boekhouding (fase 3 leveranciersbetalingen)</a></li><li><a href="#h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</a></li><li><a href="#h-03-12-2026-inkoop-vastleggen-fase-1-leveranciersbetalingen">03-12-2026 — inkoop vastleggen (fase 1 leveranciersbetalingen)</a></li><li><a href="#h-18-11-2026">18-11-2026</a></li><li><a href="#h-17-11-2026">17-11-2026</a></li></ul></nav>
+<h2 id="h-04-12-2026-afletteren-en-export-naar-de-boekhouding-fase-3-leveranciersbetalingen">04-12-2026 — afletteren en export naar de boekhouding (fase 3 leveranciersbetalingen)</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>
+<tr><th scope="row"><code>ACCOUNTING_EXPORT_READ</code></th><td>Menu <em>Export boekhouding</em>: eerdere exports zien en downloaden. Vereist <code>PURCHASE_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+<tr><th scope="row"><code>ACCOUNTING_EXPORT_CREATE</code></th><td>Een export naar de boekhouding maken (CSV en pdf's in één zip). Vereist <code>ACCOUNTING_EXPORT_READ</code>.</td><td>✓ automatisch</td><td>–</td></tr>
+</tbody></table></div>
+<p><strong>Nieuw zonder nieuw recht.</strong> Menu <em>Bankafschrift</em> (camt.053 inlezen en afschrijvingen koppelen) valt onder <code>SUPPLIER_PAYMENT_READ</code> en <code>SUPPLIER_PAYMENT_CREATE</code>; menu <em>Rapportage inkoop</em> onder <code>PURCHASE_READ</code> (het tabblad per leverancier ook <code>SUPPLIER_PAYMENT_READ</code>). Een eigen rol ziet <em>Export boekhouding</em> pas als een manager het recht aanvinkt.</p>
 <h2 id="h-04-12-2026-inkoopfacturen-en-betaalrun-fase-2-leveranciersbetalingen">04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Recht</th><th>Betekenis</th><th>MANAGER</th><th>EMPLOYEE</th></tr></thead><tbody>

@@ -20,4 +20,14 @@ public interface BookingCostRepository extends JpaRepository<BookingCost, UUID> 
             + "AND c.purchaseMethod = nl.puurkroatie.rds.purchase.entity.PurchaseMethod.ON_ACCOUNT "
             + "AND (:allSuppliers = true OR s.supplierId = :supplierId)")
     List<BookingCost> findOnAccount(UUID organizationId, UUID supplierId, boolean allSuppliers);
+
+    @Query("SELECT c FROM BookingCost c LEFT JOIN FETCH c.supplier LEFT JOIN FETCH c.booking "
+            + "WHERE c.booking.bookingId IN :bookingIds ORDER BY c.createdAt")
+    List<BookingCost> findByBookingIds(java.util.Collection<UUID> bookingIds);
+
+    /** Kosten zonder boeking (zoals administratiekosten op een verzamelfactuur), gemaakt in de periode. */
+    @Query("SELECT c FROM BookingCost c LEFT JOIN FETCH c.supplier WHERE c.tenantOrganization = :organizationId "
+            + "AND c.booking IS NULL AND c.createdAt >= :from AND c.createdAt < :until ORDER BY c.createdAt")
+    List<BookingCost> findGeneralCreatedBetween(UUID organizationId, java.time.LocalDateTime from,
+                                                java.time.LocalDateTime until);
 }

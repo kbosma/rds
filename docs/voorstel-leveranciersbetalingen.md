@@ -1,11 +1,10 @@
 # Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
 
-Status: **fase 1 (inkoop vastleggen) en fase 2 (facturen en betaalrun) gebouwd** (03/04-12-2026, branch
-`feature/implementatie-leveranciersbetalingen`); fase 3–4 nog niet. Alle open punten zijn besloten; de besluiten staan
-in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen bij gewijzigde reisdatums of
-annulering, een termijn annuleren, het lampje *Facturen*, e-facturen inlezen (§6.7) en het afletteren met het
-bankafschrift (fase 3; tot dan zet je overboekingen met de hand op betaald). Gebruik: [handleiding.md](handleiding.md)
-§6.9 en §6.10.
+Status: **fase 1 (inkoop vastleggen), fase 2 (facturen en betaalrun) en fase 3 (afletteren en export) gebouwd**
+(03/04-12-2026, branch `feature/implementatie-leveranciersbetalingen`); fase 4 nog niet. Alle open punten zijn
+besloten; de besluiten staan in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen
+bij gewijzigde reisdatums of annulering, een termijn annuleren, het lampje *Facturen*, e-facturen inlezen (§6.7) en
+een bankkoppeling via een API. Gebruik: [handleiding.md](handleiding.md) §6.9, §6.10 en §6.11.
 
 **Keuzes bij het bouwen van fase 2** (aanvulling op het ontwerp):
 
@@ -18,8 +17,30 @@ bankafschrift (fase 3; tot dan zet je overboekingen met de hand op betaald). Geb
 - De melding van een IBAN-wijziging bij één goedkeurder gaat naar het afzenderadres van de organisatie: gebruikers
   hebben in RDS geen eigen e-mailadres.
 - Een geannuleerde betaalrun zet zijn overboekingen op *mislukt*; de termijnen komen weer vrij.
-- Tot fase 3 zet een medewerker overboekingen met de hand op betaald of mislukt (per overboeking of alles tegelijk).
+- Zonder bankafschrift zet een medewerker overboekingen met de hand op betaald of mislukt (per overboeking of alles tegelijk).
 - *Betalen via RDS* is in de instellingen een gewone keuze voor de manager, en geen eenmalige keuze bij het inrichten.
+
+**Keuzes bij het bouwen van fase 3** (aanvulling op het ontwerp):
+
+- **Bankafschrift.** Alleen camt.053, elke versie. Bijschrijvingen zonder bekend betaalkenmerk en regels in een andere
+  munt worden overgeslagen: ontvangsten van boekers lopen via Mollie. Een afschrift moet van een eigen betaalrekening
+  zijn, als de organisatie die heeft vastgelegd. Een verzamelboeking wordt per overboeking gesplitst.
+- Een afschrijving met het kenmerk van een overboeking die al met de hand op betaald stond, wordt alleen gekoppeld
+  (*bevestigd door de bank*); de betaaldatum blijft staan.
+- **Handmatig koppelen aan termijnen** legt een betaling (*overboeking*) vast op die termijnen. Het bedrag wordt in
+  volgorde verdeeld; het laatste termijn mag deels betaald worden. Meer dan de termijnen kan niet. Bij een leverancier
+  buiten de euro pas je eerst de inkoopprijs aan (logboek van prijswijzigingen), en koppel je daarna. Dat is eenvoudiger
+  dan het automatisch aanpassen uit besluit 3.
+- **Ontkoppelen** zet een overboeking uit een run terug op *verstuurd*; een betaling die bij het koppelen aan termijnen
+  ontstond wordt verwijderd. Een terugboeking ontkoppel je niet.
+- **Rapportage** gaat over de reizen die in de periode vertrekken (status *boeking* tot en met *afgerond*). Per
+  leverancier komen daar de algemene kosten bij die in de periode zijn vastgelegd.
+- **Export.** Een onderdeel gaat mee als het in de periode valt en nieuw of gewijzigd is (gewijzigd = correctie).
+  Iets uit een eerdere periode gaat mee als het daarna is gewijzigd, of als het pas na de vorige export is ingevoerd.
+  Een reis telt in de maand van vertrek, een prijswijziging op de dag dat hij is gemaakt. De kolommen (besluit 13) staan
+  in de handleiding §6.11; ze worden nog met de boekhouders van de eerste organisaties nagelopen.
+- De rechten `ACCOUNTING_EXPORT_READ/CREATE` zijn alleen voor MANAGER. Het bankafschrift en de rapportage vallen onder
+  de bestaande rechten `SUPPLIER_PAYMENT_*` en `PURCHASE_READ`.
 
 Samengevat:
 
@@ -1512,7 +1533,7 @@ zonder instelling niet kan.
 | 10 | Mag een medewerker met `PURCHASE_UPDATE` een termijn handmatig vrijgeven, of alleen met een goedkeuringsrecht? | **Besloten:** met `PURCHASE_UPDATE`; de betaalrun gaat bij twee of meer goedkeurders toch nog door een tweede persoon (§11.2). |
 | 11 | Staat *betalen via RDS* standaard aan of uit voor een nieuwe organisatie? | **Besloten:** bepaald bij het inrichten van de organisatie; standaard aan (§13.2). |
 | 12 | Is de lijst soorten compleet? | **Besloten:** voorlopig wel. Nieuwe soorten komen erbij als de praktijk erom vraagt (§13.3). |
-| 13 | Welke kolommen staan precies in de CSV-export? | **Besloten:** uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. |
+| 13 | Welke kolommen staan precies in de CSV-export? | **Besloten:** uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. Een eerste opzet is gebouwd (handleiding §6.11); nalopen met de boekhouders volgt. |
 
 ---
 

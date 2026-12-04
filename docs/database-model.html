@@ -49,7 +49,7 @@
 <p>De waarheid is het Flyway-schema in <code>src/main/resources/db/migration</code>. Sinds 01-12-2026 is dat één basismigratie <strong><code>V1__baseline.sql</code></strong>: het schema zoals het na de oude migraties V1–V30 was, plus de vaste gegevens (authorities, <code>authority_requires</code>, <code>system_role_template</code>, de platformorganisatie <em>RDS Platform</em> met de ADMIN-rol en de gebruiker <code>admin</code>). Daarnaast:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Locatie</th><th>Versie</th><th>Inhoud</th><th>Geladen door</th></tr></thead><tbody>
-<tr><th scope="row"><code>db/migration</code></th><td>V1, daarna V3, V4, …</td><td>schema en vaste gegevens</td><td>app, tests en demo</td></tr>
+<tr><th scope="row"><code>db/migration</code></th><td>V1, daarna V3, V4, V5, …</td><td>schema en vaste gegevens</td><td>app, tests en demo</td></tr>
 <tr><th scope="row"><code>db/seed</code></th><td>V2</td><td>startdata: reisorganisatie <strong>De Kwinne</strong> met manager <code>kees.bosma</code>, stamgegevens en 12 boekingen in 2027</td><td>alleen de app (<code>application.yaml</code>)</td></tr>
 <tr><th scope="row"><code>src/test/resources/db/testdata</code></th><td>V2</td><td>de testdata (Puurkroatie, TechPartner BV en hun gebruikers en boekingen)</td><td>alleen de tests</td></tr>
 </tbody></table></div>
@@ -64,7 +64,7 @@
 <thead><tr><th>Kolom</th><th>Type</th><th>Constraints</th><th>Omschrijving</th></tr></thead><tbody>
 <tr><th scope="row">organization_id</th><td>UUID</td><td>PK, auto-generated</td><td></td></tr>
 <tr><th scope="row">name</th><td>VARCHAR</td><td>NOT NULL</td><td>Naam organisatie</td></tr>
-<tr><th scope="row">mollie_key</th><td>VARCHAR</td><td></td><td>Mollie API key per organisatie. <strong>Wordt nog niet gebruikt</strong> voor API-aanroepen (zie <a href="open-items.html">open-items.md</a>)</td></tr>
+<tr><th scope="row">mollie_key</th><td>VARCHAR</td><td></td><td>Mollie API key per organisatie. <strong>Wordt nog niet gebruikt</strong> voor API-aanroepen (zie <a href="open-items.md">open-items.md</a>)</td></tr>
 <tr><th scope="row">email_from</th><td>VARCHAR(255)</td><td></td><td>Afzenderadres (<code>From</code>) voor e-mails van deze organisatie (V6)</td></tr>
 <tr><th scope="row">platform</th><td>BOOLEAN</td><td>NOT NULL, default false; uniek waar true (V24)</td><td>De ene platformorganisatie "RDS Platform" met de beheerders; niet te verwijderen (trigger)</td></tr>
 <tr><th scope="row">roles_reviewed_at</th><td>TIMESTAMP</td><td>(V24)</td><td>Wanneer de organisatie nieuwe rechten voor het laatst als gezien markeerde (rollenscherm)</td></tr>
@@ -419,7 +419,7 @@
 <tr><th scope="row">name</th><td>VARCHAR</td><td>NOT NULL</td><td>Naam</td></tr>
 <tr><th scope="row">description</th><td>VARCHAR</td><td></td><td>Omschrijving</td></tr>
 <tr><th scope="row">template_data</th><td>BYTEA</td><td>@Lob</td><td>DOCX template (binair)</td></tr>
-<tr><th scope="row">source_html</th><td>TEXT</td><td>nullable</td><td>Alleen bij een template uit de editor: de HTML waaruit <code>template_data</code> bij het opslaan is gebouwd (zie <a href="templates.html">templates.md</a>); <code>NULL</code> bij een geüploade .docx. Migratie <code>V8__document_template_source_html.sql</code></td></tr>
+<tr><th scope="row">source_html</th><td>TEXT</td><td>nullable</td><td>Alleen bij een template uit de editor: de HTML waaruit <code>template_data</code> bij het opslaan is gebouwd (zie <a href="templates.md">templates.md</a>); <code>NULL</code> bij een geüploade .docx. Migratie <code>V8__document_template_source_html.sql</code></td></tr>
 <tr><th scope="row">tenant_organization</th><td>UUID</td><td>NOT NULL, immutable</td><td>Tenant</td></tr>
 <tr><th scope="row">created_at</th><td>TIMESTAMP</td><td>NOT NULL, immutable</td><td></td></tr>
 <tr><th scope="row">created_by</th><td>UUID</td><td>immutable</td><td></td></tr>
@@ -743,8 +743,49 @@
 <tr><th scope="row">tenant_organization + audit</th><td></td><td></td><td></td></tr>
 </tbody></table></div>
 <p>Een termijn heeft (berekend, niet opgeslagen) de status <code>IN_PAYMENT_RUN</code> zolang hij in een niet-afgeronde run zit.</p>
+<h3 id="h-bank-transaction-v5">bank_transaction <em>(V5)</em></h3>
+<p>Een regel uit een ingelezen bankafschrift (camt.053). Alleen afschrijvingen en terugboekingen van onze eigen overboekingen worden bewaard; bijschrijvingen (ontvangsten van boekers) lopen via Mollie. Multi-tenant.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Kolom</th><th>Type</th><th>Constraints</th><th>Omschrijving</th></tr></thead><tbody>
+<tr><th scope="row">bank_transaction_id</th><td>UUID</td><td>PK</td><td></td></tr>
+<tr><th scope="row">account_iban</th><td>VARCHAR(34)</td><td>NOT NULL</td><td>eigen rekening waarop de regel staat</td></tr>
+<tr><th scope="row">booking_date</th><td>DATE</td><td>NOT NULL</td><td>boekdatum bij de bank</td></tr>
+<tr><th scope="row">amount</th><td>NUMERIC(12,2)</td><td>NOT NULL</td><td>negatief = afschrijving, positief = terugboeking</td></tr>
+<tr><th scope="row">counterparty_iban, counterparty_name</th><td>VARCHAR(34), VARCHAR(140)</td><td></td><td>tegenpartij</td></tr>
+<tr><th scope="row">description</th><td>VARCHAR(500)</td><td></td><td>omschrijving van de regel</td></tr>
+<tr><th scope="row">end_to_end_id</th><td>VARCHAR(35)</td><td></td><td>betaalkenmerk; <code>NOTPROVIDED</code> wordt leeg</td></tr>
+<tr><th scope="row">bank_reference</th><td>VARCHAR(120)</td><td>NOT NULL, UNIQUE (tenant_organization, bank_reference)</td><td>kenmerk van de bank (bij een verzamelboeking <code>kenmerk/1</code>, <code>/2</code>; zonder kenmerk afgeleid van de regel); voorkomt dubbel inlezen</td></tr>
+<tr><th scope="row">file_name</th><td>VARCHAR(255)</td><td></td><td>bestand waaruit de regel kwam</td></tr>
+<tr><th scope="row">supplier_payment_id</th><td>UUID</td><td>FK → supplier_payment, ON DELETE SET NULL</td><td>de gekoppelde betaling</td></tr>
+<tr><th scope="row">match_type</th><td>VARCHAR(20)</td><td>CHECK</td><td><code>AUTOMATIC</code>, <code>PAYMENT</code>, <code>INSTALLMENTS</code>, <code>REVERSAL</code>; leeg = nog te koppelen</td></tr>
+<tr><th scope="row">matched_at, matched_by</th><td>TIMESTAMP, UUID</td><td></td><td><code>matched_by</code> leeg bij automatisch koppelen</td></tr>
+<tr><th scope="row">ignored</th><td>BOOLEAN</td><td>NOT NULL, default FALSE; CHECK niet samen met <code>match_type</code></td><td>opzijgezet (bankkosten, privé)</td></tr>
+<tr><th scope="row">tenant_organization + audit</th><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>Index op de open regels (<code>match_type IS NULL AND ignored = FALSE</code>).</p>
+<h3 id="h-accounting-export-v5">accounting_export <em>(V5)</em></h3>
+<p>Een gemaakte export naar de boekhouding, met het zipbestand. Multi-tenant.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Kolom</th><th>Type</th><th>Constraints</th><th>Omschrijving</th></tr></thead><tbody>
+<tr><th scope="row">accounting_export_id</th><td>UUID</td><td>PK</td><td></td></tr>
+<tr><th scope="row">period_from, period_until</th><td>DATE</td><td>NOT NULL, CHECK <code>period_from &lt;= period_until</code></td><td></td></tr>
+<tr><th scope="row">format</th><td>VARCHAR(20)</td><td>NOT NULL, CHECK</td><td><code>CSV_ZIP</code></td></tr>
+<tr><th scope="row">file, file_name</th><td>BYTEA, VARCHAR(255)</td><td>NOT NULL</td><td>de zip</td></tr>
+<tr><th scope="row">item_count, correction_count</th><td>INT</td><td>NOT NULL</td><td>aantal onderdelen, waarvan correcties</td></tr>
+<tr><th scope="row">tenant_organization + audit</th><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<h3 id="h-accounting-export-item-v5">accounting_export_item <em>(V5)</em></h3>
+<p>Welke onderdelen in een export zaten, en in welke versie. Een onderdeel dat daarna is gewijzigd, gaat in de volgende export mee als correctie.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Kolom</th><th>Type</th><th>Constraints</th><th>Omschrijving</th></tr></thead><tbody>
+<tr><th scope="row">accounting_export_id</th><td>UUID</td><td>PK, FK → accounting_export, ON DELETE CASCADE</td><td></td></tr>
+<tr><th scope="row">item_type</th><td>VARCHAR(30)</td><td>PK, CHECK</td><td><code>PURCHASE_INVOICE</code>, <code>SUPPLIER_PAYMENT</code>, <code>BOOKING</code>, <code>BOOKER_PAYMENT</code>, <code>PRICE_CHANGE</code></td></tr>
+<tr><th scope="row">item_id</th><td>UUID</td><td>PK</td><td>id van het onderdeel (geen FK: verschillende tabellen)</td></tr>
+<tr><th scope="row">item_version</th><td>TIMESTAMP</td><td>NOT NULL</td><td>gewijzigd-op bij de export; bij een reis de laatste wijziging van boeking, regels, activiteiten en inkoop</td></tr>
+<tr><th scope="row">correction</th><td>BOOLEAN</td><td>NOT NULL, default FALSE</td><td>eerder geëxporteerd en daarna gewijzigd</td></tr>
+</tbody></table></div>
 <p><strong>Frontend bestanden:</strong></p>
-<ul><li>Model: <code>frontend-employee/src/app/shared/models/purchase.model.ts</code>, <code>purchase-invoice.model.ts</code> (facturen, betaalruns, bankgegevens)</li><li>Service: <code>frontend-employee/src/app/features/purchases/purchase.service.ts</code></li><li>Components (<code>features/purchases/</code>): <code>booking-purchase-card</code> (kaart <em>Inkoop</em> op de boeking), <code>booking-cost-dialog</code>, <code>installment-payment-dialog</code>, <code>installment-edit-dialog</code>, <code>supplier-payment-schedule-card</code> (kaart <em>Betaalschema</em> op de leverancier)</li><li>Fase 2: <code>features/purchase-invoices/</code> (lijst en editor, <code>PurchaseInvoiceService</code>, <code>BankService</code>), <code>features/payment-batches/</code> (lijst en detail, <code>PaymentBatchService</code>), <code>features/suppliers/supplier-bank-card</code>, <code>features/organization-settings/organization-bank-accounts-card</code> en <code>pay-via-rds.service</code></li><li>Backend fase 2: <code>purchase/sepa/</code> (IBAN-controle, tekens voor SEPA, werkdagen, landcodes, <code>Pain001Writer</code>), <code>OpenCostMatcher</code> (zoeken), <code>InvoiceTolerance</code> (de kleinste van € 5 en 2%), <code>FourEyes</code>, <code>CostPlanner</code></li></ul>
+<ul><li>Model: <code>frontend-employee/src/app/shared/models/purchase.model.ts</code>, <code>purchase-invoice.model.ts</code> (facturen, betaalruns, bankgegevens)</li><li>Service: <code>frontend-employee/src/app/features/purchases/purchase.service.ts</code></li><li>Components (<code>features/purchases/</code>): <code>booking-purchase-card</code> (kaart <em>Inkoop</em> op de boeking), <code>booking-cost-dialog</code>, <code>installment-payment-dialog</code>, <code>installment-edit-dialog</code>, <code>supplier-payment-schedule-card</code> (kaart <em>Betaalschema</em> op de leverancier)</li><li>Fase 2: <code>features/purchase-invoices/</code> (lijst en editor, <code>PurchaseInvoiceService</code>, <code>BankService</code>), <code>features/payment-batches/</code> (lijst en detail, <code>PaymentBatchService</code>), <code>features/suppliers/supplier-bank-card</code>, <code>features/organization-settings/organization-bank-accounts-card</code> en <code>pay-via-rds.service</code></li><li>Backend fase 2: <code>purchase/sepa/</code> (IBAN-controle, tekens voor SEPA, werkdagen, landcodes, <code>Pain001Writer</code>), <code>OpenCostMatcher</code> (zoeken), <code>InvoiceTolerance</code> (de kleinste van € 5 en 2%), <code>FourEyes</code>, <code>CostPlanner</code></li><li>Fase 3: <code>features/bookkeeping/</code> (<code>bank-statement</code>, <code>link-installments-dialog</code>, <code>purchase-report</code>, <code>accounting-export</code>, <code>BankStatementService</code>, <code>BookkeepingService</code>), model <code>bookkeeping.model.ts</code></li><li>Backend fase 3: <code>purchase/sepa/Camt053Reader</code>, <code>BankStatementService</code>, <code>BatchCompletion</code>, <code>TripFigures</code>, <code>PurchaseReportService</code>, <code>AccountingExportService</code>, <code>purchase/export/</code> (<code>CsvZipExporter</code>, <code>Csv</code>, <code>ExportBundle</code>)</li></ul>
 <h2 id="h-mollie-module">Mollie Module</h2>
 <h3 id="h-mollie-payment">mollie_payment</h3>
 <p>Mollie-betaling. Multi-tenant.</p>
@@ -811,7 +852,7 @@
 <ul><li>Components:<ul><li><code>frontend-booker/src/app/features/otp-login/request-otp.component.ts</code></li><li><code>frontend-booker/src/app/features/otp-login/verify-otp.component.ts</code></li></ul></li></ul>
 <h2 id="h-e-mail-module">E-mail Module</h2>
 <h3 id="h-email-template">email_template</h3>
-<p>E-mailtemplate (onderwerp + HTML-body), per organisatie. FreeMarker-placeholders <code>${prospect.*}</code> en <code>${booking.*}</code> (zie <a href="email.html">email.md</a>, <a href="templates.html">templates.md</a>). Multi-tenant. Migratie V5.</p>
+<p>E-mailtemplate (onderwerp + HTML-body), per organisatie. FreeMarker-placeholders <code>${prospect.*}</code> en <code>${booking.*}</code> (zie <a href="email.md">email.md</a>, <a href="templates.md">templates.md</a>). Multi-tenant. Migratie V5.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Kolom</th><th>Type</th><th>Constraints</th><th>Omschrijving</th></tr></thead><tbody>
 <tr><th scope="row">email_template_id</th><td>UUID</td><td>PK</td><td></td></tr>
@@ -856,6 +897,8 @@
 <tr><th scope="row">InvoiceLineMatch</th><td>SELECTED, AUTOMATIC, NEW_COST</td><td>purchase_invoice_line.matched_by</td></tr>
 <tr><th scope="row">PaymentBatchStatus</th><td>DRAFT, APPROVED, FILE_CREATED, COMPLETED, CANCELLED</td><td>payment_batch.status</td></tr>
 <tr><th scope="row">BankChangeStatus</th><td>PENDING, APPROVED, REJECTED</td><td>supplier_bank_change.status</td></tr>
+<tr><th scope="row">BankTransactionMatch</th><td>AUTOMATIC, PAYMENT, INSTALLMENTS, REVERSAL</td><td>bank_transaction.match_type</td></tr>
+<tr><th scope="row">ExportItemType</th><td>PURCHASE_INVOICE, SUPPLIER_PAYMENT, BOOKING, BOOKER_PAYMENT, PRICE_CHANGE</td><td>accounting_export_item.item_type</td></tr>
 <tr><th scope="row">MolliePaymentMethod</th><td>IDEAL, CREDITCARD, BANCONTACT, SOFORT, BANKTRANSFER, PAYPAL, BELFIUS, KBC, EPS, GIROPAY, PRZELEWY24, APPLEPAY, GOOGLEPAY, IN3, KLARNA, RIVERTY</td><td>mollie_payment.method</td></tr>
 </tbody></table></div>
 <p>Alle enums worden als <code>STRING</code> (naam in hoofdletters) opgeslagen en serialiseren naar lowercase in JSON (<code>@JsonValue toValue()</code>); invoer wordt hoofdletterongevoelig geparsed (<code>EnumValues.parse</code>). In het template-model voor documenten en e-mail is een enum de hoofdletter-naam.</p>

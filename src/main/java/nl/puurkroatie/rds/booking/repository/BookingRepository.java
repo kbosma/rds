@@ -14,6 +14,19 @@ public interface BookingRepository extends JpaRepository<Booking, UUID>, Booking
 
     List<Booking> findByTenantOrganization(UUID tenantOrganization);
 
+    /**
+     * Boekingen met een vertrekdatum in de periode: de vroegste datum van een overnachting, of anders van een activiteit
+     * (voor de rapportage en de export naar de boekhouding, §12.3, §13.4).
+     */
+    @Query("SELECT b FROM Booking b LEFT JOIN FETCH b.booker WHERE b.tenantOrganization = :organizationId "
+            + "AND b.bookingStatus IN :statuses AND COALESCE("
+            + "(SELECT MIN(l.fromDate) FROM BookingLine l WHERE l.booking = b), "
+            + "(SELECT MIN(a.activityDate) FROM BookingActivity a WHERE a.booking = b)) BETWEEN :from AND :until")
+    List<Booking> findDepartingBetween(@Param("organizationId") UUID organizationId,
+                                       @Param("statuses") java.util.Collection<BookingStatus> statuses,
+                                       @Param("from") java.time.LocalDate from,
+                                       @Param("until") java.time.LocalDate until);
+
     @Query("SELECT b.bookingId FROM Booking b WHERE b.bookingStatus IN :statuses")
     List<UUID> findIdsByBookingStatusIn(java.util.Collection<BookingStatus> statuses);
 

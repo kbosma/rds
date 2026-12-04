@@ -14,4 +14,7 @@ public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
     List<Supplier> findByTenantOrganizationAndListedTrue(UUID tenantOrganization);
 
     List<Supplier> findByListedTrue();
+
+    /** Leveranciers met dit IBAN (om een afschrijving te herkennen, §9). */
+    List<Supplier> findByTenantOrganizationAndIban(UUID tenantOrganization, String iban);
 }

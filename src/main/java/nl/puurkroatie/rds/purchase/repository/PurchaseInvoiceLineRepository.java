@@ -33,4 +33,18 @@ public interface PurchaseInvoiceLineRepository extends JpaRepository<PurchaseInv
     @Query("SELECT COUNT(l) > 0 FROM PurchaseInvoiceLine l WHERE l.bookingCost.bookingCostId = :bookingCostId "
             + "AND l.purchaseInvoice.purchaseInvoiceId <> :exceptInvoiceId")
     boolean existsForBookingCostOnOtherInvoice(UUID bookingCostId, UUID exceptInvoiceId);
+
+    /** Regels van goedgekeurde facturen van een organisatie, met factuur, leverancier, inkooppost en boeking. */
+    @Query("SELECT l FROM PurchaseInvoiceLine l JOIN FETCH l.purchaseInvoice i JOIN FETCH i.supplier "
+            + "LEFT JOIN FETCH l.bookingCost c LEFT JOIN FETCH c.booking "
+            + "WHERE i.tenantOrganization = :organizationId "
+            + "AND i.status = nl.puurkroatie.rds.purchase.entity.PurchaseInvoiceStatus.APPROVED "
+            + "ORDER BY i.invoiceDate, i.invoiceNumber, l.sequence")
+    List<PurchaseInvoiceLine> findApprovedLines(UUID organizationId);
+
+    /** Regels van goedgekeurde facturen voor deze inkoopposten (wat gefactureerd is, §12.2). */
+    @Query("SELECT l FROM PurchaseInvoiceLine l JOIN FETCH l.purchaseInvoice i "
+            + "WHERE l.bookingCost.bookingCostId IN :bookingCostIds "
+            + "AND i.status = nl.puurkroatie.rds.purchase.entity.PurchaseInvoiceStatus.APPROVED")
+    List<PurchaseInvoiceLine> findApprovedForCosts(Collection<UUID> bookingCostIds);
 }

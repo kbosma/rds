@@ -26,4 +26,12 @@ public interface BookingCostInstallmentRepository extends JpaRepository<BookingC
             + "AND c.purchaseMethod = nl.puurkroatie.rds.purchase.entity.PurchaseMethod.ON_ACCOUNT "
             + "ORDER BY i.dueDate, i.sequence")
     List<BookingCostInstallment> findPayable(UUID organizationId, LocalDate payUntil);
+
+    /** Niet-vervallen termijnen op rekening van een leverancier (om een afschrijving aan te koppelen, §9). */
+    @Query("SELECT i FROM BookingCostInstallment i JOIN FETCH i.bookingCost c JOIN FETCH c.supplier s "
+            + "LEFT JOIN FETCH c.booking WHERE i.tenantOrganization = :organizationId AND s.supplierId = :supplierId "
+            + "AND i.cancelled = false "
+            + "AND c.purchaseMethod = nl.puurkroatie.rds.purchase.entity.PurchaseMethod.ON_ACCOUNT "
+            + "ORDER BY i.dueDate, i.sequence")
+    List<BookingCostInstallment> findActiveForSupplier(UUID organizationId, UUID supplierId);
 }

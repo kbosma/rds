@@ -12,4 +12,10 @@ public interface BookingCostPriceChangeRepository extends JpaRepository<BookingC
 
     @Query("SELECT p FROM BookingCostPriceChange p WHERE p.bookingCost.bookingCostId IN :bookingCostIds ORDER BY p.createdAt")
     List<BookingCostPriceChange> findByBookingCostIds(Collection<UUID> bookingCostIds);
+
+    /** Alle prijswijzigingen van een organisatie, met inkooppost, boeking, leverancier en factuur (voor de export). */
+    @Query("SELECT p FROM BookingCostPriceChange p JOIN FETCH p.bookingCost c LEFT JOIN FETCH c.booking "
+            + "LEFT JOIN FETCH c.supplier LEFT JOIN FETCH p.purchaseInvoice WHERE p.tenantOrganization = :organizationId "
+            + "ORDER BY p.createdAt")
+    List<BookingCostPriceChange> findByOrganization(UUID organizationId);
 }

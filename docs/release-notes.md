@@ -4,6 +4,17 @@ Per release de nieuwe rechten (authorities): naam, betekenis en of de systeemrol
 rollen krijgen nieuwe rechten nooit vanzelf; het rollenscherm meldt ze als *Nieuw* tot een manager op *Gezien* klikt.
 Zie [voorstel-eigen-rollen.md](voorstel-eigen-rollen.md), §7.2.
 
+## 04-12-2026 — afletteren en export naar de boekhouding (fase 3 leveranciersbetalingen)
+
+| Recht | Betekenis | MANAGER | EMPLOYEE |
+|---|---|:--:|:--:|
+| `ACCOUNTING_EXPORT_READ` | Menu *Export boekhouding*: eerdere exports zien en downloaden. Vereist `PURCHASE_READ`. | ✓ automatisch | – |
+| `ACCOUNTING_EXPORT_CREATE` | Een export naar de boekhouding maken (CSV en pdf's in één zip). Vereist `ACCOUNTING_EXPORT_READ`. | ✓ automatisch | – |
+
+**Nieuw zonder nieuw recht.** Menu *Bankafschrift* (camt.053 inlezen en afschrijvingen koppelen) valt onder
+`SUPPLIER_PAYMENT_READ` en `SUPPLIER_PAYMENT_CREATE`; menu *Rapportage inkoop* onder `PURCHASE_READ` (het tabblad per
+leverancier ook `SUPPLIER_PAYMENT_READ`). Een eigen rol ziet *Export boekhouding* pas als een manager het recht aanvinkt.
+
 ## 04-12-2026 — inkoopfacturen en betaalrun (fase 2 leveranciersbetalingen)
 
 | Recht | Betekenis | MANAGER | EMPLOYEE |

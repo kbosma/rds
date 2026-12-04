@@ -33,4 +33,13 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
             + "AND i.supplier.supplierId = :supplierId AND LOWER(i.invoiceNumber) = LOWER(:invoiceNumber) "
             + "AND i.purchaseInvoiceId <> :exceptId")
     boolean existsNumber(UUID organizationId, UUID supplierId, String invoiceNumber, UUID exceptId);
+
+    /** Datum en versie van een onderdeel, zonder het onderdeel zelf (om te bepalen wat er in een export moet). */
+    record Version(UUID id, LocalDate date, LocalDateTime createdAt, LocalDateTime modifiedAt) {
+    }
+
+    @Query("SELECT new nl.puurkroatie.rds.purchase.repository.PurchaseInvoiceRepository$Version(i.purchaseInvoiceId, "
+            + "i.invoiceDate, i.createdAt, i.modifiedAt) FROM PurchaseInvoice i WHERE i.tenantOrganization = :organizationId "
+            + "AND i.status = nl.puurkroatie.rds.purchase.entity.PurchaseInvoiceStatus.APPROVED")
+    List<Version> findApprovedVersions(UUID organizationId);
 }

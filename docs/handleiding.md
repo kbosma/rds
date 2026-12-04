@@ -143,7 +143,7 @@ flowchart LR
 | `PAYMENT_CORRECT` | de status van een betaling handmatig corrigeren |
 | `PAYMENT_RELINK` | een betaling met reden aan een andere boeking hangen |
 
-Er zijn in totaal **82 authorities**: de 70 van vóór de inkoop (V20 voegde `NOTIFICATION_READ`, `NOTIFICATION_UPDATE`, `BOOKING_STATUS_REVERT`, `BOOKING_STATUS_REVERT_PAID` en `BOOKING_COMPLETE` toe; 60 uit de basismigratie (`V2`) plus `EMAIL_SEND` (`V6`), `PAYMENT_CORRECT` (`V10`), `PAYMENT_RELINK` (`V12`) en `ORGANIZATION_SETTINGS_READ`, `ORGANIZATION_SETTINGS_UPDATE` en `QUOTE_SEND` (`V18`), min `DOCUMENT_DELETE` dat in `V16` is vervallen), plus de vier `PURCHASE_*` voor inkoop (`V3`) en de acht voor inkoopfacturen, betaalruns en bankgegevens (`V4`).
+Er zijn in totaal **84 authorities**: de 70 van vóór de inkoop (V20 voegde `NOTIFICATION_READ`, `NOTIFICATION_UPDATE`, `BOOKING_STATUS_REVERT`, `BOOKING_STATUS_REVERT_PAID` en `BOOKING_COMPLETE` toe; 60 uit de basismigratie (`V2`) plus `EMAIL_SEND` (`V6`), `PAYMENT_CORRECT` (`V10`), `PAYMENT_RELINK` (`V12`) en `ORGANIZATION_SETTINGS_READ`, `ORGANIZATION_SETTINGS_UPDATE` en `QUOTE_SEND` (`V18`), min `DOCUMENT_DELETE` dat in `V16` is vervallen), plus de vier `PURCHASE_*` voor inkoop (`V3`) en de acht voor inkoopfacturen, betaalruns en bankgegevens (`V4`) en de twee voor de export naar de boekhouding (`V5`).
 
 ### 2.3 De drie rollen
 
@@ -245,7 +245,9 @@ Gegenereerd uit de migraties `V2`, `V6`, `V10`, `V12`, `V16`, `V18` en `V20`. De
 | 80 | `SUPPLIER_PAYMENT_CREATE` | betaalrun maken, aanpassen, annuleren, betaalbestand downloaden, betaald of mislukt zetten (V4) | – | ✓ | – | `/api/payment-batches` |
 | 81 | `SUPPLIER_PAYMENT_APPROVE` | betaalrun goedkeuren (vier ogen) (V4) | – | ✓ | – | `/api/payment-batches/{id}/approve` |
 | 82 | `SUPPLIER_BANK_UPDATE` | IBAN van een leverancier wijzigen en wijzigingen goedkeuren of afwijzen (V4, vereist `SUPPLIER_UPDATE`) | – | ✓ | – | `/api/suppliers/{id}/bank`, `/api/supplier-bank-changes` |
-| | **Totaal: 82** | | **28** | **68** | **30** | |
+| 83 | `ACCOUNTING_EXPORT_READ` | menu *Export boekhouding*: eerdere exports zien en downloaden (V5, vereist `PURCHASE_READ`) | – | ✓ | – | `/api/accounting-exports` |
+| 84 | `ACCOUNTING_EXPORT_CREATE` | een export naar de boekhouding maken (V5, vereist `ACCOUNTING_EXPORT_READ`) | – | ✓ | – | `/api/accounting-exports` |
+| | **Totaal: 84** | | **28** | **70** | **30** | |
 
 ### 2.5 Dezelfde matrix per domein (leesversie)
 
@@ -270,6 +272,7 @@ Letters: **C**reate, **R**ead, **U**pdate, **D**elete, **S** = versturen. Een st
 | `PURCHASE_INVOICE` | – | C R U + goedkeuren | C R U | inkoopfacturen invoeren, controleren en goedkeuren (V4) |
 | `SUPPLIER_PAYMENT` | – | C R + goedkeuren | R | betaalruns en het betaalbestand (V4) |
 | `SUPPLIER_BANK_UPDATE` | – | ✓ | – | IBAN van een leverancier wijzigen en goedkeuren (V4) |
+| `ACCOUNTING_EXPORT` | – | C R | – | export naar de boekhouding: CSV en pdf's in één zip (V5) |
 | `PAYMENT_CORRECT` | ✓ | ✓ | – | statuscorrectie van een betaling |
 | `PAYMENT_RELINK` | ✓ | ✓ | – | betaling herkoppelen met reden |
 | `TEMPLATE` | – | C R U D | R | Word-templates, e-mailtemplates, afbeeldingenbibliotheek |
@@ -303,6 +306,9 @@ Het zijmenu toont een item als de gebruiker **minstens één** van de genoemde a
 | Betalingen (`/payments`) | `PAYMENT_OVERVIEW` | – | ✓ | – |
 | Inkoopfacturen (`/purchase-invoices`) | `PURCHASE_INVOICE_READ` | – | ✓ | ✓ |
 | Betaalruns (`/payment-batches`); alleen als *Betalen via RDS* aan staat | `SUPPLIER_PAYMENT_READ` | – | ✓ | ✓ |
+| Bankafschrift (`/bank-statements`) | `SUPPLIER_PAYMENT_READ` | – | ✓ | ✓ |
+| Rapportage inkoop (`/reports/purchase`); tabblad *Per leverancier* alleen met `SUPPLIER_PAYMENT_READ` | `PURCHASE_READ` | – | ✓ | ✓ |
+| Export boekhouding (`/accounting-exports`) | `ACCOUNTING_EXPORT_READ` | – | ✓ | – |
 | *Sectie BEHEER* — Organisaties (`/admin/organizations`) | `ORGANIZATION_READ` | ✓ | – | – |
 | *Sectie ORGANISATIE BEHEER* — Accommodaties | `ACCOMMODATION_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
 | Leveranciers | `SUPPLIER_CREATE`/`_UPDATE`/`_DELETE` | – | ✓ | – |
@@ -862,9 +868,64 @@ Een goedgekeurde factuur verandert niet meer; een factuur in invoer of afgekeurd
 | 3 | **Controleren.** Waarschuwingen: *boeker nog niet betaald* (de dekking is rood: we schieten geld voor) en *IBAN de laatste 30 dagen gewijzigd*. Een termijn of een hele overboeking haal je uit de run; die komt in de volgende run terug. |
 | 4 | **Goedkeuren** (`SUPPLIER_PAYMENT_APPROVE`): een **ander** dan wie de run maakte, als die er is. |
 | 5 | **Betaalbestand downloaden** (pain.001, SEPA-overboekingen). De eerste download maakt het bestand; de overboekingen staan dan op *verstuurd*. Lees het in bij de bank en teken daar. |
-| 6 | **Betaald** of **Mislukt** per overboeking, of **Alles betaald**. Mislukt geeft de termijnen weer vrij voor een volgende run. Als alles is afgehandeld, is de run *afgerond*. Afletteren met het bankafschrift volgt in fase 3; tot dan zet je de overboekingen met de hand op betaald. |
+| 6 | **Betaald** of **Mislukt** per overboeking, of **Alles betaald**. Mislukt geeft de termijnen weer vrij voor een volgende run. Als alles is afgehandeld, is de run *afgerond*. Lees daarna het bankafschrift in (§6.11): RDS zet de overboekingen dan zelf op betaald of mislukt. Zonder bankafschrift zet je ze met de hand. |
 
 Een concept of goedgekeurde run kun je **annuleren**: de termijnen komen weer vrij. Een termijn in een run heeft op de kaart *Inkoop* de status *In betaalrun*; een betaling daarop met de hand vastleggen kan dan niet.
+
+### 6.11 Bankafschrift, rapportage en export naar de boekhouding (fase 3)
+
+**Bankafschrift inlezen** (menu *Bankafschrift* → **Bankafschrift inlezen**, `SUPPLIER_PAYMENT_CREATE`). Download bij de bank het afschrift als **camt.053** (XML) en lees het in. Elke versie van camt.053 werkt. Had de organisatie betaalrekeningen vastgelegd (§6.10), dan moet het afschrift van een van die rekeningen zijn. Een regel die al eerder is ingelezen, telt niet dubbel.
+
+| Regel op het afschrift | Wat RDS doet |
+|---|---|
+| Afschrijving met het **betaalkenmerk** van een verstuurde overboeking, en hetzelfde bedrag | De overboeking op **betaald** met de datum van de bank; de termijnen zijn betaald en de run wordt afgerond als alles is afgehandeld. Stond hij al met de hand op betaald, dan bevestigt de bank het alleen. |
+| **Terugboeking** met het betaalkenmerk van een overboeking | De overboeking op **mislukt** met de notitie *Teruggeboekt door de bank op …*; de termijnen komen weer vrij voor een volgende run. De melding noemt de leverancier: controleer het IBAN. |
+| Andere afschrijving (zonder bekend kenmerk, of met een ander bedrag) | Komt in de lijst **Nog te koppelen**. |
+| Bijschrijving zonder bekend kenmerk, of een bedrag in een andere munt | Overgeslagen. Ontvangsten van boekers lopen via Mollie. |
+
+**Nog te koppelen.** Per afschrijving: datum, bedrag, tegenpartij, IBAN en omschrijving. Is het IBAN van een leverancier bekend, dan staat er *Waarschijnlijk …*. RDS doet **voorstellen**: een verstuurde overboeking met hetzelfde bedrag, of de vrijgegeven termijnen van een goedgekeurde factuur die samen precies het bedrag zijn (gevonden aan het IBAN of aan het factuurnummer in de omschrijving). **Koppelen** neemt een voorstel over. Met **Koppel aan termijnen** kies je zelf: kies de leverancier en vink termijnen aan tot het bedrag op is. Het laatst aangevinkte termijn mag deels betaald worden; meer aanvinken dan nodig kan niet. RDS legt dan een betaling (*overboeking*) vast op die termijnen. Zo verwerk je ook overboekingen die je zelf bij de bank deed, zonder betaalrun. Wat niet bij een leverancier hoort (bankkosten, een privéboeking) zet je **opzij**; met *Ook opzijgezette regels tonen* zie je ze terug en zet je ze terug.
+
+**Gekoppeld.** Een tabblad toont de laatste 200 gekoppelde regels en hoe ze gekoppeld zijn: *automatisch herkend*, *handmatig aan overboeking*, *handmatig aan termijnen* of *teruggeboekt*. **Ontkoppelen** draait het koppelen terug. Een overboeking uit een run staat dan weer op *verstuurd*. Een betaling die bij het koppelen aan termijnen was ontstaan, wordt verwijderd. Een terugboeking ontkoppel je niet.
+
+Een leverancier buiten de euro schrijft vaak een ander eurobedrag af dan afgesproken. Is de afschrijving hoger dan de termijnen, dan weigert RDS het koppelen en noemt het verschil. Pas dan eerst de inkoopprijs aan (die komt in het logboek van prijswijzigingen) en koppel daarna.
+
+**Rapportage inkoop** (menu *Rapportage inkoop*, `PURCHASE_READ`). Kies een periode (standaard de vorige maand; knoppen *Vorige maand* en *Dit jaar*). Alle bedragen zijn inclusief btw.
+
+| Tabblad | Wat |
+|---|---|
+| **Per periode** | De reizen die in de periode **vertrekken** (status *boeking* tot en met *afgerond*): per reis verkocht, ontvangen van de boeker, inkoop (afgesproken), betaald aan leveranciers en de **marge** (verkocht min inkoop, met percentage). Bovenaan de totalen. |
+| **Per leverancier** (ook `SUPPLIER_PAYMENT_READ`) | Per leverancier de inkoop van die reizen plus algemene kosten die in de periode zijn vastgelegd: afgesproken, gefactureerd (goedgekeurde facturen), betaald, open, **te laat** (vervallen en niet betaald) en hoe vaak de prijs op een factuur is aangepast. |
+
+**Export naar de boekhouding** (menu *Export boekhouding*). RDS is geen boekhoudpakket. De export is een **zip** die de boekhouder inleest of naast de administratie legt.
+
+| Stap | Wat |
+|---|---|
+| 1 | RDS stelt een **periode** voor: vanaf de dag na de vorige export tot het einde van de vorige maand (zonder eerdere export: de vorige maand). Pas hem eventueel aan en klik **Controleren**. |
+| 2 | Per onderdeel staat hoeveel er **nieuw** is en hoeveel **correcties** er zijn: inkoopfacturen, betalingen aan leveranciers, reizen (verkoop en marge), ontvangsten van boekers en prijswijzigingen. Is er niets nieuws, dan kan er geen export gemaakt worden. |
+| 3 | **Export maken en downloaden** (`ACCOUNTING_EXPORT_CREATE`). Eerdere exports staan eronder en zijn opnieuw te downloaden (`ACCOUNTING_EXPORT_READ`). |
+
+Wat er in een export komt:
+
+- Alles met een datum in de periode dat nog niet eerder is geëxporteerd.
+- Wat na een eerdere export is **gewijzigd**, gaat opnieuw mee als **correctie** (kolom *Correctie* = *ja*). Dat geldt ook als het in een eerdere periode valt.
+- Iets uit een eerdere periode dat pas ná de vorige export is ingevoerd (bijvoorbeeld een late factuur), gaat ook mee.
+- Wat na de periode valt, wacht op een volgende export.
+
+Een factuur telt op de factuurdatum, een betaling op de betaaldatum, een reis in de maand van vertrek, een ontvangst op de datum dat Mollie hem als betaald meldde en een prijswijziging op de dag dat hij is gemaakt.
+
+| Bestand in de zip | Inhoud |
+|---|---|
+| `LEESMIJ.txt` | Uitleg van de bestanden, de periode en het formaat |
+| `overzicht.csv` | Totalen: reizen, verkocht, ontvangen, ingekocht, betaald, marge (vóór btw) |
+| `inkoopfacturen.csv` + map `facturen/` | Per factuurregel: factuurnummer, datums, leverancier, IBAN, bedragen, soort, boeking en de bestandsnaam van de pdf |
+| `betalingen.csv` | Betalingen aan leveranciers per termijn, met IBAN, betaalkenmerk en facturen |
+| `directe-aankopen.csv` + map `bonnen/` | Direct gekocht of voorgeschoten, met de bon |
+| `verkoop.csv` | Verkoop per reis en soort |
+| `ontvangsten.csv` | Ontvangsten van boekers via Mollie |
+| `marge-per-reis.csv` | Per reis verkocht, ontvangen, ingekocht, betaald en marge |
+| `prijswijzigingen.csv` | Het logboek van prijswijzigingen: oud, nieuw, verschil, reden |
+
+De CSV-bestanden openen zo in Excel: puntkomma als scheidingsteken, decimale komma, datums als `jjjj-mm-dd`, UTF-8. Een veld dat met `=`, `+`, `-` of `@` begint, krijgt een `'` ervoor, zodat Excel er geen formule van maakt.
 
 ---
 
@@ -1261,6 +1322,19 @@ curl -X POST "$BASE/api/email-templates/<id>/send?bookerId=<id>"    -H "Authoriz
 | PUT | `/api/payment-batches/{id}/paid` | `SUPPLIER_PAYMENT_CREATE` | Alle verstuurde overboekingen op betaald (`{ paymentDate?, note? }`) |
 | PUT | `/api/payment-batches/{id}/payments/{paymentId}/paid` | `SUPPLIER_PAYMENT_CREATE` | Eén overboeking op betaald |
 | PUT | `/api/payment-batches/{id}/payments/{paymentId}/failed` | `SUPPLIER_PAYMENT_CREATE` | Eén overboeking mislukt; termijnen weer vrij |
+| POST | `/api/bank-statements` | `SUPPLIER_PAYMENT_CREATE` | Bankafschrift inlezen (multipart `file`, camt.053); `201` met wat herkend, bevestigd, teruggeboekt, te koppelen en overgeslagen is. `400` bij een ongeldig bestand of een rekening die niet van de organisatie is |
+| GET | `/api/bank-transactions?status=open\|handled&includeIgnored=` | `SUPPLIER_PAYMENT_READ` | Afschrijvingen die nog te koppelen zijn (met voorstellen), of de laatste 200 gekoppelde |
+| GET | `/api/bank-transactions/count` | `SUPPLIER_PAYMENT_READ` | Aantal nog te koppelen (`{ open }`) |
+| GET | `/api/bank-transactions/{id}/linkable?supplierId=` | `SUPPLIER_PAYMENT_READ` | Termijnen van een leverancier waaraan je kunt koppelen |
+| PUT | `/api/bank-transactions/{id}/link` | `SUPPLIER_PAYMENT_CREATE` | Koppelen aan een verstuurde overboeking (`{ supplierPaymentId }`) of aan termijnen (`{ installmentIds }`, in volgorde); `409` als het bedrag niet klopt |
+| PUT | `/api/bank-transactions/{id}/unlink` | `SUPPLIER_PAYMENT_CREATE` | Ontkoppelen (`409` bij een terugboeking) |
+| PUT | `/api/bank-transactions/{id}/ignore`, `/unignore` | `SUPPLIER_PAYMENT_CREATE` | Opzijzetten of terugzetten |
+| GET | `/api/reports/purchase/period?from=&until=` | `PURCHASE_READ` | Rapportage per periode: totalen en per reis (maximaal 400 dagen) |
+| GET | `/api/reports/purchase/suppliers?from=&until=` | `SUPPLIER_PAYMENT_READ` | Rapportage per leverancier |
+| GET | `/api/accounting-exports` | `ACCOUNTING_EXPORT_READ` | Eerdere exports (zonder bestand) |
+| GET | `/api/accounting-exports/preview?from=&until=` | `ACCOUNTING_EXPORT_READ` | Wat er in een export komt, per onderdeel nieuw en correcties; zonder periode de voorgestelde |
+| POST | `/api/accounting-exports` | `ACCOUNTING_EXPORT_CREATE` | Export maken (`{ periodFrom, periodUntil }`); `201`, `409` als er niets nieuws is |
+| GET | `/api/accounting-exports/{id}/file` | `ACCOUNTING_EXPORT_READ` | De zip |
 | GET | `/api/suppliers/{id}/bank` | `SUPPLIER_READ` | IBAN, wachttijd, openstaande wijziging en geschiedenis |
 | PUT | `/api/suppliers/{id}/bank` | `SUPPLIER_BANK_UPDATE` | IBAN wijzigen (`phoneVerified` verplicht; `409` als er al een wijziging wacht) |
 | GET | `/api/supplier-bank-changes` | `SUPPLIER_BANK_UPDATE` | Wijzigingen die op goedkeuring wachten |
@@ -1338,7 +1412,7 @@ Eerlijke lijst van wat nu niet af of risicovol is. Volledige lijst: [open-items.
 | **Statusovergangen van een boeking zijn vrij** | geen toestandsmachine; statussen volgen niet automatisch op betalingen. |
 | **Wachtwoordregel verschilt** | de interface eist minimaal 8 tekens, de server accepteert bij *wachtwoord wijzigen* minimaal 6. |
 | **Employee-dashboard** | is nog een plaatshouder. |
-| **Inkoop: alleen fase 1** | facturen van leveranciers, betaalbestanden, bulk-inkoop over boekingen en het herberekenen van termijnen bij gewijzigde reisdatums of annulering zijn nog niet gebouwd (zie [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md)). Een termijn annuleren kan nog niet. |
+| **Inkoop: fase 1–3** | bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, e-facturen (UBL) inlezen en een bankkoppeling via een API zijn nog niet gebouwd (zie [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md)). Een termijn annuleren kan nog niet. Het bankafschrift lees je zelf in als camt.053-bestand. |
 | **Documenten zijn niet te verwijderen** | een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (*Zichtbaar in het boekerportaal* uit). |
 | **E-mail** | synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking. |
 | **Token in browseropslag** | geen intrekking/refresh; een gestolen token is tot 1 uur geldig. |
