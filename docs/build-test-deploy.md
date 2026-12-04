@@ -117,11 +117,13 @@ Scripts staan in `deploy/scripts/` en gebruiken `ssh`/`scp` naar `root@kbtg.nl` 
 
 | Script | Wat |
 |---|---|
-| `build-deploy-backend.sh` | `mvn clean package -DskipTests`, `systemctl stop rds`, jar naar `/opt/rds`, `systemctl start rds` |
+| `build-deploy-backend.sh` | `mvn clean package -DskipTests`, `systemctl stop rds`, jar naar `/opt/rds`, `systemctl start rds`. Met `--reseed` wordt de database op de server tussendoor leeggemaakt (zie hieronder) |
 | `build-deploy-frontend-employee.sh` | `ng build --configuration production --base-href /rds/`, kopieert naar `/var/www/rds`, `systemctl reload nginx` |
 | `build-deploy-frontend-booker.sh` | idem met `--base-href /booker/` naar `/var/www/booker` |
 | `deploy-nginx.sh` | NGINX-config voor `rds.kbtg.nl` + Let's Encrypt-certificaat (zie hieronder) |
-| `build-deploy-all.sh` | `deploy-nginx.sh` en daarna de drie builds achter elkaar |
+| `build-deploy-all.sh` | `deploy-nginx.sh` en daarna de drie builds achter elkaar; `--reseed` gaat door naar `build-deploy-backend.sh` |
+
+**Database op de server opnieuw opbouwen — `--reseed`.** `./build-deploy-backend.sh --reseed` (of `./build-deploy-all.sh --reseed`) zet de server terug in de beginstand: de basis plus de startdata van De Kwinne met haar inkoop (zie *Database opnieuw opbouwen*). Het script controleert eerst of database en eigenaar bestaan en vraagt dan om bevestiging: typ de naam van de database (`rdsdb`). Pas daarna bouwt het; met de backend gestopt gooit het in één transactie het schema `public` weg en maakt het opnieuw aan (eigenaar `rds`, via `runuser -u postgres -- psql`), waarna Flyway bij de start alles opnieuw draait. **Alle gegevens in die database verdwijnen**, ook wat er na de seed bij is gekomen. Andere database of eigenaar: `DB_NAME=… DB_OWNER=… ./build-deploy-backend.sh --reseed`.
 
 **NGINX — `https://rds.kbtg.nl`** (`deploy/nginx/`). DNS (Hetzner DNS): `@` en wildcard `*` → `178.104.163.88` (A) en `2a01:4f8:c2c:f8fc::1` (AAAA), dus elk subdomein komt bij de server uit. De configs luisteren daarom op IPv4 én IPv6. Certificaat van Let's Encrypt, geen self-signed meer.
 
