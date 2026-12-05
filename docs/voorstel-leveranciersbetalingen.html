@@ -45,7 +45,7 @@
 </head>
 <body>
 <h1>Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers</h1>
-<p>Status: <strong>fase 1 (inkoop vastleggen), fase 2 (facturen en betaalrun) en fase 3 (afletteren en export) gebouwd</strong> (03/04-12-2026, branch <code>feature/implementatie-leveranciersbetalingen</code>); fase 4 nog niet. Alle open punten zijn besloten; de besluiten staan in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen bij gewijzigde reisdatums of annulering, een termijn annuleren, het lampje <em>Facturen</em>, e-facturen inlezen (§6.7) en een bankkoppeling via een API. Gebruik: <a href="handleiding.html">handleiding.md</a> §6.9, §6.10 en §6.11.</p>
+<p>Status: <strong>fase 1 (inkoop vastleggen), fase 2 (facturen en betaalrun) en fase 3 (afletteren en export) gebouwd</strong> (03/04-12-2026, branch <code>feature/implementatie-leveranciersbetalingen</code>). Fase 4 is <strong>uitgesteld</strong> (06-12-2026): niet nu bouwen, wel op de lijst houden (§17). Alle open punten zijn besloten; de besluiten staan in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen bij gewijzigde reisdatums of annulering, een termijn annuleren, het lampje <em>Facturen</em> en e-facturen inlezen (§6.7). Een bankkoppeling via een API komt er niet (§18, besluit 14). Gebruik: <a href="handleiding.md">handleiding.md</a> §6.9, §6.10 en §6.11.</p>
 <p><strong>Keuzes bij het bouwen van fase 2</strong> (aanvulling op het ontwerp):</p>
 <ul><li>Een factuurregel heeft het vinkje <strong>deelfactuur</strong>. Zo onderscheidt RDS een voorschotfactuur van de laatste factuur: alleen de laatste wordt met de afgesproken prijs vergeleken (§6.5); een deelfactuur geeft termijnen vrij tot het gefactureerde bedrag.</li><li>Een nog niet bevestigde inkooppost wordt bevestigd zodra de factuur waarop hij staat is goedgekeurd.</li><li>Zoeken in de open posten (§6.2) gebeurt in de applicatie, niet met een database-extensie. Met een zoektekst geldt de periode niet; de standaardperiode is twee maanden vóór tot een maand na de factuurmaand.</li><li>De melding van een IBAN-wijziging bij één goedkeurder gaat naar het afzenderadres van de organisatie: gebruikers hebben in RDS geen eigen e-mailadres.</li><li>Een geannuleerde betaalrun zet zijn overboekingen op <em>mislukt</em>; de termijnen komen weer vrij.</li><li>Zonder bankafschrift zet een medewerker overboekingen met de hand op betaald of mislukt (per overboeking of alles tegelijk).</li><li><em>Betalen via RDS</em> is in de instellingen een gewone keuze voor de manager, en geen eenmalige keuze bij het inrichten.</li></ul>
 <p><strong>Keuzes bij het bouwen van fase 3</strong> (aanvulling op het ontwerp):</p>
@@ -1149,11 +1149,11 @@ CREATE TABLE accounting_export_item (
 <tr><th scope="row"><strong>1. Inkoop vastleggen</strong></th><td>Inkoopposten (drie inkoopwijzen, losse leveranciers, soort), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking</td><td>Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden</td></tr>
 <tr><th scope="row"><strong>2. Facturen en betaalrun</strong></th><td>Inkoopfacturen en verzamelfacturen invoeren door aan te vinken uit de verwachte posten, met zoekveld en lopende telling, inkooppost maken vanuit een factuurregel, goedkeuren, instelling <em>betalen via RDS</em>, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring</td><td>Je betaalt leveranciers in één keer per week, gecontroleerd</td></tr>
 <tr><th scope="row"><strong>3. Afletteren en boekhouding</strong></th><td>camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, generieke export (CSV + pdf's)</td><td>Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip</td></tr>
-<tr><th scope="row"><strong>4. Optioneel</strong></th><td>E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen</td><td>Minder downloaden en uploaden</td></tr>
+<tr><th scope="row"><strong>4. Optioneel — uitgesteld</strong> (06-12-2026: niet nu, wel onthouden)</th><td>E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, declaraties voor voorgeschoten bedragen</td><td>Minder overtypen</td></tr>
 </tbody></table></div>
 <figure class="diagram"><pre class="mermaid">
 flowchart LR
-    F1[&quot;Fase 1: inkoop vastleggen&quot;] --&gt; F2[&quot;Fase 2: facturen en betaalrun&quot;] --&gt; F3[&quot;Fase 3: afletteren en export boekhouding&quot;] --&gt; F4[&quot;Fase 4: UBL, pakketkoppelingen, bank-API&quot;]
+    F1[&quot;Fase 1: inkoop vastleggen&quot;] --&gt; F2[&quot;Fase 2: facturen en betaalrun&quot;] --&gt; F3[&quot;Fase 3: afletteren en export boekhouding&quot;] --&gt; F4[&quot;Fase 4: UBL, pakketkoppelingen, declaraties&quot;]
 </pre></figure>
 <h2 id="h-18-besluiten">18. Besluiten</h2>
 <p>Bij elk besluit geldt het uitgangspunt uit §13.5: een vaste regel, tenzij organisaties echt anders werken en het zonder instelling niet kan.</p>
@@ -1172,6 +1172,7 @@ flowchart LR
 <tr><th scope="row">11</th><td>Staat <em>betalen via RDS</em> standaard aan of uit voor een nieuwe organisatie?</td><td><strong>Besloten:</strong> bepaald bij het inrichten van de organisatie; standaard aan (§13.2).</td></tr>
 <tr><th scope="row">12</th><td>Is de lijst soorten compleet?</td><td><strong>Besloten:</strong> voorlopig wel. Nieuwe soorten komen erbij als de praktijk erom vraagt (§13.3).</td></tr>
 <tr><th scope="row">13</th><td>Welke kolommen staan precies in de CSV-export?</td><td><strong>Besloten:</strong> uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. Een eerste opzet is gebouwd (handleiding §6.11); nalopen met de boekhouders volgt.</td></tr>
+<tr><th scope="row">14</th><td>Een bankkoppeling via een API (bijvoorbeeld Ponto of bunq), zodat RDS afschriften zelf ophaalt en betalingen klaarzet?</td><td><strong>Besloten (06-12-2026):</strong> niet doen. Het betaalbestand (pain.001) uploaden en het afschrift (camt.053) downloaden werkt bij elke bank zonder contract en kost een paar minuten per betaalrun. Een koppeling vraagt bouw en onderhoud, een abonnement per rekening, een extra partij met toegang tot bankgegevens en elk half jaar opnieuw toestemming. Tekenen blijft hoe dan ook bij de bank (§7.3, §9).</td></tr>
 </tbody></table></div>
 <h2 id="h-19-buiten-scope">19. Buiten scope</h2>
 <div class="tablewrap"><table>
@@ -1182,6 +1183,7 @@ flowchart LR
 <tr><th scope="row">Declaraties van medewerkers</th><td>Kleine, aparte stroom; fase 4</td></tr>
 <tr><th scope="row">Kasboek</th><td>Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten</td></tr>
 <tr><th scope="row">Echte meerdere munten (munt per leverancier, controle in vreemde munt, internationale betalingen in de betaalrun)</th><td>Veel werk en elke bank doet het anders; pas bouwen als een organisatie erom vraagt (§7.6)</td></tr>
+<tr><th scope="row">Bankkoppeling via een API (Ponto, bunq, EBICS)</th><td>Bestanden uploaden en downloaden volstaat en werkt bij elke bank; besluit 14 (§18)</td></tr>
 <tr><th scope="row">Uitbetalen via Mollie</th><td>Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet</td></tr>
 <tr><th scope="row">Verkoopfacturen aan boekers</th><td>Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is</td></tr>
 </tbody></table></div>

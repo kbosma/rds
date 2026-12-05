@@ -1,10 +1,11 @@
 # Voorstel: inkoop, leveranciersfacturen en betalingen aan leveranciers
 
 Status: **fase 1 (inkoop vastleggen), fase 2 (facturen en betaalrun) en fase 3 (afletteren en export) gebouwd**
-(03/04-12-2026, branch `feature/implementatie-leveranciersbetalingen`); fase 4 nog niet. Alle open punten zijn
+(03/04-12-2026, branch `feature/implementatie-leveranciersbetalingen`). Fase 4 is **uitgesteld** (06-12-2026): niet
+nu bouwen, wel op de lijst houden (§17). Alle open punten zijn
 besloten; de besluiten staan in §18. Nog niet gebouwd: bulk-inkoop verdeeld over boekingen, termijnen herberekenen
-bij gewijzigde reisdatums of annulering, een termijn annuleren, het lampje *Facturen*, e-facturen inlezen (§6.7) en
-een bankkoppeling via een API. Gebruik: [handleiding.md](handleiding.md) §6.9, §6.10 en §6.11.
+bij gewijzigde reisdatums of annulering, een termijn annuleren, het lampje *Facturen* en e-facturen inlezen (§6.7).
+Een bankkoppeling via een API komt er niet (§18, besluit 14). Gebruik: [handleiding.md](handleiding.md) §6.9, §6.10 en §6.11.
 
 **Keuzes bij het bouwen van fase 2** (aanvulling op het ontwerp):
 
@@ -1517,11 +1518,11 @@ Elke fase is op zichzelf bruikbaar.
 | **1. Inkoop vastleggen** | Inkoopposten (drie inkoopwijzen, losse leveranciers, soort), betaalschema bij leverancier, termijnen, handmatig "betaald" zetten met datum en bewijs, controle-overzicht per boeking | Je ziet per boeking wat het kost, wat de marge is en wat nog betaald moet worden |
 | **2. Facturen en betaalrun** | Inkoopfacturen en verzamelfacturen invoeren door aan te vinken uit de verwachte posten, met zoekveld en lopende telling, inkooppost maken vanuit een factuurregel, goedkeuren, instelling *betalen via RDS*, betaalrun, pain.001-bestand, vier ogen, IBAN-beheer met goedkeuring | Je betaalt leveranciers in één keer per week, gecontroleerd |
 | **3. Afletteren en boekhouding** | camt.053 uploaden, automatisch koppelen, lijst "nog te koppelen", rapportage per leverancier en periode, generieke export (CSV + pdf's) | Je hoeft niets meer handmatig af te vinken, kunt alles verantwoorden en de boekhouder krijgt alles in één zip |
-| **4. Optioneel** | E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, bankkoppeling via een API (bijvoorbeeld Ponto of bunq), declaraties voor voorgeschoten bedragen | Minder downloaden en uploaden |
+| **4. Optioneel — uitgesteld** (06-12-2026: niet nu, wel onthouden) | E-facturen (UBL) van leveranciers inlezen (§6.7), UBL-export per inkoopfactuur, koppelingen met specifieke pakketten als losse uitvoering, declaraties voor voorgeschoten bedragen | Minder overtypen |
 
 ```mermaid
 flowchart LR
-    F1["Fase 1: inkoop vastleggen"] --> F2["Fase 2: facturen en betaalrun"] --> F3["Fase 3: afletteren en export boekhouding"] --> F4["Fase 4: UBL, pakketkoppelingen, bank-API"]
+    F1["Fase 1: inkoop vastleggen"] --> F2["Fase 2: facturen en betaalrun"] --> F3["Fase 3: afletteren en export boekhouding"] --> F4["Fase 4: UBL, pakketkoppelingen, declaraties"]
 ```
 
 ---
@@ -1546,6 +1547,7 @@ zonder instelling niet kan.
 | 11 | Staat *betalen via RDS* standaard aan of uit voor een nieuwe organisatie? | **Besloten:** bepaald bij het inrichten van de organisatie; standaard aan (§13.2). |
 | 12 | Is de lijst soorten compleet? | **Besloten:** voorlopig wel. Nieuwe soorten komen erbij als de praktijk erom vraagt (§13.3). |
 | 13 | Welke kolommen staan precies in de CSV-export? | **Besloten:** uitwerken in fase 3, samen met één of twee boekhouders van de eerste organisaties. Een eerste opzet is gebouwd (handleiding §6.11); nalopen met de boekhouders volgt. |
+| 14 | Een bankkoppeling via een API (bijvoorbeeld Ponto of bunq), zodat RDS afschriften zelf ophaalt en betalingen klaarzet? | **Besloten (06-12-2026):** niet doen. Het betaalbestand (pain.001) uploaden en het afschrift (camt.053) downloaden werkt bij elke bank zonder contract en kost een paar minuten per betaalrun. Een koppeling vraagt bouw en onderhoud, een abonnement per rekening, een extra partij met toegang tot bankgegevens en elk half jaar opnieuw toestemming. Tekenen blijft hoe dan ook bij de bank (§7.3, §9). |
 
 ---
 
@@ -1559,5 +1561,6 @@ zonder instelling niet kan.
 | Declaraties van medewerkers | Kleine, aparte stroom; fase 4 |
 | Kasboek | Contante aankopen worden vastgelegd met bon; een echt kasboek valt erbuiten |
 | Echte meerdere munten (munt per leverancier, controle in vreemde munt, internationale betalingen in de betaalrun) | Veel werk en elke bank doet het anders; pas bouwen als een organisatie erom vraagt (§7.6) |
+| Bankkoppeling via een API (Ponto, bunq, EBICS) | Bestanden uploaden en downloaden volstaat en werkt bij elke bank; besluit 14 (§18) |
 | Uitbetalen via Mollie | Mollie kan alleen uitbetalen aan partijen met een eigen Mollie-account (Mollie Connect); leveranciers hebben dat niet |
 | Verkoopfacturen aan boekers | Dit voorstel gaat alleen over de inkoopkant; de verkoopkant (boeking en Mollie) blijft zoals hij is |

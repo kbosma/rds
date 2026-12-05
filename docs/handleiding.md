@@ -1417,7 +1417,7 @@ Eerlijke lijst van wat nu niet af of risicovol is. Volledige lijst: [open-items.
 | **Statusovergangen van een boeking zijn vrij** | geen toestandsmachine; statussen volgen niet automatisch op betalingen. |
 | **Wachtwoordregel verschilt** | de interface eist minimaal 8 tekens, de server accepteert bij *wachtwoord wijzigen* minimaal 6. |
 | **Employee-dashboard** | is nog een plaatshouder. |
-| **Inkoop: fase 1–3** | bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, e-facturen (UBL) inlezen en een bankkoppeling via een API zijn nog niet gebouwd (zie [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md)). Een termijn annuleren kan nog niet. Het bankafschrift lees je zelf in als camt.053-bestand. |
+| **Inkoop: fase 1–3** | bulk-inkoop over boekingen, het herberekenen van termijnen bij gewijzigde reisdatums of annulering, en e-facturen (UBL) inlezen zijn nog niet gebouwd (zie [voorstel-leveranciersbetalingen.md](voorstel-leveranciersbetalingen.md)). Een termijn annuleren kan nog niet. Een bankkoppeling via een API komt er bewust niet: het betaalbestand upload je zelf bij de bank en het bankafschrift lees je zelf in als camt.053-bestand. |
 | **Documenten zijn niet te verwijderen** | een verkeerd geüpload of gegenereerd document blijft staan; het kan alleen uit het klantportaal worden gehaald (*Zichtbaar in het boekerportaal* uit). |
 | **E-mail** | synchroon verzonden, geen wachtrij of herpoging, geen bijlagen, geen CC/BCC, geen tracking. |
 | **Token in browseropslag** | geen intrekking/refresh; een gestolen token is tot 1 uur geldig. |
