@@ -30,6 +30,7 @@ import nl.puurkroatie.rds.purchase.repository.PaymentBatchRepository;
 import nl.puurkroatie.rds.purchase.repository.SupplierPaymentAllocationRepository;
 import nl.puurkroatie.rds.purchase.repository.SupplierPaymentRepository;
 import nl.puurkroatie.rds.purchase.sepa.Countries;
+import nl.puurkroatie.rds.purchase.sepa.SepaCountries;
 import nl.puurkroatie.rds.purchase.sepa.Pain001Writer;
 import nl.puurkroatie.rds.purchase.sepa.WorkingDays;
 import nl.puurkroatie.rds.purchase.service.BatchCompletion;
@@ -335,6 +336,7 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
     private static final Map<String, String> SKIP_TEXT = Map.of(
             "non_euro", "betaalt niet in euro's",
             "no_iban", "geen IBAN bekend",
+            "non_sepa", "IBAN buiten het SEPA-gebied",
             "iban_waiting", "IBAN net gewijzigd, wacht nog",
             "credit_balance", "er staat een tegoed open");
 
@@ -345,6 +347,9 @@ public class PaymentBatchServiceImpl implements PaymentBatchService {
         }
         if (supplier.getIban() == null) {
             return "no_iban";
+        }
+        if (!SepaCountries.isSepaIban(supplier.getIban())) {
+            return "non_sepa";
         }
         if (supplier.getBankEffectiveFrom() != null && supplier.getBankEffectiveFrom().isAfter(now)) {
             return "iban_waiting";

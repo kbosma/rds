@@ -120,6 +120,26 @@ class PaymentBatchControllerTest extends AbstractPurchaseFlowTest {
     }
 
     @Test
+    void supplierWithIbanOutsideSepa_isSkipped() throws Exception {
+        String token = managerToken();
+        bankAccount(token);
+        releasedCost(token, "500.00");
+        // Een geldig IBAN, maar Turkije doet niet mee aan SEPA: de bank zou de overboeking afkeuren.
+        send(token, put("/api/suppliers/" + SUPPLIER_TP_3 + "/bank"),
+                "{\"iban\":\"TR330006100519786457841326\",\"accountHolderName\":\"Boutique Hotel Zagreb d.o.o.\",\"phoneVerified\":true}")
+                .andExpect(status().isOk());
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE supplier SET bank_effective_from = now() - interval '1 day' WHERE supplier_id = ?",
+                SUPPLIER_TP_3);
+        entityManager.clear();
+
+        send(token, post("/api/payment-batches"), "{\"payUntilDate\":\"2026-07-31\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString(
+                        "Boutique Hotel Zagreb (IBAN buiten het SEPA-gebied)")));
+    }
+
+    @Test
     void draft_removeTheOnlyItem_leavesNothingToApprove() throws Exception {
         String token = managerToken();
         bankAccount(token);

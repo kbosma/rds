@@ -859,14 +859,14 @@ Een goedgekeurde factuur verandert niet meer; een factuur in invoer of afgekeurd
 
 **Instellingen → Inkoop en betalen** (`ORGANIZATION_SETTINGS_UPDATE`). **Betalen via RDS** staat standaard aan. Uit: de boekhouder betaalt de leveranciers zelf en het menu toont geen betaalruns; inkoop, facturen en het controle-overzicht werken gewoon. Onder **Betaalrekeningen** leg je de eigen rekening(en) vast waarvan betaald wordt; één is de standaard. Een rekening die in een betaalrun gebruikt is, is niet te verwijderen.
 
-**Bankgegevens van een leverancier** (kaart *Bankgegevens*, `SUPPLIER_BANK_UPDATE`). Een nieuw IBAN leg je alleen vast nadat je het **telefonisch** bij de leverancier hebt gecontroleerd, op een nummer dat je al kende (vinkje verplicht). Zijn er meer mensen met dit recht, dan staat de wijziging klaar tot een **ander** hem goedkeurt. Ben je de enige, dan geldt het nieuwe IBAN pas **na 24 uur** en krijgt het afzenderadres van de organisatie een e-mail. Eerdere wijzigingen staan eronder. *Betaalt niet in euro's* houdt een leverancier buiten de betaalrun.
+**Bankgegevens van een leverancier** (kaart *Bankgegevens*, `SUPPLIER_BANK_UPDATE`). Een nieuw IBAN leg je alleen vast nadat je het **telefonisch** bij de leverancier hebt gecontroleerd, op een nummer dat je al kende (vinkje verplicht). Zijn er meer mensen met dit recht, dan staat de wijziging klaar tot een **ander** hem goedkeurt. Ben je de enige, dan geldt het nieuwe IBAN pas **na 24 uur** en krijgt het afzenderadres van de organisatie een e-mail. Eerdere wijzigingen staan eronder. *Betaalt niet in euro's* houdt een leverancier buiten de betaalrun; een IBAN van buiten het SEPA-gebied (bijvoorbeeld Turkije of Servië) ook, want de bank zou die overboeking afkeuren.
 
 **De betaalrun** (menu *Betaalruns*).
 
 | Stap | Wat |
 |---|---|
 | 1 | **Nieuwe betaalrun** (`SUPPLIER_PAYMENT_CREATE`): *Betalen tot en met* (alle vrijgegeven termijnen die uiterlijk dan vervallen), *Uitvoeren op* (leeg = eerstvolgende werkdag) en de rekening. Per leverancier ontstaat **één overboeking** met de termijnen eronder en een omschrijving met de referenties van de leverancier (of onze boekingsnummers). |
-| 2 | **Niet in de run**: een leverancier die niet in euro's betaalt, zonder IBAN, met een IBAN dat nog in de wachttijd zit, of met een tegoed. Staat er wel iets klaar maar kan niets betaald worden, dan zegt de melding per leverancier waarom. |
+| 2 | **Niet in de run**: een leverancier die niet in euro's betaalt, zonder IBAN, met een IBAN van buiten het SEPA-gebied, met een IBAN dat nog in de wachttijd zit, of met een tegoed. Staat er wel iets klaar maar kan niets betaald worden, dan zegt de melding per leverancier waarom. |
 | 3 | **Controleren.** Waarschuwingen: *boeker nog niet betaald* (de dekking is rood: we schieten geld voor) en *IBAN de laatste 30 dagen gewijzigd*. Een termijn of een hele overboeking haal je uit de run; die komt in de volgende run terug. |
 | 4 | **Goedkeuren** (`SUPPLIER_PAYMENT_APPROVE`): een **ander** dan wie de run maakte, als die er is. |
 | 5 | **Betaalbestand downloaden** (pain.001, SEPA-overboekingen). De eerste download maakt het bestand; de overboekingen staan dan op *verstuurd*. Lees het in bij de bank en teken daar. |

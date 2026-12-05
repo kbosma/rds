@@ -9,7 +9,7 @@ export type InvoiceLineMatch = 'selected' | 'automatic' | 'new_cost';
 export type PaymentBatchStatus = 'draft' | 'approved' | 'file_created' | 'completed' | 'cancelled';
 export type SupplierPaymentStatus = 'prepared' | 'sent' | 'paid' | 'failed';
 export type BankChangeStatus = 'pending' | 'approved' | 'rejected';
-export type SkipReason = 'non_euro' | 'no_iban' | 'iban_waiting' | 'credit_balance';
+export type SkipReason = 'non_euro' | 'no_iban' | 'non_sepa' | 'iban_waiting' | 'credit_balance';
 
 export const PURCHASE_INVOICE_STATUSES: PurchaseInvoiceStatus[] = ['received', 'ready', 'approved', 'rejected'];
 

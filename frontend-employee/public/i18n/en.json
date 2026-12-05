@@ -1391,6 +1391,7 @@
     "skipReasons": {
       "non_euro": "Does not pay in euros: pay manually",
       "no_iban": "No IBAN known",
+      "non_sepa": "IBAN outside the SEPA area: pay yourself",
       "iban_waiting": "IBAN just changed: still waiting",
       "credit_balance": "A credit is open: settle it first"
     },
